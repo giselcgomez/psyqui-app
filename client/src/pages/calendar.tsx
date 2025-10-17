@@ -178,20 +178,26 @@ export default function CalendarPage() {
                   
                   {isLoading ? (
                     <div className="space-y-1">
-                      <div className="h-1 w-full bg-muted rounded animate-pulse" />
+                      <div className="h-5 w-full bg-muted rounded animate-pulse" />
                     </div>
                   ) : (
-                    <div className="space-y-0.5">
-                      {dayAppointments.slice(0, 3).map((apt) => (
+                    <div className="space-y-1">
+                      {dayAppointments.slice(0, 2).map((apt) => (
                         <div
                           key={apt.id}
-                          className={`h-1 rounded ${getStatusColor(apt.status)}`}
+                          className={`text-[10px] px-1 py-0.5 rounded truncate ${
+                            apt.status === "Confirmada" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" :
+                            apt.status === "Pendiente" ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" :
+                            "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
+                          }`}
                           title={`${apt.time} - ${apt.clientName}`}
-                        />
+                        >
+                          {apt.time} {apt.clientName}
+                        </div>
                       ))}
-                      {dayAppointments.length > 3 && (
-                        <div className="text-[10px] text-muted-foreground text-center">
-                          +{dayAppointments.length - 3}
+                      {dayAppointments.length > 2 && (
+                        <div className="text-[10px] text-muted-foreground text-center font-medium">
+                          +{dayAppointments.length - 2} más
                         </div>
                       )}
                     </div>
@@ -221,86 +227,185 @@ export default function CalendarPage() {
           </div>
         </Card>
 
+        {/* Appointments for selected day */}
+        <Card className="rounded-xl shadow-md mt-4 p-4" data-testid="card-day-appointments">
+          <h2 className="text-lg font-semibold text-foreground mb-4">
+            Citas del {format(currentDate, "d 'de' MMMM", { locale: es })}
+          </h2>
+          
+          {isLoading ? (
+            <div className="space-y-3">
+              {[1, 2].map((i) => (
+                <div key={i} className="h-16 bg-muted rounded animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <>
+              {getAppointmentsForDay(currentDate).length > 0 ? (
+                <div className="space-y-3">
+                  {getAppointmentsForDay(currentDate).map((appointment) => (
+                    <div
+                      key={appointment.id}
+                      className="bg-background rounded-lg p-3 hover-elevate active-elevate-2"
+                      data-testid={`appointment-${appointment.id}`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-medium text-sm text-foreground">
+                            {appointment.clientName}
+                          </h3>
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
+                            <Badge variant="secondary" className="text-xs">
+                              {appointment.sessionType}
+                            </Badge>
+                            <Badge 
+                              className={`text-xs ${
+                                appointment.status === "Confirmada" ? "bg-green-500 text-white" :
+                                appointment.status === "Pendiente" ? "bg-amber-500 text-white" :
+                                "bg-orange-500 text-white"
+                              }`}
+                            >
+                              {appointment.status}
+                            </Badge>
+                            <Badge 
+                              className={`text-xs flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                              data-testid={`badge-location-${appointment.id}`}
+                            >
+                              {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
+                              {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                            </Badge>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 ml-4">
+                          <div className="text-sm font-medium text-primary">
+                            {appointment.time}
+                          </div>
+                          {appointment.clientPhone && (
+                            <a
+                              href={getWhatsAppLink(appointment.clientPhone)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid={`link-whatsapp-${appointment.id}`}
+                            >
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
+                              >
+                                <Phone className="h-4 w-4" />
+                              </Button>
+                            </a>
+                          )}
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => setNotesAppointment(appointment)}
+                            data-testid={`button-notes-${appointment.id}`}
+                          >
+                            <FileText className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <CalendarIcon className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                  <p className="text-muted-foreground text-sm">
+                    No hay citas programadas para este día
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </Card>
       </div>
 
       {/* Day Appointments Dialog */}
       {selectedDayAppointments && (
         <Dialog open={!!selectedDayAppointments} onOpenChange={(open) => !open && setSelectedDayAppointments(null)}>
-          <DialogContent className="sm:max-w-md" data-testid="dialog-day-appointments">
+          <DialogContent className="sm:max-w-lg" data-testid="dialog-day-appointments">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <CalendarIcon className="h-5 w-5 text-primary" />
                 Citas del {format(selectedDayAppointments.date, "d 'de' MMMM", { locale: es })}
               </DialogTitle>
             </DialogHeader>
-            <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
               {selectedDayAppointments.appointments.map((appointment) => (
-                <div
+                <Card
                   key={appointment.id}
-                  className="bg-muted/50 rounded-lg p-3 hover-elevate active-elevate-2"
-                  data-testid={`appointment-${appointment.id}`}
+                  className="p-4"
+                  data-testid={`modal-appointment-${appointment.id}`}
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <h3 className="font-medium text-sm text-foreground">
-                        {appointment.clientName}
-                      </h3>
-                      <div className="flex items-center gap-2 mt-1 flex-wrap">
-                        <Badge variant="secondary" className="text-xs">
-                          {appointment.sessionType}
-                        </Badge>
-                        <Badge 
-                          className={`text-xs ${
-                            appointment.status === "Confirmada" ? "bg-green-500 text-white" :
-                            appointment.status === "Pendiente" ? "bg-amber-500 text-white" :
-                            "bg-orange-500 text-white"
-                          }`}
-                        >
-                          {appointment.status}
-                        </Badge>
-                        <Badge 
-                          className={`text-xs flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
-                          data-testid={`badge-location-${appointment.id}`}
-                        >
-                          {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                          {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
-                        </Badge>
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-base text-foreground">
+                          {appointment.clientName}
+                        </h3>
+                        <div className="text-lg font-bold text-primary mt-1">
+                          {appointment.time}
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 ml-4">
-                      <div className="text-sm font-medium text-primary">
-                        {appointment.time}
-                      </div>
+                    
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge variant="secondary" className="text-xs">
+                        {appointment.sessionType}
+                      </Badge>
+                      <Badge 
+                        className={`text-xs ${
+                          appointment.status === "Confirmada" ? "bg-green-500 text-white" :
+                          appointment.status === "Pendiente" ? "bg-amber-500 text-white" :
+                          "bg-orange-500 text-white"
+                        }`}
+                      >
+                        {appointment.status}
+                      </Badge>
+                      <Badge 
+                        className={`text-xs flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                        data-testid={`badge-location-${appointment.id}`}
+                      >
+                        {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
+                        {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                      </Badge>
+                    </div>
+
+                    <div className="flex gap-2 pt-2">
                       {appointment.clientPhone && (
                         <a
                           href={getWhatsAppLink(appointment.clientPhone)}
                           target="_blank"
                           rel="noopener noreferrer"
+                          className="flex-1"
                           data-testid={`link-whatsapp-${appointment.id}`}
                         >
                           <Button
-                            size="icon"
-                            variant="ghost"
-                            className="text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
+                            variant="outline"
+                            className="w-full text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
                           >
-                            <Phone className="h-4 w-4" />
+                            <Phone className="h-4 w-4 mr-2" />
+                            WhatsApp
                           </Button>
                         </a>
                       )}
                       <Button
-                        size="icon"
-                        variant="ghost"
+                        variant="default"
+                        className="flex-1"
                         onClick={() => {
                           setSelectedDayAppointments(null);
                           setNotesAppointment(appointment);
                         }}
                         data-testid={`button-notes-${appointment.id}`}
                       >
-                        <FileText className="h-4 w-4" />
+                        <FileText className="h-4 w-4 mr-2" />
+                        Ver Notas
                       </Button>
                     </div>
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           </DialogContent>
