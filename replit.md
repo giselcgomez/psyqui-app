@@ -16,12 +16,14 @@ The system supports Spanish-language interactions and follows healthcare dashboa
 - ✅ Profile/Settings page with configuration options
 - ✅ Client management with searchable list and detailed profile pages
 - ✅ Stats API endpoint calculating real data from database
+- ✅ Session notes system with create/edit/view functionality for clinical documentation
 
 **Technical Improvements:**
 - Shared BottomNav component with automatic active state detection via useLocation
 - Stats calculation based on current week boundaries (Sunday-Saturday)
 - Proper cache invalidation after appointment creation
 - Day selection state management in calendar view
+- Session notes dialog with form validation and proper state management for read-only/edit modes
 
 ## User Preferences
 
@@ -70,11 +72,15 @@ Preferred communication style: Simple, everyday language.
 **API Structure:**
 - `/api/appointments` - GET all appointments, POST new appointment
 - `/api/appointments/:id` - GET specific appointment
+- `/api/notes` - GET all session notes, POST new session note
+- `/api/notes/appointment/:appointmentId` - GET session note by appointment ID
+- `/api/notes/:id` - PATCH update session note
 - Centralized error handling middleware
 - Request/response logging for API endpoints
 
 **Database Schema:**
 - **Appointments table**: Tracks client sessions with fields for client name, time, session type, status, and date
+- **Session Notes table**: Clinical documentation with notes, diagnosis, treatment plan, and follow-up notes linked to appointments
 - **Users table**: Authentication and therapist account management (currently defined but not actively used)
 - UUID-based primary keys using PostgreSQL's gen_random_uuid()
 
