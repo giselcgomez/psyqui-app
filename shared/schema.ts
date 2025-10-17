@@ -35,6 +35,13 @@ export const appointments = pgTable("appointments", {
   locationType: text("location_type").notNull().default("presencial"), // "online" | "presencial"
   status: text("status").notNull(), // "Confirmada", "Pendiente", "Por Pagar"
   date: text("date").notNull(),
+  // Payment tracking fields
+  paymentStatus: text("payment_status").notNull().default("Pendiente"), // "Pagado", "Pendiente", "Parcial"
+  paymentMethod: text("payment_method"), // "Efectivo", "Transferencia", "Tarjeta", "OXXO", "PayPal"
+  sessionPrice: integer("session_price").default(0), // Price in MXN
+  amountPaid: integer("amount_paid").default(0), // Amount paid in MXN
+  paymentDate: text("payment_date"), // Date when payment was made
+  paymentNotes: text("payment_notes"), // Optional notes about payment
 });
 
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({
@@ -42,6 +49,12 @@ export const insertAppointmentSchema = createInsertSchema(appointments).omit({
 }).extend({
   clientPhone: z.string().regex(/^[0-9]{10}$/, "El teléfono debe tener 10 dígitos").optional().or(z.literal("")),
   locationType: z.enum(["online", "presencial"]).default("presencial"),
+  paymentStatus: z.enum(["Pagado", "Pendiente", "Parcial"]).default("Pendiente"),
+  paymentMethod: z.enum(["Efectivo", "Transferencia", "Tarjeta", "OXXO", "PayPal"]).optional(),
+  sessionPrice: z.number().int().min(0).default(0),
+  amountPaid: z.number().int().min(0).default(0),
+  paymentDate: z.string().optional(),
+  paymentNotes: z.string().optional(),
 });
 
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
