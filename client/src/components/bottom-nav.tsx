@@ -7,30 +7,23 @@ export function BottomNav() {
   const [location] = useLocation();
   const { isSuperAdmin } = useAuth();
 
-  const baseNavItems = [
+  // Super admin sees: Admin Dashboard, Therapists, Profile
+  const adminNavItems = [
+    { href: "/admin", icon: Home, label: "Dashboard", testId: "button-nav-admin" },
+    { href: "/terapeutas", icon: UserCog, label: "Terapeutas", testId: "button-nav-therapists" },
+    { href: "/perfil", icon: User, label: "Perfil", testId: "button-nav-profile" },
+  ];
+
+  // Therapists see: Dashboard, Clients, Calendar, Finances, Profile
+  const therapistNavItems = [
     { href: "/", icon: Home, label: "Inicio", testId: "button-nav-home" },
     { href: "/clientes", icon: Users, label: "Clientes", testId: "button-nav-clients" },
     { href: "/calendario", icon: Calendar, label: "Calendario", testId: "button-nav-calendar" },
     { href: "/finanzas", icon: DollarSign, label: "Finanzas", testId: "button-nav-finanzas" },
+    { href: "/perfil", icon: User, label: "Perfil", testId: "button-nav-profile" },
   ];
 
-  const adminNavItem = { 
-    href: "/terapeutas", 
-    icon: UserCog, 
-    label: "Terapeutas", 
-    testId: "button-nav-therapists" 
-  };
-
-  const profileNavItem = { 
-    href: "/perfil", 
-    icon: User, 
-    label: "Perfil", 
-    testId: "button-nav-profile" 
-  };
-
-  const navItems = isSuperAdmin 
-    ? [...baseNavItems, adminNavItem, profileNavItem]
-    : [...baseNavItems, profileNavItem];
+  const navItems = isSuperAdmin ? adminNavItems : therapistNavItems;
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg z-50" data-testid="nav-bottom">

@@ -7,21 +7,29 @@ import { AuthProvider } from "@/contexts/auth-context";
 import { ProtectedRoute } from "@/components/protected-route";
 import LoginPage from "@/pages/login";
 import HomePage from "@/pages/home";
+import AdminDashboard from "@/pages/admin-dashboard";
 import ClientsPage from "@/pages/clients";
 import ClientDetailPage from "@/pages/client-detail";
 import CalendarPage from "@/pages/calendar";
 import FinanzasPage from "@/pages/finanzas";
 import TherapistsPage from "@/pages/therapists";
 import ProfilePage from "@/pages/profile";
+import AcceptInvitationPage from "@/pages/accept-invitation";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/login" component={LoginPage} />
+      <Route path="/accept-invitation/:token" component={AcceptInvitationPage} />
       <Route path="/">
         <ProtectedRoute>
           <HomePage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/admin">
+        <ProtectedRoute>
+          <AdminDashboard />
         </ProtectedRoute>
       </Route>
       <Route path="/clientes">

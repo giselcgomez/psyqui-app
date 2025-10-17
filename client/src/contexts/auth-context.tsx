@@ -74,7 +74,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       // Redirect based on role
-      setLocation("/");
+      if (userData.role === "superadmin") {
+        setLocation("/admin");
+      } else {
+        setLocation("/");
+      }
     } catch (error) {
       toast({
         variant: "destructive",
