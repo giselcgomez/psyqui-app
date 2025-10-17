@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText } from "lucide-react";
+import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Link } from "wouter";
@@ -102,6 +102,18 @@ export default function HomePage() {
     }
   };
 
+  const getLocationClass = (locationType: string) => {
+    return locationType === "online" ? "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400" : "bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400";
+  };
+
+  const getWhatsAppLink = (phone: string) => {
+    // Remove any non-digit characters and format for Mexican numbers
+    const cleanPhone = phone.replace(/\D/g, '');
+    // Add Mexico country code (52) if not present
+    const fullPhone = cleanPhone.length === 10 ? `52${cleanPhone}` : cleanPhone;
+    return `https://wa.me/${fullPhone}`;
+  };
+
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Header with gradient */}
@@ -152,7 +164,7 @@ export default function HomePage() {
                       <h3 className="font-semibold text-base text-foreground" data-testid={`text-client-${appointment.id}`}>
                         {appointment.clientName}
                       </h3>
-                      <div className="flex items-center gap-2 mt-2">
+                      <div className="flex items-center gap-2 mt-2 flex-wrap">
                         <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
                           {appointment.sessionType}
                         </Badge>
@@ -160,15 +172,38 @@ export default function HomePage() {
                           {getStatusIcon(appointment.status)}
                           {appointment.status}
                         </Badge>
+                        <Badge 
+                          className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                          data-testid={`badge-location-${appointment.id}`}
+                        >
+                          {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
+                          {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                        </Badge>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 ml-4">
+                    <div className="flex items-center gap-2 ml-4">
                       <div className="flex items-center gap-1 text-primary">
                         <Clock className="h-4 w-4" />
                         <span className="text-sm font-medium" data-testid={`text-time-${appointment.id}`}>
                           {appointment.time}
                         </span>
                       </div>
+                      {appointment.clientPhone && (
+                        <a
+                          href={getWhatsAppLink(appointment.clientPhone)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-testid={`link-whatsapp-${appointment.id}`}
+                        >
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
+                          >
+                            <Phone className="h-4 w-4" />
+                          </Button>
+                        </a>
+                      )}
                       <Button
                         size="icon"
                         variant="ghost"

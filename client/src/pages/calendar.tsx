@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users } from "lucide-react";
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
 import { es } from "date-fns/locale";
@@ -45,6 +45,18 @@ export default function CalendarPage() {
       default:
         return "bg-muted";
     }
+  };
+
+  const getLocationClass = (locationType: string) => {
+    return locationType === "online" ? "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400" : "bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400";
+  };
+
+  const getWhatsAppLink = (phone: string) => {
+    // Remove any non-digit characters and format for Mexican numbers
+    const cleanPhone = phone.replace(/\D/g, '');
+    // Add Mexico country code (52) if not present
+    const fullPhone = cleanPhone.length === 10 ? `52${cleanPhone}` : cleanPhone;
+    return `https://wa.me/${fullPhone}`;
   };
 
   const handlePreviousMonth = () => {
@@ -230,7 +242,7 @@ export default function CalendarPage() {
                           <h3 className="font-medium text-sm text-foreground">
                             {appointment.clientName}
                           </h3>
-                          <div className="flex items-center gap-2 mt-1">
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
                             <Badge variant="secondary" className="text-xs">
                               {appointment.sessionType}
                             </Badge>
@@ -243,12 +255,35 @@ export default function CalendarPage() {
                             >
                               {appointment.status}
                             </Badge>
+                            <Badge 
+                              className={`text-xs flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                              data-testid={`badge-location-${appointment.id}`}
+                            >
+                              {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
+                              {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                            </Badge>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 ml-4">
                           <div className="text-sm font-medium text-primary">
                             {appointment.time}
                           </div>
+                          {appointment.clientPhone && (
+                            <a
+                              href={getWhatsAppLink(appointment.clientPhone)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid={`link-whatsapp-${appointment.id}`}
+                            >
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
+                              >
+                                <Phone className="h-4 w-4" />
+                              </Button>
+                            </a>
+                          )}
                           <Button
                             size="icon"
                             variant="ghost"
