@@ -70,6 +70,13 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
     const selectedClient = clients?.find(c => c.id === data.clientId);
     if (selectedClient) {
       data.clientName = selectedClient.name;
+    } else if (!data.clientName) {
+      toast({
+        title: "Error",
+        description: "Debes seleccionar un cliente",
+        variant: "destructive",
+      });
+      return;
     }
     createAppointmentMutation.mutate(data);
   };

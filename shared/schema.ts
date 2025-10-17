@@ -49,7 +49,10 @@ export const appointments = pgTable("appointments", {
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   id: true,
 }).extend({
-  clientPhone: z.string().regex(/^[0-9]{10}$/, "El teléfono debe tener 10 dígitos").optional().or(z.literal("")),
+  clientPhone: z.string().optional().refine(
+    (val) => !val || /^[0-9]{10}$/.test(val),
+    { message: "El teléfono debe tener 10 dígitos" }
+  ),
   locationType: z.enum(["online", "presencial"]).default("presencial"),
   paymentStatus: z.enum(["Pagado", "Pendiente", "Parcial"]).default("Pendiente"),
   paymentMethod: z.enum(["Efectivo", "Transferencia", "Tarjeta", "OXXO", "PayPal"]).optional(),
