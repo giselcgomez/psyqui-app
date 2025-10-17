@@ -6,6 +6,7 @@ import { z } from "zod";
 // Clients table
 export const clients = pgTable("clients", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
   name: text("name").notNull(),
   email: text("email"),
   phone: text("phone"),
@@ -27,6 +28,7 @@ export type Client = typeof clients.$inferSelect;
 // Appointments table
 export const appointments = pgTable("appointments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
   clientId: varchar("client_id").references(() => clients.id),
   clientName: text("client_name").notNull(), // Keeping for backward compatibility
   clientPhone: text("client_phone"), // Phone number for WhatsApp links
@@ -60,16 +62,25 @@ export const insertAppointmentSchema = createInsertSchema(appointments).omit({
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
 export type Appointment = typeof appointments.$inferSelect;
 
-// Keep existing users table
+// Users table - supports both super admin and therapists
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  role: text("role").notNull().default("therapist"), // "superadmin" | "therapist"
+  fullName: text("full_name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  isActive: integer("is_active").notNull().default(1), // 1 = active, 0 = inactive
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  role: z.enum(["superadmin", "therapist"]).default("therapist"),
+  isActive: z.number().int().min(0).max(1).default(1),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -78,6 +89,7 @@ export type User = typeof users.$inferSelect;
 // Session Notes table
 export const sessionNotes = pgTable("session_notes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
   appointmentId: varchar("appointment_id").references(() => appointments.id).notNull(),
   clientId: varchar("client_id").references(() => clients.id).notNull(),
   notes: text("notes"),
