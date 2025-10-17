@@ -7,6 +7,7 @@ import { useState } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
 import { es } from "date-fns/locale";
 import { Link } from "wouter";
+import { NewAppointmentDialog } from "@/components/new-appointment-dialog";
 import type { Appointment } from "@shared/schema";
 
 export default function CalendarPage() {
@@ -100,14 +101,16 @@ export default function CalendarPage() {
               <ChevronRight className="h-4 w-4" />
             </Button>
 
-            <Button 
-              variant="default"
-              className="ml-auto"
-              data-testid="button-new-appointment"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Nueva Cita
-            </Button>
+            <NewAppointmentDialog defaultDate={currentDate}>
+              <Button 
+                variant="default"
+                className="ml-auto"
+                data-testid="button-new-appointment"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Nueva Cita
+              </Button>
+            </NewAppointmentDialog>
           </div>
         </Card>
 
@@ -133,14 +136,16 @@ export default function CalendarPage() {
             {daysInMonth.map((date) => {
               const dayAppointments = getAppointmentsForDay(date);
               const isCurrentDay = isToday(date);
+              const isSelectedDay = isSameDay(date, currentDate);
               
               return (
                 <div
                   key={date.toISOString()}
+                  onClick={() => setCurrentDate(date)}
                   className={`
-                    aspect-square rounded-lg p-1 
-                    ${isCurrentDay ? "bg-primary/10 border-2 border-primary" : "bg-background"}
-                    ${dayAppointments.length > 0 ? "hover-elevate active-elevate-2 cursor-pointer" : ""}
+                    aspect-square rounded-lg p-1 cursor-pointer
+                    ${isCurrentDay ? "bg-primary/10 border-2 border-primary" : isSelectedDay ? "bg-muted border-2 border-muted-foreground/20" : "bg-background"}
+                    hover-elevate active-elevate-2
                   `}
                   data-testid={`day-${format(date, "yyyy-MM-dd")}`}
                 >
