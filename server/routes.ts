@@ -235,9 +235,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new appointment
-  app.post("/api/appointments", async (req, res) => {
+  app.post("/api/appointments", isAuthenticated, async (req, res) => {
     try {
-      const validatedData = insertAppointmentSchema.parse(req.body);
+      const user = req.user as User;
+      
+      // Add therapistId from authenticated user
+      const dataWithTherapistId = {
+        ...req.body,
+        therapistId: user.id,
+      };
+      
+      const validatedData = insertAppointmentSchema.parse(dataWithTherapistId);
       const appointment = await storage.createAppointment(validatedData);
       res.status(201).json(appointment);
     } catch (error) {
@@ -294,9 +302,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new client
-  app.post("/api/clients", async (req, res) => {
+  app.post("/api/clients", isAuthenticated, async (req, res) => {
     try {
-      const validatedData = insertClientSchema.parse(req.body);
+      const user = req.user as User;
+      
+      // Add therapistId from authenticated user
+      const dataWithTherapistId = {
+        ...req.body,
+        therapistId: user.id,
+      };
+      
+      const validatedData = insertClientSchema.parse(dataWithTherapistId);
       const client = await storage.createClient(validatedData);
       res.status(201).json(client);
     } catch (error) {
@@ -353,9 +369,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create new session note
-  app.post("/api/notes", async (req, res) => {
+  app.post("/api/notes", isAuthenticated, async (req, res) => {
     try {
-      const validatedData = insertSessionNoteSchema.parse(req.body);
+      const user = req.user as User;
+      
+      // Add therapistId from authenticated user
+      const dataWithTherapistId = {
+        ...req.body,
+        therapistId: user.id,
+      };
+      
+      const validatedData = insertSessionNoteSchema.parse(dataWithTherapistId);
       const note = await storage.createSessionNote(validatedData);
       res.status(201).json(note);
     } catch (error) {
