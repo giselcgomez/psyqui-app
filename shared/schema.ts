@@ -29,14 +29,19 @@ export const appointments = pgTable("appointments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   clientId: varchar("client_id").references(() => clients.id),
   clientName: text("client_name").notNull(), // Keeping for backward compatibility
+  clientPhone: text("client_phone"), // Phone number for WhatsApp links
   time: text("time").notNull(),
   sessionType: text("session_type").notNull(), // "Primera Vez", "Seguimiento", "Evaluación"
+  locationType: text("location_type").notNull().default("presencial"), // "online" | "presencial"
   status: text("status").notNull(), // "Confirmada", "Pendiente", "Por Pagar"
   date: text("date").notNull(),
 });
 
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   id: true,
+}).extend({
+  clientPhone: z.string().regex(/^[0-9]{10}$/, "El teléfono debe tener 10 dígitos").optional().or(z.literal("")),
+  locationType: z.enum(["online", "presencial"]).default("presencial"),
 });
 
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
