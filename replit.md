@@ -18,15 +18,29 @@ The system supports Spanish-language interactions and follows healthcare dashboa
 - ✅ Stats API endpoint calculating real data from database
 - ✅ Session notes system with create/edit/view functionality for clinical documentation
 - ✅ WhatsApp integration - Phase 1 (clickable phone links, online/presencial appointment types)
+- ✅ Financial module - Complete payment tracking system with revenue analytics
+
+**Financial Module Features:**
+- Payment tracking per appointment (Pagado/Pendiente/Parcial status)
+- Payment dialog for updating payment details (method, amount, date, notes)
+- Session price configuration in appointment booking
+- Financial dashboard (Finanzas page) with:
+  - Daily/weekly/monthly revenue statistics
+  - Outstanding payments list with amount due
+  - Payment method breakdown (Efectivo, Transferencia, Tarjeta, OXXO, PayPal)
+- Color-coded payment status badges on appointment cards
+- Payment button (credit card icon) for quick access to payment updates
 
 **Technical Improvements:**
 - Shared BottomNav component with automatic active state detection via useLocation
 - Stats calculation based on current week boundaries (Sunday-Saturday)
-- Proper cache invalidation after appointment creation
+- Proper cache invalidation after appointment creation and payment updates
 - Day selection state management in calendar view
 - Session notes dialog with form validation and proper state management for read-only/edit modes
 - WhatsApp deep linking with Mexican phone format (wa.me/52XXXXXXXXXX)
 - Location type badges for online and in-office appointments
+- Payment tracking with integer-based amounts (MXN) and multiple payment method support
+- PATCH endpoint for appointment updates including payment information
 
 ## User Preferences
 
@@ -73,8 +87,8 @@ Preferred communication style: Simple, everyday language.
 - Schema-first approach with shared types between client and server
 
 **API Structure:**
-- `/api/appointments` - GET all appointments, POST new appointment
-- `/api/appointments/:id` - GET specific appointment
+- `/api/appointments` - GET all appointments, POST new appointment, PATCH update appointment (including payment info)
+- `/api/appointments/:id` - GET specific appointment, PATCH update appointment
 - `/api/notes` - GET all session notes, POST new session note
 - `/api/notes/appointment/:appointmentId` - GET session note by appointment ID
 - `/api/notes/:id` - PATCH update session note
@@ -82,8 +96,12 @@ Preferred communication style: Simple, everyday language.
 - Request/response logging for API endpoints
 
 **Database Schema:**
-- **Appointments table**: Tracks client sessions with fields for client name, time, session type, status, and date
+- **Appointments table**: Tracks client sessions with fields for:
+  - Client info: clientId, clientName, clientPhone (for WhatsApp)
+  - Session details: time, date, sessionType, locationType (online/presencial), status
+  - Payment tracking: paymentStatus (Pagado/Pendiente/Parcial), paymentMethod, sessionPrice, amountPaid, paymentDate, paymentNotes
 - **Session Notes table**: Clinical documentation with notes, diagnosis, treatment plan, and follow-up notes linked to appointments
+- **Clients table**: Client profiles with contact information and medical notes
 - **Users table**: Authentication and therapist account management (currently defined but not actively used)
 - UUID-based primary keys using PostgreSQL's gen_random_uuid()
 
