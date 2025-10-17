@@ -9,17 +9,17 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   getAllTherapists(): Promise<User[]>;
   
-  getClients(): Promise<Client[]>;
+  getClients(therapistId?: string): Promise<Client[]>;
   getClientById(id: string): Promise<Client | undefined>;
   createClient(client: InsertClient): Promise<Client>;
   updateClient(id: string, client: Partial<InsertClient>): Promise<Client | undefined>;
   
-  getAppointments(): Promise<Appointment[]>;
+  getAppointments(therapistId?: string): Promise<Appointment[]>;
   getAppointmentById(id: string): Promise<Appointment | undefined>;
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined>;
   
-  getSessionNotes(): Promise<SessionNote[]>;
+  getSessionNotes(therapistId?: string): Promise<SessionNote[]>;
   getSessionNoteByAppointmentId(appointmentId: string): Promise<SessionNote | undefined>;
   createSessionNote(note: InsertSessionNote): Promise<SessionNote>;
   updateSessionNote(id: string, note: Partial<InsertSessionNote>): Promise<SessionNote | undefined>;
@@ -48,7 +48,10 @@ class DbStorage implements IStorage {
     return result;
   }
 
-  async getClients(): Promise<Client[]> {
+  async getClients(therapistId?: string): Promise<Client[]> {
+    if (therapistId) {
+      return await db.select().from(clients).where(eq(clients.therapistId, therapistId));
+    }
     return await db.select().from(clients);
   }
 
@@ -67,7 +70,10 @@ class DbStorage implements IStorage {
     return result[0];
   }
 
-  async getAppointments(): Promise<Appointment[]> {
+  async getAppointments(therapistId?: string): Promise<Appointment[]> {
+    if (therapistId) {
+      return await db.select().from(appointments).where(eq(appointments.therapistId, therapistId));
+    }
     return await db.select().from(appointments);
   }
 
@@ -86,7 +92,10 @@ class DbStorage implements IStorage {
     return result[0];
   }
 
-  async getSessionNotes(): Promise<SessionNote[]> {
+  async getSessionNotes(therapistId?: string): Promise<SessionNote[]> {
+    if (therapistId) {
+      return await db.select().from(sessionNotes).where(eq(sessionNotes.therapistId, therapistId));
+    }
     return await db.select().from(sessionNotes);
   }
 
@@ -296,8 +305,12 @@ class MemStorage implements IStorage {
     return Array.from(this.users.values()).filter(user => user.role === "therapist");
   }
 
-  async getClients(): Promise<Client[]> {
-    return Array.from(this.clients.values());
+  async getClients(therapistId?: string): Promise<Client[]> {
+    const allClients = Array.from(this.clients.values());
+    if (therapistId) {
+      return allClients.filter(client => client.therapistId === therapistId);
+    }
+    return allClients;
   }
 
   async getClientById(id: string): Promise<Client | undefined> {
@@ -329,8 +342,12 @@ class MemStorage implements IStorage {
     return updated;
   }
 
-  async getAppointments(): Promise<Appointment[]> {
-    return Array.from(this.appointments.values());
+  async getAppointments(therapistId?: string): Promise<Appointment[]> {
+    const allAppointments = Array.from(this.appointments.values());
+    if (therapistId) {
+      return allAppointments.filter(apt => apt.therapistId === therapistId);
+    }
+    return allAppointments;
   }
 
   async getAppointmentById(id: string): Promise<Appointment | undefined> {
@@ -363,8 +380,12 @@ class MemStorage implements IStorage {
     return updated;
   }
 
-  async getSessionNotes(): Promise<SessionNote[]> {
-    return Array.from(this.notes.values());
+  async getSessionNotes(therapistId?: string): Promise<SessionNote[]> {
+    const allNotes = Array.from(this.notes.values());
+    if (therapistId) {
+      return allNotes.filter(note => note.therapistId === therapistId);
+    }
+    return allNotes;
   }
 
   async getSessionNoteByAppointmentId(appointmentId: string): Promise<SessionNote | undefined> {
@@ -579,15 +600,15 @@ export const storage = {
   getUserByUsername: async (username: string) => (await storagePromise).getUserByUsername(username),
   createUser: async (user: InsertUser) => (await storagePromise).createUser(user),
   getAllTherapists: async () => (await storagePromise).getAllTherapists(),
-  getClients: async () => (await storagePromise).getClients(),
+  getClients: async (therapistId?: string) => (await storagePromise).getClients(therapistId),
   getClientById: async (id: string) => (await storagePromise).getClientById(id),
   createClient: async (client: InsertClient) => (await storagePromise).createClient(client),
   updateClient: async (id: string, client: Partial<InsertClient>) => (await storagePromise).updateClient(id, client),
-  getAppointments: async () => (await storagePromise).getAppointments(),
+  getAppointments: async (therapistId?: string) => (await storagePromise).getAppointments(therapistId),
   getAppointmentById: async (id: string) => (await storagePromise).getAppointmentById(id),
   createAppointment: async (appointment: InsertAppointment) => (await storagePromise).createAppointment(appointment),
   updateAppointment: async (id: string, appointment: Partial<InsertAppointment>) => (await storagePromise).updateAppointment(id, appointment),
-  getSessionNotes: async () => (await storagePromise).getSessionNotes(),
+  getSessionNotes: async (therapistId?: string) => (await storagePromise).getSessionNotes(therapistId),
   getSessionNoteByAppointmentId: async (appointmentId: string) => (await storagePromise).getSessionNoteByAppointmentId(appointmentId),
   createSessionNote: async (note: InsertSessionNote) => (await storagePromise).createSessionNote(note),
   updateSessionNote: async (id: string, note: Partial<InsertSessionNote>) => (await storagePromise).updateSessionNote(id, note),

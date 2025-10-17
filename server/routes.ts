@@ -88,10 +88,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all appointments
-  app.get("/api/appointments", async (req, res) => {
+  // Get all appointments (filtered by therapist for non-super-admins)
+  app.get("/api/appointments", isAuthenticated, async (req, res) => {
     try {
-      const appointments = await storage.getAppointments();
+      const user = req.user as User;
+      const therapistId = user.role === "superadmin" ? undefined : user.id;
+      const appointments = await storage.getAppointments(therapistId);
       res.json(appointments);
     } catch (error) {
       console.error("Error fetching appointments:", error);
@@ -140,10 +142,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all clients
-  app.get("/api/clients", async (req, res) => {
+  // Get all clients (filtered by therapist for non-super-admins)
+  app.get("/api/clients", isAuthenticated, async (req, res) => {
     try {
-      const clients = await storage.getClients();
+      const user = req.user as User;
+      const therapistId = user.role === "superadmin" ? undefined : user.id;
+      const clients = await storage.getClients(therapistId);
       res.json(clients);
     } catch (error) {
       console.error("Error fetching clients:", error);
@@ -192,10 +196,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all session notes
-  app.get("/api/notes", async (req, res) => {
+  // Get all session notes (filtered by therapist for non-super-admins)
+  app.get("/api/notes", isAuthenticated, async (req, res) => {
     try {
-      const notes = await storage.getSessionNotes();
+      const user = req.user as User;
+      const therapistId = user.role === "superadmin" ? undefined : user.id;
+      const notes = await storage.getSessionNotes(therapistId);
       res.json(notes);
     } catch (error) {
       console.error("Error fetching session notes:", error);
@@ -244,11 +250,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get dashboard stats
-  app.get("/api/stats", async (req, res) => {
+  // Get dashboard stats (filtered by therapist for non-super-admins)
+  app.get("/api/stats", isAuthenticated, async (req, res) => {
     try {
-      const clients = await storage.getClients();
-      const appointments = await storage.getAppointments();
+      const user = req.user as User;
+      const therapistId = user.role === "superadmin" ? undefined : user.id;
+      const clients = await storage.getClients(therapistId);
+      const appointments = await storage.getAppointments(therapistId);
 
       // Get current week boundaries
       const now = new Date();
