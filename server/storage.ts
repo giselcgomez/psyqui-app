@@ -16,6 +16,7 @@ export interface IStorage {
   getAppointments(): Promise<Appointment[]>;
   getAppointmentById(id: string): Promise<Appointment | undefined>;
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
+  updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined>;
   
   getSessionNotes(): Promise<SessionNote[]>;
   getSessionNoteByAppointmentId(appointmentId: string): Promise<SessionNote | undefined>;
@@ -71,6 +72,11 @@ class DbStorage implements IStorage {
 
   async createAppointment(insertAppointment: InsertAppointment): Promise<Appointment> {
     const result = await db.insert(appointments).values(insertAppointment).returning();
+    return result[0];
+  }
+
+  async updateAppointment(id: string, appointmentData: Partial<InsertAppointment>): Promise<Appointment | undefined> {
+    const result = await db.update(appointments).set(appointmentData).where(eq(appointments.id, id)).returning();
     return result[0];
   }
 
@@ -150,34 +156,60 @@ class DbStorage implements IStorage {
         {
           clientId: createdClients[0].id,
           clientName: "Ana López",
+          clientPhone: "5512345678",
           time: "10:00 AM",
           sessionType: "Primera Vez",
+          locationType: "presencial" as const,
           status: "Confirmada",
           date: today,
+          paymentStatus: "Pagado" as const,
+          paymentMethod: "Efectivo" as const,
+          sessionPrice: 800,
+          amountPaid: 800,
+          paymentDate: today,
         },
         {
           clientId: createdClients[1].id,
           clientName: "Carlos Ruiz",
+          clientPhone: "5523456789",
           time: "14:30",
           sessionType: "Seguimiento",
+          locationType: "online" as const,
           status: "Confirmada",
           date: today,
+          paymentStatus: "Pagado" as const,
+          paymentMethod: "Transferencia" as const,
+          sessionPrice: 800,
+          amountPaid: 800,
+          paymentDate: today,
         },
         {
           clientId: createdClients[2].id,
           clientName: "María González",
+          clientPhone: "5534567890",
           time: "16:00",
           sessionType: "Evaluación",
+          locationType: "presencial" as const,
           status: "Pendiente",
           date: today,
+          paymentStatus: "Pendiente" as const,
+          sessionPrice: 800,
+          amountPaid: 0,
         },
         {
           clientId: createdClients[3].id,
           clientName: "José Hernández",
+          clientPhone: "5545678901",
           time: "18:00",
           sessionType: "Seguimiento",
+          locationType: "presencial" as const,
           status: "Por Pagar",
           date: today,
+          paymentStatus: "Parcial" as const,
+          paymentMethod: "Tarjeta" as const,
+          sessionPrice: 800,
+          amountPaid: 400,
+          paymentDate: today,
         },
       ];
 
@@ -261,9 +293,28 @@ class MemStorage implements IStorage {
 
   async createAppointment(insertAppointment: InsertAppointment): Promise<Appointment> {
     const id = randomUUID();
-    const appointment: Appointment = { ...insertAppointment, id, clientId: insertAppointment.clientId || null };
+    const appointment: Appointment = { 
+      ...insertAppointment, 
+      id, 
+      clientId: insertAppointment.clientId || null,
+      clientPhone: insertAppointment.clientPhone || null,
+      paymentStatus: insertAppointment.paymentStatus || "Pendiente",
+      paymentMethod: insertAppointment.paymentMethod || null,
+      sessionPrice: insertAppointment.sessionPrice || 0,
+      amountPaid: insertAppointment.amountPaid || 0,
+      paymentDate: insertAppointment.paymentDate || null,
+      paymentNotes: insertAppointment.paymentNotes || null,
+    };
     this.appointments.set(id, appointment);
     return appointment;
+  }
+
+  async updateAppointment(id: string, appointmentData: Partial<InsertAppointment>): Promise<Appointment | undefined> {
+    const existing = this.appointments.get(id);
+    if (!existing) return undefined;
+    const updated = { ...existing, ...appointmentData };
+    this.appointments.set(id, updated);
+    return updated;
   }
 
   async getSessionNotes(): Promise<SessionNote[]> {
@@ -356,37 +407,69 @@ class MemStorage implements IStorage {
         id: "1",
         clientId: "c1",
         clientName: "Ana López",
+        clientPhone: "5512345678",
         time: "10:00 AM",
         sessionType: "Primera Vez",
+        locationType: "presencial",
         status: "Confirmada",
         date: today,
+        paymentStatus: "Pagado",
+        paymentMethod: "Efectivo",
+        sessionPrice: 800,
+        amountPaid: 800,
+        paymentDate: today,
+        paymentNotes: null,
       },
       {
         id: "2",
         clientId: "c2",
         clientName: "Carlos Ruiz",
+        clientPhone: "5523456789",
         time: "14:30",
         sessionType: "Seguimiento",
+        locationType: "online",
         status: "Confirmada",
         date: today,
+        paymentStatus: "Pagado",
+        paymentMethod: "Transferencia",
+        sessionPrice: 800,
+        amountPaid: 800,
+        paymentDate: today,
+        paymentNotes: null,
       },
       {
         id: "3",
         clientId: "c3",
         clientName: "María González",
+        clientPhone: "5534567890",
         time: "16:00",
         sessionType: "Evaluación",
+        locationType: "presencial",
         status: "Pendiente",
         date: today,
+        paymentStatus: "Pendiente",
+        paymentMethod: null,
+        sessionPrice: 800,
+        amountPaid: 0,
+        paymentDate: null,
+        paymentNotes: null,
       },
       {
         id: "4",
         clientId: "c4",
         clientName: "José Hernández",
+        clientPhone: "5545678901",
         time: "18:00",
         sessionType: "Seguimiento",
+        locationType: "presencial",
         status: "Por Pagar",
         date: today,
+        paymentStatus: "Parcial",
+        paymentMethod: "Tarjeta",
+        sessionPrice: 800,
+        amountPaid: 400,
+        paymentDate: today,
+        paymentNotes: null,
       },
     ];
 
@@ -426,6 +509,7 @@ export const storage = {
   getAppointments: async () => (await storagePromise).getAppointments(),
   getAppointmentById: async (id: string) => (await storagePromise).getAppointmentById(id),
   createAppointment: async (appointment: InsertAppointment) => (await storagePromise).createAppointment(appointment),
+  updateAppointment: async (id: string, appointment: Partial<InsertAppointment>) => (await storagePromise).updateAppointment(id, appointment),
   getSessionNotes: async () => (await storagePromise).getSessionNotes(),
   getSessionNoteByAppointmentId: async (appointmentId: string) => (await storagePromise).getSessionNoteByAppointmentId(appointmentId),
   createSessionNote: async (note: InsertSessionNote) => (await storagePromise).createSessionNote(note),

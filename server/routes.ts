@@ -48,6 +48,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update appointment
+  app.patch("/api/appointments/:id", async (req, res) => {
+    try {
+      const validatedData = insertAppointmentSchema.partial().parse(req.body);
+      const appointment = await storage.updateAppointment(req.params.id, validatedData);
+      if (!appointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+      res.json(appointment);
+    } catch (error) {
+      console.error("Error updating appointment:", error);
+      res.status(400).json({ error: "Invalid appointment data" });
+    }
+  });
+
   // Get all clients
   app.get("/api/clients", async (req, res) => {
     try {

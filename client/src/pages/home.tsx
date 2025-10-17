@@ -3,12 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video } from "lucide-react";
+import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Link } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
 import { SessionNotesDialog } from "@/components/session-notes-dialog";
+import { PaymentDialog } from "@/components/payment-dialog";
 import type { Appointment } from "@shared/schema";
 
 interface DashboardStats {
@@ -19,6 +20,7 @@ interface DashboardStats {
 
 export default function HomePage() {
   const [notesAppointment, setNotesAppointment] = useState<Appointment | null>(null);
+  const [paymentAppointment, setPaymentAppointment] = useState<Appointment | null>(null);
   
   const { data: appointments, isLoading, error } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
@@ -106,6 +108,32 @@ export default function HomePage() {
     return locationType === "online" ? "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400" : "bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400";
   };
 
+  const getPaymentStatusClass = (paymentStatus: string) => {
+    switch (paymentStatus) {
+      case "Pagado":
+        return "bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400";
+      case "Pendiente":
+        return "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400";
+      case "Parcial":
+        return "bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400";
+      default:
+        return "";
+    }
+  };
+
+  const getPaymentStatusIcon = (paymentStatus: string) => {
+    switch (paymentStatus) {
+      case "Pagado":
+        return <CheckCircle2 className="h-3 w-3" />;
+      case "Pendiente":
+        return <AlertCircle className="h-3 w-3" />;
+      case "Parcial":
+        return <DollarSign className="h-3 w-3" />;
+      default:
+        return null;
+    }
+  };
+
   const getWhatsAppLink = (phone: string) => {
     // Remove any non-digit characters and format for Mexican numbers
     const cleanPhone = phone.replace(/\D/g, '');
@@ -179,6 +207,13 @@ export default function HomePage() {
                           {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
                           {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
                         </Badge>
+                        <Badge 
+                          className={`text-xs px-2 py-1 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
+                          data-testid={`badge-payment-${appointment.id}`}
+                        >
+                          {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
+                          {appointment.paymentStatus || 'Pendiente'}
+                        </Badge>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 ml-4">
@@ -204,6 +239,14 @@ export default function HomePage() {
                           </Button>
                         </a>
                       )}
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => setPaymentAppointment(appointment)}
+                        data-testid={`button-payment-${appointment.id}`}
+                      >
+                        <CreditCard className="h-4 w-4" />
+                      </Button>
                       <Button
                         size="icon"
                         variant="ghost"
@@ -263,6 +306,15 @@ export default function HomePage() {
           appointmentId={notesAppointment.id}
           clientId={notesAppointment.clientId || ""}
           clientName={notesAppointment.clientName}
+        />
+      )}
+
+      {/* Payment Dialog */}
+      {paymentAppointment && (
+        <PaymentDialog
+          open={!!paymentAppointment}
+          onOpenChange={(open) => !open && setPaymentAppointment(null)}
+          appointment={paymentAppointment}
         />
       )}
 
