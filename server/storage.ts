@@ -426,5 +426,9 @@ export const storage = {
   getAppointments: async () => (await storagePromise).getAppointments(),
   getAppointmentById: async (id: string) => (await storagePromise).getAppointmentById(id),
   createAppointment: async (appointment: InsertAppointment) => (await storagePromise).createAppointment(appointment),
+  getSessionNotes: async () => (await storagePromise).getSessionNotes(),
+  getSessionNoteByAppointmentId: async (appointmentId: string) => (await storagePromise).getSessionNoteByAppointmentId(appointmentId),
+  createSessionNote: async (note: InsertSessionNote) => (await storagePromise).createSessionNote(note),
+  updateSessionNote: async (id: string, note: Partial<InsertSessionNote>) => (await storagePromise).updateSessionNote(id, note),
   initializeSampleData: async () => (await storagePromise).initializeSampleData(),
 };

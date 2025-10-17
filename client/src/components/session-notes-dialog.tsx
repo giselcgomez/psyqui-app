@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -39,9 +39,10 @@ export function SessionNotesDialog({
 }: SessionNotesDialogProps) {
   const [isEditing, setIsEditing] = useState(false);
 
-  const { data: existingNote } = useQuery<SessionNote>({
+  const { data: existingNote, error } = useQuery<SessionNote>({
     queryKey: ["/api/notes/appointment", appointmentId],
     enabled: open,
+    retry: false,
   });
 
   const form = useForm<InsertSessionNote>({
@@ -49,16 +50,42 @@ export function SessionNotesDialog({
     defaultValues: {
       appointmentId,
       clientId,
-      notes: existingNote?.notes || "",
-      diagnosis: existingNote?.diagnosis || "",
-      treatmentPlan: existingNote?.treatmentPlan || "",
-      followUpNotes: existingNote?.followUpNotes || "",
+      notes: "",
+      diagnosis: "",
+      treatmentPlan: "",
+      followUpNotes: "",
     },
   });
 
+  useEffect(() => {
+    if (open) {
+      if (existingNote) {
+        form.reset({
+          appointmentId,
+          clientId,
+          notes: existingNote.notes || "",
+          diagnosis: existingNote.diagnosis || "",
+          treatmentPlan: existingNote.treatmentPlan || "",
+          followUpNotes: existingNote.followUpNotes || "",
+        });
+        setIsEditing(false);
+      } else {
+        form.reset({
+          appointmentId,
+          clientId,
+          notes: "",
+          diagnosis: "",
+          treatmentPlan: "",
+          followUpNotes: "",
+        });
+        setIsEditing(true);
+      }
+    }
+  }, [open, existingNote, appointmentId, clientId, form]);
+
   const createNoteMutation = useMutation({
     mutationFn: async (data: InsertSessionNote) => {
-      return await apiRequest("/api/notes", "POST", data);
+      return await apiRequest("POST", "/api/notes", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notes"] });
@@ -71,7 +98,7 @@ export function SessionNotesDialog({
   const updateNoteMutation = useMutation({
     mutationFn: async (data: Partial<InsertSessionNote>) => {
       if (!existingNote?.id) return;
-      return await apiRequest(`/api/notes/${existingNote.id}`, "PATCH", data);
+      return await apiRequest("PATCH", `/api/notes/${existingNote.id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/notes"] });
