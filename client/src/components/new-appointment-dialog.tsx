@@ -37,6 +37,9 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
       locationType: "presencial",
       status: "Pendiente",
       date: defaultDate ? format(defaultDate, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
+      paymentStatus: "Pendiente",
+      sessionPrice: 800,
+      amountPaid: 0,
     },
   });
 
@@ -225,6 +228,26 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
                       <SelectItem value="Por Pagar">Por Pagar</SelectItem>
                     </SelectContent>
                   </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="sessionPrice"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Precio de Sesión (MXN)</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="number" 
+                      placeholder="800"
+                      {...field}
+                      onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                      data-testid="input-session-price"
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
