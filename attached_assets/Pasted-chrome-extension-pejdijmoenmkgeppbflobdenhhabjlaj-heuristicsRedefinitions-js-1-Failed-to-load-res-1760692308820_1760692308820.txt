@@ -1,0 +1,77 @@
+chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/heuristicsRedefinitions.js:1  Failed to load resource: net::ERR_FILE_NOT_FOUNDUnderstand this error
+chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/heuristicsRedefinitions.js:1  Failed to load resource: net::ERR_FILE_NOT_FOUNDUnderstand this error
+completion_list.html?username=&colorScheme=&screenX=27&screenY=38&effectiveWindowWidth=1498.64&isDa…:13  GET chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/extensionState.js net::ERR_FILE_NOT_FOUNDUnderstand this error
+chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/extensionState.js:1  Failed to load resource: net::ERR_FILE_NOT_FOUNDUnderstand this error
+completion_list.html?username=&colorScheme=&screenX=27&screenY=38&effectiveWindowWidth=1498.64&isDa…:12  GET chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/utils.js net::ERR_FILE_NOT_FOUNDUnderstand this error
+chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/utils.js:1  Failed to load resource: net::ERR_FILE_NOT_FOUNDUnderstand this error
+completion_list.html?username=&colorScheme=&screenX=27&screenY=38&effectiveWindowWidth=1498.64&isDa…:14  GET chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/heuristicsRedefinitions.js net::ERR_FILE_NOT_FOUNDUnderstand this error
+chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/heuristicsRedefinitions.js:1  Failed to load resource: net::ERR_FILE_NOT_FOUNDUnderstand this error
+completion_list.html?username=terapeuta1&colorScheme=&screenX=27&screenY=38&effectiveWindowWidth=14…:12  GET chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/utils.js net::ERR_FILE_NOT_FOUNDUnderstand this error
+completion_list.html?username=terapeuta1&colorScheme=&screenX=27&screenY=38&effectiveWindowWidth=14…:14  GET chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/heuristicsRedefinitions.js net::ERR_FILE_NOT_FOUNDUnderstand this error
+completion_list.html?username=terapeuta1&colorScheme=&screenX=27&screenY=38&effectiveWindowWidth=14…:13  GET chrome-extension://pejdijmoenmkgeppbflobdenhhabjlaj/extensionState.js net::ERR_FILE_NOT_FOUNDUnderstand this error
+index-CJ2vQJ7v.js:48  GET https://psyqui.replit.app/api/stats 401 (Unauthorized)
+(anonymous) @ index-CJ2vQJ7v.js:48
+i @ index-CJ2vQJ7v.js:48
+b @ index-CJ2vQJ7v.js:48
+start @ index-CJ2vQJ7v.js:48
+fetch @ index-CJ2vQJ7v.js:48
+ha @ index-CJ2vQJ7v.js:48
+onSubscribe @ index-CJ2vQJ7v.js:48
+subscribe @ index-CJ2vQJ7v.js:48
+(anonymous) @ index-CJ2vQJ7v.js:48
+db @ index-CJ2vQJ7v.js:38
+Iu @ index-CJ2vQJ7v.js:40
+Zi @ index-CJ2vQJ7v.js:40
+iT @ index-CJ2vQJ7v.js:40
+Ls @ index-CJ2vQJ7v.js:40
+jg @ index-CJ2vQJ7v.js:40
+Rs @ index-CJ2vQJ7v.js:38
+(anonymous) @ index-CJ2vQJ7v.js:40
+setTimeout
+c @ index-CJ2vQJ7v.js:253
+await in c
+a @ index-CJ2vQJ7v.js:253
+Ck @ index-CJ2vQJ7v.js:37
+jk @ index-CJ2vQJ7v.js:37
+Pk @ index-CJ2vQJ7v.js:37
+Gp @ index-CJ2vQJ7v.js:37
+K1 @ index-CJ2vQJ7v.js:37
+(anonymous) @ index-CJ2vQJ7v.js:37
+jm @ index-CJ2vQJ7v.js:40
+x1 @ index-CJ2vQJ7v.js:37
+Md @ index-CJ2vQJ7v.js:37
+em @ index-CJ2vQJ7v.js:37
+Uk @ index-CJ2vQJ7v.js:37Understand this error
+index-CJ2vQJ7v.js:48  GET https://psyqui.replit.app/api/appointments 401 (Unauthorized)
+(anonymous) @ index-CJ2vQJ7v.js:48
+i @ index-CJ2vQJ7v.js:48
+b @ index-CJ2vQJ7v.js:48
+start @ index-CJ2vQJ7v.js:48
+fetch @ index-CJ2vQJ7v.js:48
+ha @ index-CJ2vQJ7v.js:48
+onSubscribe @ index-CJ2vQJ7v.js:48
+subscribe @ index-CJ2vQJ7v.js:48
+(anonymous) @ index-CJ2vQJ7v.js:48
+db @ index-CJ2vQJ7v.js:38
+Iu @ index-CJ2vQJ7v.js:40
+Zi @ index-CJ2vQJ7v.js:40
+iT @ index-CJ2vQJ7v.js:40
+Ls @ index-CJ2vQJ7v.js:40
+jg @ index-CJ2vQJ7v.js:40
+Rs @ index-CJ2vQJ7v.js:38
+(anonymous) @ index-CJ2vQJ7v.js:40
+setTimeout
+c @ index-CJ2vQJ7v.js:253
+await in c
+a @ index-CJ2vQJ7v.js:253
+Ck @ index-CJ2vQJ7v.js:37
+jk @ index-CJ2vQJ7v.js:37
+Pk @ index-CJ2vQJ7v.js:37
+Gp @ index-CJ2vQJ7v.js:37
+K1 @ index-CJ2vQJ7v.js:37
+(anonymous) @ index-CJ2vQJ7v.js:37
+jm @ index-CJ2vQJ7v.js:40
+x1 @ index-CJ2vQJ7v.js:37
+Md @ index-CJ2vQJ7v.js:37
+em @ index-CJ2vQJ7v.js:37
+Uk @ index-CJ2vQJ7v.js:37Understand this error
