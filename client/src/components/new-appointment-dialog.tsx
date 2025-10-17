@@ -31,8 +31,10 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
     defaultValues: {
       clientId: defaultClientId || "",
       clientName: "",
+      clientPhone: "",
       time: "10:00",
       sessionType: "Seguimiento",
+      locationType: "presencial",
       status: "Pendiente",
       date: defaultDate ? format(defaultDate, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
     },
@@ -98,6 +100,47 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
                           {client.name}
                         </SelectItem>
                       ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="clientPhone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Teléfono (WhatsApp)</FormLabel>
+                  <FormControl>
+                    <Input 
+                      type="tel" 
+                      placeholder="5512345678"
+                      {...field} 
+                      data-testid="input-phone"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="locationType"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Modalidad</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger data-testid="select-location-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="presencial">Presencial</SelectItem>
+                      <SelectItem value="online">En Línea</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
