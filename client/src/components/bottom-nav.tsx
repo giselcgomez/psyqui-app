@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Home, Users, Calendar, User } from "lucide-react";
+import { Home, Users, Calendar, DollarSign, User } from "lucide-react";
 
 export function BottomNav() {
   const [location] = useLocation();
@@ -9,6 +9,7 @@ export function BottomNav() {
     { href: "/", icon: Home, label: "Inicio", testId: "button-nav-home" },
     { href: "/clientes", icon: Users, label: "Clientes", testId: "button-nav-clients" },
     { href: "/calendario", icon: Calendar, label: "Calendario", testId: "button-nav-calendar" },
+    { href: "/finanzas", icon: DollarSign, label: "Finanzas", testId: "button-nav-finanzas" },
     { href: "/perfil", icon: User, label: "Perfil", testId: "button-nav-profile" },
   ];
 
