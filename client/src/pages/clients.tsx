@@ -9,6 +9,7 @@ import type { Client } from "@shared/schema";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { BottomNav } from "@/components/bottom-nav";
 
 export default function ClientsPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -155,6 +156,9 @@ export default function ClientsPage() {
           </Card>
         )}
       </div>
+
+      {/* Bottom Navigation */}
+      <BottomNav />
     </div>
   );
 }

@@ -2,12 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, Home, Users, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon } from "lucide-react";
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
 import { es } from "date-fns/locale";
-import { Link } from "wouter";
 import { NewAppointmentDialog } from "@/components/new-appointment-dialog";
+import { BottomNav } from "@/components/bottom-nav";
 import type { Appointment } from "@shared/schema";
 
 export default function CalendarPage() {
@@ -264,48 +264,7 @@ export default function CalendarPage() {
       </div>
 
       {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg" data-testid="nav-bottom">
-        <div className="flex items-center justify-around py-2 pb-safe">
-          <Link href="/">
-            <Button
-              variant="ghost"
-              className="flex flex-col items-center gap-1 text-muted-foreground"
-              data-testid="button-nav-home"
-            >
-              <Home className="h-6 w-6" />
-              <span className="text-xs font-medium">Inicio</span>
-            </Button>
-          </Link>
-          <Link href="/clientes">
-            <Button
-              variant="ghost"
-              className="flex flex-col items-center gap-1 text-muted-foreground"
-              data-testid="button-nav-clients"
-            >
-              <Users className="h-6 w-6" />
-              <span className="text-xs font-medium">Clientes</span>
-            </Button>
-          </Link>
-          <Link href="/calendario">
-            <Button
-              variant="ghost"
-              className="flex flex-col items-center gap-1 text-primary toggle-elevate toggle-elevated"
-              data-testid="button-nav-calendar"
-            >
-              <CalendarIcon className="h-6 w-6" />
-              <span className="text-xs font-medium">Calendario</span>
-            </Button>
-          </Link>
-          <Button
-            variant="ghost"
-            className="flex flex-col items-center gap-1 text-muted-foreground"
-            data-testid="button-nav-profile"
-          >
-            <User className="h-6 w-6" />
-            <span className="text-xs font-medium">Perfil</span>
-          </Button>
-        </div>
-      </nav>
+      <BottomNav />
     </div>
   );
 }

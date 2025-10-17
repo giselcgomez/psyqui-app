@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, Home, Users, User, Clock, CheckCircle2, AlertCircle, DollarSign, AlertTriangle } from "lucide-react";
+import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Link } from "wouter";
+import { BottomNav } from "@/components/bottom-nav";
 import type { Appointment } from "@shared/schema";
 
 interface DashboardStats {
@@ -174,13 +175,15 @@ export default function HomePage() {
             </div>
           )}
 
-          <Button
-            variant="ghost"
-            className="w-full mt-4 text-primary hover:text-primary"
-            data-testid="button-view-calendar"
-          >
-            Ver Calendario Completo →
-          </Button>
+          <Link href="/calendario">
+            <Button
+              variant="ghost"
+              className="w-full mt-4 text-primary hover:text-primary"
+              data-testid="button-view-calendar"
+            >
+              Ver Calendario Completo →
+            </Button>
+          </Link>
         </Card>
 
         {/* Quick Stats */}
@@ -204,48 +207,7 @@ export default function HomePage() {
       </div>
 
       {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg" data-testid="nav-bottom">
-        <div className="flex items-center justify-around py-2 pb-safe">
-          <Link href="/">
-            <Button
-              variant="ghost"
-              className="flex flex-col items-center gap-1 text-primary toggle-elevate toggle-elevated"
-              data-testid="button-nav-home"
-            >
-              <Home className="h-6 w-6" />
-              <span className="text-xs font-medium">Inicio</span>
-            </Button>
-          </Link>
-          <Link href="/clientes">
-            <Button
-              variant="ghost"
-              className="flex flex-col items-center gap-1 text-muted-foreground"
-              data-testid="button-nav-clients"
-            >
-              <Users className="h-6 w-6" />
-              <span className="text-xs font-medium">Clientes</span>
-            </Button>
-          </Link>
-          <Link href="/calendario">
-            <Button
-              variant="ghost"
-              className="flex flex-col items-center gap-1 text-muted-foreground"
-              data-testid="button-nav-calendar"
-            >
-              <Calendar className="h-6 w-6" />
-              <span className="text-xs font-medium">Calendario</span>
-            </Button>
-          </Link>
-          <Button
-            variant="ghost"
-            className="flex flex-col items-center gap-1 text-muted-foreground"
-            data-testid="button-nav-profile"
-          >
-            <User className="h-6 w-6" />
-            <span className="text-xs font-medium">Perfil</span>
-          </Button>
-        </div>
-      </nav>
+      <BottomNav />
     </div>
   );
 }

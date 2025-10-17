@@ -6,6 +6,7 @@ import { ArrowLeft, Mail, Phone, MapPin, AlertCircle, Calendar, Clock, CheckCirc
 import { Link, useParams } from "wouter";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { BottomNav } from "@/components/bottom-nav";
 import type { Client, Appointment } from "@shared/schema";
 
 export default function ClientDetailPage() {
@@ -297,6 +298,9 @@ export default function ClientDetailPage() {
           )}
         </Card>
       </div>
+
+      {/* Bottom Navigation */}
+      <BottomNav />
     </div>
   );
 }
