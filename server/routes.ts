@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertAppointmentSchema, insertClientSchema, insertSessionNoteSchema, insertUserSchema, type User } from "@shared/schema";
 import passport from "./auth";
 import { isAuthenticated, isSuperAdmin } from "./auth";
+import { randomUUID } from "crypto";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize sample data on startup
@@ -56,6 +57,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(userWithoutPassword);
   });
 
+  // Verify invitation token
+  app.get("/api/auth/verify-invitation/:token", async (req, res) => {
+    try {
+      const therapist = await storage.getUserByInvitationToken(req.params.token);
+      if (!therapist) {
+        return res.status(404).json({ error: "Invitación no encontrada" });
+      }
+      if (therapist.invitationStatus !== "pending") {
+        return res.status(400).json({ error: "Invitación ya utilizada" });
+      }
+      if (therapist.invitationExpiresAt && new Date(therapist.invitationExpiresAt) < new Date()) {
+        return res.status(400).json({ error: "Invitación expirada" });
+      }
+      const { password, ...therapistWithoutPassword } = therapist;
+      res.json(therapistWithoutPassword);
+    } catch (error) {
+      console.error("Error verifying invitation:", error);
+      res.status(500).json({ error: "Error al verificar invitación" });
+    }
+  });
+
+  // Accept invitation and set password
+  app.post("/api/auth/accept-invitation", async (req, res) => {
+    try {
+      const { token, username, password } = req.body;
+      
+      const therapist = await storage.getUserByInvitationToken(token);
+      if (!therapist) {
+        return res.status(404).json({ error: "Invitación no encontrada" });
+      }
+      if (therapist.invitationStatus !== "pending") {
+        return res.status(400).json({ error: "Invitación ya utilizada" });
+      }
+      if (therapist.invitationExpiresAt && new Date(therapist.invitationExpiresAt) < new Date()) {
+        return res.status(400).json({ error: "Invitación expirada" });
+      }
+      
+      // Update therapist with new credentials and activate account
+      const updated = await storage.updateUser(therapist.id, {
+        username,
+        password,
+        isActive: 1,
+        invitationStatus: "accepted",
+      });
+      
+      if (!updated) {
+        return res.status(500).json({ error: "Error al aceptar invitación" });
+      }
+      
+      const { password: _, ...userWithoutPassword } = updated;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      console.error("Error accepting invitation:", error);
+      res.status(500).json({ error: "Error al aceptar invitación" });
+    }
+  });
+
   // ============ Therapist Management Routes (Super Admin only) ============
   
   // Get all therapists (super admin only)
@@ -71,29 +129,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create new therapist (super admin only)
-  app.post("/api/therapists", isAuthenticated, isSuperAdmin, async (req, res) => {
+  // Send invitation to new therapist (super admin only)
+  app.post("/api/therapists/invite", isAuthenticated, isSuperAdmin, async (req, res) => {
     try {
-      const validatedData = insertUserSchema.parse({
-        ...req.body,
-        role: "therapist", // Force role to therapist
+      const { fullName, email, phone, subscriptionTier } = req.body;
+      
+      // Generate unique invitation token
+      const invitationToken = randomUUID();
+      const invitationExpiresAt = new Date();
+      invitationExpiresAt.setDate(invitationExpiresAt.getDate() + 7); // 7 days expiry
+      
+      // Create therapist with pending invitation (no password yet)
+      const therapist = await storage.createUser({
+        username: email, // Use email as username temporarily
+        password: randomUUID(), // Temporary password (will be replaced on invitation acceptance)
+        role: "therapist",
+        fullName,
+        email,
+        phone: phone || null,
+        isActive: 0, // Inactive until invitation accepted
+        invitationToken,
+        invitationStatus: "pending",
+        invitationExpiresAt,
+        subscriptionTier: subscriptionTier || "free",
+        subscriptionStatus: "trial",
+        trialEndsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30-day trial
       });
-      const therapist = await storage.createUser(validatedData);
+      
       // Don't send password to client
       const { password, ...therapistWithoutPassword } = therapist;
-      res.status(201).json(therapistWithoutPassword);
+      res.status(201).json({
+        ...therapistWithoutPassword,
+        invitationLink: `${req.protocol}://${req.get('host')}/accept-invitation/${invitationToken}`,
+      });
     } catch (error) {
-      console.error("Error creating therapist:", error);
-      res.status(400).json({ error: "Invalid therapist data" });
+      console.error("Error sending invitation:", error);
+      res.status(400).json({ error: "Error sending invitation" });
     }
   });
 
-  // Get all appointments (filtered by therapist for non-super-admins)
+  // Get super admin dashboard stats (super admin only - aggregated data only, no patient info)
+  app.get("/api/admin/stats", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const therapists = await storage.getAllTherapists();
+      
+      // Calculate aggregated business metrics (no patient data)
+      const totalTherapists = therapists.length;
+      const activeTherapists = therapists.filter(t => t.isActive === 1).length;
+      const pendingInvitations = therapists.filter(t => t.invitationStatus === "pending").length;
+      const trialTherapists = therapists.filter(t => t.subscriptionStatus === "trial").length;
+      const activeSubscriptions = therapists.filter(t => t.subscriptionStatus === "active").length;
+      
+      // Subscription tier breakdown
+      const tierBreakdown = {
+        free: therapists.filter(t => t.subscriptionTier === "free").length,
+        basic: therapists.filter(t => t.subscriptionTier === "basic").length,
+        pro: therapists.filter(t => t.subscriptionTier === "pro").length,
+        enterprise: therapists.filter(t => t.subscriptionTier === "enterprise").length,
+      };
+      
+      res.json({
+        totalTherapists,
+        activeTherapists,
+        pendingInvitations,
+        trialTherapists,
+        activeSubscriptions,
+        tierBreakdown,
+      });
+    } catch (error) {
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ error: "Error fetching admin stats" });
+    }
+  });
+
+  // Get all appointments (therapists only - super admins cannot access patient data)
   app.get("/api/appointments", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as User;
-      const therapistId = user.role === "superadmin" ? undefined : user.id;
-      const appointments = await storage.getAppointments(therapistId);
+      
+      // Super admins cannot access therapist data (HIPAA/privacy compliance)
+      if (user.role === "superadmin") {
+        return res.status(403).json({ error: "Super admins cannot access therapist data" });
+      }
+      
+      const appointments = await storage.getAppointments(user.id);
       res.json(appointments);
     } catch (error) {
       console.error("Error fetching appointments:", error);
@@ -142,12 +261,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all clients (filtered by therapist for non-super-admins)
+  // Get all clients (therapists only - super admins cannot access patient data)
   app.get("/api/clients", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as User;
-      const therapistId = user.role === "superadmin" ? undefined : user.id;
-      const clients = await storage.getClients(therapistId);
+      
+      // Super admins cannot access therapist data (HIPAA/privacy compliance)
+      if (user.role === "superadmin") {
+        return res.status(403).json({ error: "Super admins cannot access therapist data" });
+      }
+      
+      const clients = await storage.getClients(user.id);
       res.json(clients);
     } catch (error) {
       console.error("Error fetching clients:", error);
@@ -196,12 +320,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all session notes (filtered by therapist for non-super-admins)
+  // Get all session notes (therapists only - super admins cannot access patient data)
   app.get("/api/notes", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as User;
-      const therapistId = user.role === "superadmin" ? undefined : user.id;
-      const notes = await storage.getSessionNotes(therapistId);
+      
+      // Super admins cannot access therapist data (HIPAA/privacy compliance)
+      if (user.role === "superadmin") {
+        return res.status(403).json({ error: "Super admins cannot access therapist data" });
+      }
+      
+      const notes = await storage.getSessionNotes(user.id);
       res.json(notes);
     } catch (error) {
       console.error("Error fetching session notes:", error);
@@ -250,13 +379,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get dashboard stats (filtered by therapist for non-super-admins)
+  // Get dashboard stats (therapists only - super admins have separate dashboard)
   app.get("/api/stats", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as User;
-      const therapistId = user.role === "superadmin" ? undefined : user.id;
-      const clients = await storage.getClients(therapistId);
-      const appointments = await storage.getAppointments(therapistId);
+      
+      // Super admins cannot access therapist data (HIPAA/privacy compliance)
+      if (user.role === "superadmin") {
+        return res.status(403).json({ error: "Super admins cannot access therapist data" });
+      }
+      
+      const clients = await storage.getClients(user.id);
+      const appointments = await storage.getAppointments(user.id);
 
       // Get current week boundaries
       const now = new Date();

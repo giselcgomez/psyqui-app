@@ -6,7 +6,9 @@ import { randomUUID } from "crypto";
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByInvitationToken(token: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: string, user: Partial<InsertUser>): Promise<User | undefined>;
   getAllTherapists(): Promise<User[]>;
   
   getClients(therapistId?: string): Promise<Client[]>;
@@ -38,8 +40,18 @@ class DbStorage implements IStorage {
     return result[0];
   }
 
+  async getUserByInvitationToken(token: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.invitationToken, token)).limit(1);
+    return result[0];
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
+  }
+
+  async updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined> {
+    const result = await db.update(users).set(userData).where(eq(users.id, id)).returning();
     return result[0];
   }
 
@@ -288,6 +300,12 @@ class MemStorage implements IStorage {
     );
   }
 
+  async getUserByInvitationToken(token: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.invitationToken === token,
+    );
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
     const user: User = { 
@@ -295,10 +313,25 @@ class MemStorage implements IStorage {
       id,
       email: insertUser.email ?? null,
       phone: insertUser.phone ?? null,
+      invitationToken: insertUser.invitationToken ?? null,
+      invitationStatus: insertUser.invitationStatus ?? null,
+      invitationExpiresAt: insertUser.invitationExpiresAt ?? null,
+      subscriptionTier: insertUser.subscriptionTier ?? null,
+      subscriptionStatus: insertUser.subscriptionStatus ?? null,
+      billingDate: insertUser.billingDate ?? null,
+      trialEndsAt: insertUser.trialEndsAt ?? null,
       createdAt: new Date(),
     };
     this.users.set(id, user);
     return user;
+  }
+
+  async updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined> {
+    const existing = this.users.get(id);
+    if (!existing) return undefined;
+    const updated = { ...existing, ...userData };
+    this.users.set(id, updated);
+    return updated;
   }
 
   async getAllTherapists(): Promise<User[]> {
@@ -598,7 +631,9 @@ export const storagePromise = createStorage();
 export const storage = {
   getUser: async (id: string) => (await storagePromise).getUser(id),
   getUserByUsername: async (username: string) => (await storagePromise).getUserByUsername(username),
+  getUserByInvitationToken: async (token: string) => (await storagePromise).getUserByInvitationToken(token),
   createUser: async (user: InsertUser) => (await storagePromise).createUser(user),
+  updateUser: async (id: string, user: Partial<InsertUser>) => (await storagePromise).updateUser(id, user),
   getAllTherapists: async () => (await storagePromise).getAllTherapists(),
   getClients: async (therapistId?: string) => (await storagePromise).getClients(therapistId),
   getClientById: async (id: string) => (await storagePromise).getClientById(id),

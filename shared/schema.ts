@@ -72,6 +72,18 @@ export const users = pgTable("users", {
   email: text("email"),
   phone: text("phone"),
   isActive: integer("is_active").notNull().default(1), // 1 = active, 0 = inactive
+  
+  // Invitation system fields
+  invitationToken: text("invitation_token"), // Unique token for invitation link
+  invitationStatus: text("invitation_status").default("pending"), // "pending", "accepted", "expired"
+  invitationExpiresAt: timestamp("invitation_expires_at"), // Expiry date for invitation
+  
+  // Subscription/tier fields
+  subscriptionTier: text("subscription_tier").default("free"), // "free", "basic", "pro", "enterprise"
+  subscriptionStatus: text("subscription_status").default("trial"), // "trial", "active", "cancelled", "suspended"
+  billingDate: text("billing_date"), // Next billing date
+  trialEndsAt: timestamp("trial_ends_at"), // Trial expiration date
+  
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -79,8 +91,12 @@ export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
 }).extend({
+  password: z.string().min(6).optional(), // Optional for invitation system (set on first login)
   role: z.enum(["superadmin", "therapist"]).default("therapist"),
   isActive: z.number().int().min(0).max(1).default(1),
+  invitationStatus: z.enum(["pending", "accepted", "expired"]).default("pending").optional(),
+  subscriptionTier: z.enum(["free", "basic", "pro", "enterprise"]).default("free").optional(),
+  subscriptionStatus: z.enum(["trial", "active", "cancelled", "suspended"]).default("trial").optional(),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
