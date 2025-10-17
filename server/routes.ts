@@ -61,8 +61,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all therapists (super admin only)
   app.get("/api/therapists", isAuthenticated, isSuperAdmin, async (req, res) => {
     try {
-      // This will be implemented - for now return empty array
-      res.json([]);
+      const therapists = await storage.getAllTherapists();
+      // Don't send passwords to client
+      const therapistsWithoutPasswords = therapists.map(({ password, ...therapist }) => therapist);
+      res.json(therapistsWithoutPasswords);
     } catch (error) {
       console.error("Error fetching therapists:", error);
       res.status(500).json({ error: "Error fetching therapists" });

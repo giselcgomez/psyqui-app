@@ -7,6 +7,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  getAllTherapists(): Promise<User[]>;
   
   getClients(): Promise<Client[]>;
   getClientById(id: string): Promise<Client | undefined>;
@@ -40,6 +41,11 @@ class DbStorage implements IStorage {
   async createUser(insertUser: InsertUser): Promise<User> {
     const result = await db.insert(users).values(insertUser).returning();
     return result[0];
+  }
+
+  async getAllTherapists(): Promise<User[]> {
+    const result = await db.select().from(users).where(eq(users.role, "therapist"));
+    return result;
   }
 
   async getClients(): Promise<Client[]> {
@@ -284,6 +290,10 @@ class MemStorage implements IStorage {
     };
     this.users.set(id, user);
     return user;
+  }
+
+  async getAllTherapists(): Promise<User[]> {
+    return Array.from(this.users.values()).filter(user => user.role === "therapist");
   }
 
   async getClients(): Promise<Client[]> {
@@ -568,6 +578,7 @@ export const storage = {
   getUser: async (id: string) => (await storagePromise).getUser(id),
   getUserByUsername: async (username: string) => (await storagePromise).getUserByUsername(username),
   createUser: async (user: InsertUser) => (await storagePromise).createUser(user),
+  getAllTherapists: async () => (await storagePromise).getAllTherapists(),
   getClients: async () => (await storagePromise).getClients(),
   getClientById: async (id: string) => (await storagePromise).getClientById(id),
   createClient: async (client: InsertClient) => (await storagePromise).createClient(client),
