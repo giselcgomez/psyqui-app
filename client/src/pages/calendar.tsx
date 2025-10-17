@@ -33,7 +33,13 @@ export default function CalendarPage() {
 
   const getAppointmentsForDay = (date: Date) => {
     const dateString = format(date, "yyyy-MM-dd");
-    return appointments?.filter(apt => apt.date === dateString) || [];
+    const dayAppointments = appointments?.filter(apt => apt.date === dateString) || [];
+    // Sort by time (AM to PM)
+    return dayAppointments.sort((a, b) => {
+      const timeA = a.time.split(':').map(Number);
+      const timeB = b.time.split(':').map(Number);
+      return (timeA[0] * 60 + timeA[1]) - (timeB[0] * 60 + timeB[1]);
+    });
   };
 
   const getStatusColor = (status: string) => {
@@ -182,7 +188,7 @@ export default function CalendarPage() {
                     </div>
                   ) : (
                     <div className="space-y-1">
-                      {dayAppointments.slice(0, 2).map((apt) => (
+                      {dayAppointments.slice(0, 3).map((apt) => (
                         <div
                           key={apt.id}
                           className={`text-[10px] px-1 py-0.5 rounded truncate ${
@@ -195,9 +201,9 @@ export default function CalendarPage() {
                           {apt.time} {apt.clientName}
                         </div>
                       ))}
-                      {dayAppointments.length > 2 && (
+                      {dayAppointments.length > 3 && (
                         <div className="text-[10px] text-muted-foreground text-center font-medium">
-                          +{dayAppointments.length - 2} más
+                          +{dayAppointments.length - 3} más
                         </div>
                       )}
                     </div>
