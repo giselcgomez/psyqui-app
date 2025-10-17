@@ -1,5 +1,5 @@
-import { drizzle } from "drizzle-orm/neon-http";
-import { neon } from "@neondatabase/serverless";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 import * as schema from "@shared/schema";
 
 if (!process.env.DATABASE_URL) {
@@ -8,18 +8,10 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-// Ensure SSL mode is set for Supabase/Neon connections
-// Use 'no-verify' mode to bypass certificate verification issues in serverless environments
-let databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl.includes('sslmode=')) {
-  const separator = databaseUrl.includes('?') ? '&' : '?';
-  databaseUrl = `${databaseUrl}${separator}sslmode=no-verify`;
-}
-
-const sql = neon(databaseUrl, {
-  fetchOptions: {
-    cache: 'no-store',
-  },
+// Use postgres-js driver instead of neon-http for better compatibility
+const client = postgres(process.env.DATABASE_URL, {
+  max: 1,
+  ssl: process.env.NODE_ENV === 'production' ? 'require' : 'prefer',
 });
 
-export const db = drizzle(sql, { schema });
+export const db = drizzle(client, { schema });
