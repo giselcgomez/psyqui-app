@@ -19,9 +19,13 @@ The system supports Spanish-language interactions and follows healthcare dashboa
 - ✅ Session notes system with create/edit/view functionality for clinical documentation
 - ✅ WhatsApp integration - Phase 1 (clickable phone links, online/presencial appointment types)
 - ✅ Financial module - Complete payment tracking system with revenue analytics
-- ✅ **Multi-tenant authentication system** - Full role-based access control with super admin and therapist roles
-- ✅ **Data isolation** - Therapists see only their own data, super admins see all data
-- ✅ **Therapist management module** - Super admin can register and manage therapists
+- ✅ **Multi-tenant SaaS Platform** - Complete HIPAA-compliant multi-tenant architecture with:
+  - Invitation-based therapist onboarding (7-day expiry tokens)
+  - Subscription tier management (Free, Basic, Pro, Enterprise)
+  - Super admin dashboard with business metrics (NO patient data access)
+  - HIPAA-compliant data isolation - super admins CANNOT access clinical data
+  - Role-based navigation and access control
+  - Secure password setup during invitation acceptance
 
 **Financial Module Features:**
 - Payment tracking per appointment (Pagado/Pendiente/Parcial status)
@@ -34,20 +38,35 @@ The system supports Spanish-language interactions and follows healthcare dashboa
 - Color-coded payment status badges on appointment cards
 - Payment button (credit card icon) for quick access to payment updates
 
-**Multi-Tenant Authentication Features:**
-- Passport-local authentication with session-based security
-- Two user roles: "superadmin" and "therapist"
-- Protected routes with role-based access control
-- Data isolation: therapists see only their own appointments, clients, and notes
-- Super admin capabilities:
-  - View all data across all therapists
-  - Register new therapists via dedicated management page
-  - Access therapist management menu (hidden from regular therapists)
-- Default accounts for testing:
+**SaaS Multi-Tenant Platform Features:**
+- **HIPAA-Compliant Data Isolation:**
+  - Super admins manage business operations but CANNOT access clinical data
+  - Therapists see only their own appointments, clients, and session notes
+  - API endpoints explicitly block super admin access to patient information
+  - Super admin dashboard shows only aggregated business metrics
+
+- **Invitation-Based Onboarding:**
+  - Super admin sends email invitation with subscription tier selection
+  - Unique invitation token generated with 7-day expiry
+  - Therapist receives invitation link to set up account
+  - Therapist chooses username and password (super admin never knows passwords)
+  - Account activated upon invitation acceptance
+
+- **Subscription Management:**
+  - Four tiers: Free, Basic ($299/mes), Pro ($599/mes), Enterprise ($999/mes)
+  - Trial period tracking (30 days default)
+  - Subscription status monitoring (trial, active, expired)
+  - Billing date tracking for renewals
+
+- **Role-Based Access:**
+  - Super admin sees: Admin Dashboard (/admin), Terapeutas, Perfil
+  - Therapist sees: Inicio, Clientes, Calendario, Finanzas, Perfil
+  - Navigation automatically adapts based on user role
+  - Protected routes enforce access control
+
+- **Default accounts for testing:**
   - Super admin: username "admin", password "admin123"
   - Demo therapist: username "terapeuta1", password "demo123"
-- Login/logout functionality with user context provider
-- All API endpoints filter data by therapistId for therapists
 
 **Technical Improvements:**
 - Shared BottomNav component with automatic active state detection via useLocation
@@ -111,15 +130,24 @@ Preferred communication style: Simple, everyday language.
   - POST `/api/auth/login` - Authenticate user with username/password
   - POST `/api/auth/logout` - End user session
   - GET `/api/auth/me` - Get current authenticated user
+  - GET `/api/auth/verify-invitation/:token` - Verify invitation token validity
+  - POST `/api/auth/accept-invitation` - Accept invitation and activate account
+
+- **Admin Dashboard (Super Admin Only):**
+  - GET `/api/admin/stats` - Aggregated business metrics (NO patient data)
+    - Returns: total therapists, active count, pending invitations, trial users, subscription breakdown
+
 - **Therapist Management (Super Admin Only):**
-  - GET `/api/therapists` - List all therapists
-  - POST `/api/therapists` - Register new therapist
-- **Data Routes (Role-Based Access):**
-  - GET `/api/appointments` - Get appointments (filtered by therapistId for therapists, all for super admin)
+  - GET `/api/therapists` - List all therapists with subscription info
+  - POST `/api/therapists/invite` - Send invitation with subscription tier (generates token)
+  - Returns invitation link with 7-day expiry
+
+- **Clinical Data Routes (Therapist Only - Super Admin Blocked):**
+  - GET `/api/appointments` - Get appointments (filtered by therapistId, super admin gets 403)
   - POST `/api/appointments` - Create new appointment
   - PATCH `/api/appointments/:id` - Update appointment (including payment info)
   - GET `/api/appointments/:id` - Get specific appointment
-  - GET `/api/clients` - Get clients (filtered by therapistId for therapists)
+  - GET `/api/clients` - Get clients (filtered by therapistId, super admin gets 403)
   - POST `/api/clients` - Create new client
   - PATCH `/api/clients/:id` - Update client
   - GET `/api/clients/:id` - Get specific client
@@ -137,6 +165,8 @@ Preferred communication style: Simple, everyday language.
   - role: "superadmin" or "therapist" for role-based access control
   - username, password (hashed), fullName, email, phone
   - isActive: status flag for account management
+  - **Invitation fields**: invitationToken, invitationStatus (pending/accepted/expired), invitationExpiresAt
+  - **Subscription fields**: subscriptionTier (free/basic/pro/enterprise), subscriptionStatus (trial/active/expired), billingDate, trialEndsAt
   - UUID primary key
 - **Appointments table**: Tracks client sessions with fields for:
   - **therapistId**: Links appointment to specific therapist (for data isolation)
