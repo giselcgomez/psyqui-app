@@ -175,16 +175,26 @@ export default function CalendarPage() {
                       <div className="h-1 w-full bg-muted rounded animate-pulse" />
                     </div>
                   ) : (
-                    <div className="space-y-0.5">
+                    <div className="space-y-0.5" onClick={(e) => e.stopPropagation()}>
                       {dayAppointments.slice(0, 3).map((apt) => (
                         <div
                           key={apt.id}
-                          className={`h-1 rounded ${getStatusColor(apt.status)}`}
-                          title={`${apt.time} - ${apt.clientName}`}
+                          className={`h-1 rounded cursor-pointer ${getStatusColor(apt.status)}`}
+                          title={`${apt.time} - ${apt.clientName} (Click para ver notas)`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setNotesAppointment(apt);
+                          }}
                         />
                       ))}
                       {dayAppointments.length > 3 && (
-                        <div className="text-[10px] text-muted-foreground text-center">
+                        <div 
+                          className="text-[10px] text-muted-foreground text-center cursor-pointer hover:text-foreground"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCurrentDate(date);
+                          }}
+                        >
                           +{dayAppointments.length - 3}
                         </div>
                       )}
