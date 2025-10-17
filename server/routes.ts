@@ -100,6 +100,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get dashboard stats
+  app.get("/api/stats", async (req, res) => {
+    try {
+      const clients = await storage.getClients();
+      const appointments = await storage.getAppointments();
+
+      // Get current week boundaries
+      const now = new Date();
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - now.getDay());
+      startOfWeek.setHours(0, 0, 0, 0);
+      
+      const endOfWeek = new Date(startOfWeek);
+      endOfWeek.setDate(startOfWeek.getDate() + 6);
+      endOfWeek.setHours(23, 59, 59, 999);
+
+      // Calculate stats
+      const activeClients = clients.length;
+      
+      const weekAppointments = appointments.filter(apt => {
+        const aptDate = new Date(apt.date);
+        return aptDate >= startOfWeek && aptDate <= endOfWeek;
+      });
+
+      const stats = {
+        activeClients,
+        weeklyAppointments: weekAppointments.length,
+        monthlyIncome: 0, // Will be calculated from invoices when implemented
+      };
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error calculating stats:", error);
+      res.status(500).json({ error: "Error calculating stats" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

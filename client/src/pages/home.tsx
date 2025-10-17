@@ -8,9 +8,19 @@ import { es } from "date-fns/locale";
 import { Link } from "wouter";
 import type { Appointment } from "@shared/schema";
 
+interface DashboardStats {
+  activeClients: number;
+  weeklyAppointments: number;
+  monthlyIncome: number;
+}
+
 export default function HomePage() {
   const { data: appointments, isLoading, error } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
+  });
+
+  const { data: statsData } = useQuery<DashboardStats>({
+    queryKey: ["/api/stats"],
   });
 
   const today = new Date();
@@ -27,21 +37,21 @@ export default function HomePage() {
   const stats = [
     {
       label: "Clientes Activos",
-      value: "24",
+      value: statsData?.activeClients?.toString() || "0",
       icon: Users,
       bgClass: "stat-card-blue",
       iconClass: "stat-icon-blue",
     },
     {
       label: "Citas Esta Semana",
-      value: "12",
+      value: statsData?.weeklyAppointments?.toString() || "0",
       icon: Calendar,
       bgClass: "stat-card-green",
       iconClass: "stat-icon-green",
     },
     {
       label: "Ingresos del Mes",
-      value: "$8,450 MXN",
+      value: statsData?.monthlyIncome ? `$${statsData.monthlyIncome.toLocaleString('es-MX')} MXN` : "$0 MXN",
       icon: DollarSign,
       bgClass: "stat-card-purple",
       iconClass: "stat-icon-purple",
