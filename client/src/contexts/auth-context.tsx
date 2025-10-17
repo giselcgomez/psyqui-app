@@ -73,12 +73,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         description: `Hola ${userData.fullName}`,
       });
 
-      // Redirect based on role
-      if (userData.role === "superadmin") {
-        setLocation("/admin");
-      } else {
-        setLocation("/");
-      }
+      // Wait for state to update, then redirect based on role
+      setTimeout(() => {
+        if (userData.role === "superadmin") {
+          setLocation("/admin");
+        } else {
+          setLocation("/");
+        }
+      }, 100);
     } catch (error) {
       toast({
         variant: "destructive",
