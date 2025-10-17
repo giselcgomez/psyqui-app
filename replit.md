@@ -218,3 +218,28 @@ Preferred communication style: Simple, everyday language.
 5. **Multi-Tenant Architecture**: Role-based access control with data isolation at the database query level. Each therapist's data is completely segregated, while super admins have cross-tenant visibility for practice management
 6. **Session-Based Authentication**: Passport.js with express-session provides secure, server-side session management instead of client-side tokens
 7. **Sample Data Initialization**: Server automatically seeds default users and sample appointments on startup for immediate usability in development
+
+## Production Deployment Issues (October 17, 2025)
+
+**DATABASE_URL Configuration Issue:**
+The application is currently using in-memory storage in production because the Supabase database connection is failing. The error is: `Error connecting to database: fetch failed`.
+
+**Root Cause:**
+The DATABASE_URL secret needs to be configured with the Supabase **Transaction Pooler** connection string, not the direct connection string.
+
+**How to Fix:**
+1. Go to [Supabase Dashboard](https://supabase.com/dashboard/projects)
+2. Select your project
+3. Click the "Connect" button in the top toolbar
+4. Navigate to "Connection string" → "Transaction pooler" (NOT "Direct connection")
+5. Copy the URI value
+6. Replace `[YOUR-PASSWORD]` with your actual database password
+7. Update the DATABASE_URL secret in Replit with this connection string
+8. Republish the application
+
+**Current Behavior:**
+- ✅ Development environment: Works correctly with in-memory storage and sample data
+- ❌ Production environment: Shows empty appointments/clients because database connection failed and fell back to in-memory storage (which starts empty on each deploy)
+
+**Session Management:**
+The application uses express-session with memorystore for session management. In production, sessions are stored in memory and will be lost on server restart. This is acceptable for the current MVP but should be migrated to a persistent session store (like Redis or database-backed sessions) for production scale.
