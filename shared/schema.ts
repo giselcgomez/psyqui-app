@@ -46,6 +46,7 @@ export const appointments = pgTable("appointments", {
   paymentNotes: text("payment_notes"), // Optional notes about payment
 });
 
+// Backend validation schema (includes therapistId)
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   id: true,
 }).extend({
@@ -63,7 +64,13 @@ export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   paymentNotes: z.string().optional(),
 });
 
+// Frontend form schema (without therapistId for react-hook-form)
+export const appointmentFormSchema = insertAppointmentSchema.omit({
+  therapistId: true,
+});
+
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
+export type AppointmentFormData = z.infer<typeof appointmentFormSchema>;
 export type Appointment = typeof appointments.$inferSelect;
 
 // Users table - supports both super admin and therapists
@@ -119,6 +126,7 @@ export const sessionNotes = pgTable("session_notes", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Backend validation schema (includes therapistId)
 export const insertSessionNoteSchema = createInsertSchema(sessionNotes).omit({
   id: true,
   createdAt: true,
@@ -126,5 +134,11 @@ export const insertSessionNoteSchema = createInsertSchema(sessionNotes).omit({
   therapistId: z.string().optional(), // Optional - backend will inject from session
 });
 
+// Frontend form schema (without therapistId for react-hook-form)
+export const sessionNoteFormSchema = insertSessionNoteSchema.omit({
+  therapistId: true,
+});
+
 export type InsertSessionNote = z.infer<typeof insertSessionNoteSchema>;
+export type SessionNoteFormData = z.infer<typeof sessionNoteFormSchema>;
 export type SessionNote = typeof sessionNotes.$inferSelect;

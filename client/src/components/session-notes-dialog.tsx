@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { insertSessionNoteSchema, type InsertSessionNote, type SessionNote } from "@shared/schema";
+import { sessionNoteFormSchema, type SessionNoteFormData, type SessionNote } from "@shared/schema";
 import {
   Dialog,
   DialogContent,
@@ -45,8 +45,8 @@ export function SessionNotesDialog({
     retry: false,
   });
 
-  const form = useForm<InsertSessionNote>({
-    resolver: zodResolver(insertSessionNoteSchema),
+  const form = useForm<SessionNoteFormData>({
+    resolver: zodResolver(sessionNoteFormSchema),
     defaultValues: {
       appointmentId,
       clientId,
@@ -84,7 +84,7 @@ export function SessionNotesDialog({
   }, [open, existingNote, appointmentId, clientId, form]);
 
   const createNoteMutation = useMutation({
-    mutationFn: async (data: InsertSessionNote) => {
+    mutationFn: async (data: SessionNoteFormData) => {
       return await apiRequest("POST", "/api/notes", data);
     },
     onSuccess: () => {
@@ -96,7 +96,7 @@ export function SessionNotesDialog({
   });
 
   const updateNoteMutation = useMutation({
-    mutationFn: async (data: Partial<InsertSessionNote>) => {
+    mutationFn: async (data: Partial<SessionNoteFormData>) => {
       if (!existingNote?.id) return;
       return await apiRequest("PATCH", `/api/notes/${existingNote.id}`, data);
     },
@@ -108,7 +108,7 @@ export function SessionNotesDialog({
     },
   });
 
-  const onSubmit = (data: InsertSessionNote) => {
+  const onSubmit = (data: SessionNoteFormData) => {
     if (existingNote) {
       updateNoteMutation.mutate(data);
     } else {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { insertAppointmentSchema, type InsertAppointment, type Client } from "@shared/schema";
+import { appointmentFormSchema, type AppointmentFormData, type Client } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -26,8 +26,8 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
     queryKey: ["/api/clients"],
   });
 
-  const form = useForm<InsertAppointment>({
-    resolver: zodResolver(insertAppointmentSchema),
+  const form = useForm<AppointmentFormData>({
+    resolver: zodResolver(appointmentFormSchema),
     defaultValues: {
       clientId: defaultClientId || "",
       clientName: "",
@@ -44,7 +44,7 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
   });
 
   const createAppointmentMutation = useMutation({
-    mutationFn: async (data: InsertAppointment) => {
+    mutationFn: async (data: AppointmentFormData) => {
       return await apiRequest("POST", "/api/appointments", data);
     },
     onSuccess: () => {
@@ -65,7 +65,7 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
     },
   });
 
-  const onSubmit = (data: InsertAppointment) => {
+  const onSubmit = (data: AppointmentFormData) => {
     // Find the selected client and set the clientName
     const selectedClient = clients?.find(c => c.id === data.clientId);
     if (selectedClient) {
