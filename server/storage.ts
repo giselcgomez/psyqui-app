@@ -618,8 +618,17 @@ async function createStorage(): Promise<IStorage> {
     console.log("✓ Connected to Supabase database");
     return dbStorage;
   } catch (error) {
-    console.warn("⚠ Database connection failed, using in-memory storage:", error instanceof Error ? error.message : error);
-    console.warn("  To use Supabase, please ensure DATABASE_URL is configured correctly with SSL settings");
+    console.error("❌ Database connection failed, using in-memory storage");
+    console.error("   Error details:", error instanceof Error ? error.message : String(error));
+    console.error("   DATABASE_URL is", process.env.DATABASE_URL ? "configured" : "MISSING");
+    if (error instanceof Error && error.stack) {
+      console.error("   Stack trace:", error.stack.split('\n').slice(0, 3).join('\n'));
+    }
+    console.warn("   ⚠️ To use Supabase in production:");
+    console.warn("      1. Go to your Supabase dashboard");
+    console.warn("      2. Click 'Connect' → 'Transaction pooler'");
+    console.warn("      3. Copy the connection string and set it as DATABASE_URL secret");
+    console.warn("      4. Make sure to replace [YOUR-PASSWORD] with your actual database password");
     const memStorage = new MemStorage();
     await memStorage.initializeSampleData();
     return memStorage;
