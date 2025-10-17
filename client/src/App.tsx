@@ -7,6 +7,7 @@ import HomePage from "@/pages/home";
 import ClientsPage from "@/pages/clients";
 import ClientDetailPage from "@/pages/client-detail";
 import CalendarPage from "@/pages/calendar";
+import FinanzasPage from "@/pages/finanzas";
 import ProfilePage from "@/pages/profile";
 import NotFound from "@/pages/not-found";
 
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/clientes" component={ClientsPage} />
       <Route path="/clientes/:id" component={ClientDetailPage} />
       <Route path="/calendario" component={CalendarPage} />
+      <Route path="/finanzas" component={FinanzasPage} />
       <Route path="/perfil" component={ProfilePage} />
       <Route component={NotFound} />
     </Switch>
