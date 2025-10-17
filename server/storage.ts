@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, appointments, users, clients } from "@shared/schema";
+import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, type SessionNote, type InsertSessionNote, appointments, users, clients, sessionNotes } from "@shared/schema";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -16,6 +16,12 @@ export interface IStorage {
   getAppointments(): Promise<Appointment[]>;
   getAppointmentById(id: string): Promise<Appointment | undefined>;
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
+  
+  getSessionNotes(): Promise<SessionNote[]>;
+  getSessionNoteByAppointmentId(appointmentId: string): Promise<SessionNote | undefined>;
+  createSessionNote(note: InsertSessionNote): Promise<SessionNote>;
+  updateSessionNote(id: string, note: Partial<InsertSessionNote>): Promise<SessionNote | undefined>;
+  
   initializeSampleData(): Promise<void>;
 }
 
@@ -65,6 +71,25 @@ class DbStorage implements IStorage {
 
   async createAppointment(insertAppointment: InsertAppointment): Promise<Appointment> {
     const result = await db.insert(appointments).values(insertAppointment).returning();
+    return result[0];
+  }
+
+  async getSessionNotes(): Promise<SessionNote[]> {
+    return await db.select().from(sessionNotes);
+  }
+
+  async getSessionNoteByAppointmentId(appointmentId: string): Promise<SessionNote | undefined> {
+    const result = await db.select().from(sessionNotes).where(eq(sessionNotes.appointmentId, appointmentId)).limit(1);
+    return result[0];
+  }
+
+  async createSessionNote(insertNote: InsertSessionNote): Promise<SessionNote> {
+    const result = await db.insert(sessionNotes).values(insertNote).returning();
+    return result[0];
+  }
+
+  async updateSessionNote(id: string, noteData: Partial<InsertSessionNote>): Promise<SessionNote | undefined> {
+    const result = await db.update(sessionNotes).set(noteData).where(eq(sessionNotes.id, id)).returning();
     return result[0];
   }
 
@@ -167,11 +192,13 @@ class MemStorage implements IStorage {
   private users: Map<string, User>;
   private clients: Map<string, Client>;
   private appointments: Map<string, Appointment>;
+  private notes: Map<string, SessionNote>;
 
   constructor() {
     this.users = new Map();
     this.clients = new Map();
     this.appointments = new Map();
+    this.notes = new Map();
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -201,7 +228,17 @@ class MemStorage implements IStorage {
 
   async createClient(insertClient: InsertClient): Promise<Client> {
     const id = randomUUID();
-    const client: Client = { ...insertClient, id, createdAt: new Date() };
+    const client: Client = { 
+      ...insertClient, 
+      id, 
+      createdAt: new Date(),
+      email: insertClient.email ?? null,
+      phone: insertClient.phone ?? null,
+      dateOfBirth: insertClient.dateOfBirth ?? null,
+      address: insertClient.address ?? null,
+      emergencyContact: insertClient.emergencyContact ?? null,
+      notes: insertClient.notes ?? null,
+    };
     this.clients.set(id, client);
     return client;
   }
@@ -227,6 +264,37 @@ class MemStorage implements IStorage {
     const appointment: Appointment = { ...insertAppointment, id, clientId: insertAppointment.clientId || null };
     this.appointments.set(id, appointment);
     return appointment;
+  }
+
+  async getSessionNotes(): Promise<SessionNote[]> {
+    return Array.from(this.notes.values());
+  }
+
+  async getSessionNoteByAppointmentId(appointmentId: string): Promise<SessionNote | undefined> {
+    return Array.from(this.notes.values()).find(note => note.appointmentId === appointmentId);
+  }
+
+  async createSessionNote(insertNote: InsertSessionNote): Promise<SessionNote> {
+    const id = randomUUID();
+    const note: SessionNote = { 
+      ...insertNote, 
+      id, 
+      createdAt: new Date(),
+      notes: insertNote.notes ?? null,
+      diagnosis: insertNote.diagnosis ?? null,
+      treatmentPlan: insertNote.treatmentPlan ?? null,
+      followUpNotes: insertNote.followUpNotes ?? null,
+    };
+    this.notes.set(id, note);
+    return note;
+  }
+
+  async updateSessionNote(id: string, noteData: Partial<InsertSessionNote>): Promise<SessionNote | undefined> {
+    const existing = this.notes.get(id);
+    if (!existing) return undefined;
+    const updated = { ...existing, ...noteData };
+    this.notes.set(id, updated);
+    return updated;
   }
 
   async initializeSampleData(): Promise<void> {

@@ -56,3 +56,23 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// Session Notes table
+export const sessionNotes = pgTable("session_notes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  appointmentId: varchar("appointment_id").references(() => appointments.id).notNull(),
+  clientId: varchar("client_id").references(() => clients.id).notNull(),
+  notes: text("notes"),
+  diagnosis: text("diagnosis"),
+  treatmentPlan: text("treatment_plan"),
+  followUpNotes: text("follow_up_notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertSessionNoteSchema = createInsertSchema(sessionNotes).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertSessionNote = z.infer<typeof insertSessionNoteSchema>;
+export type SessionNote = typeof sessionNotes.$inferSelect;
