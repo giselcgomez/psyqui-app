@@ -1,0 +1,306 @@
+import { useQuery } from "@tanstack/react-query";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, Home, Users, User } from "lucide-react";
+import { useState } from "react";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
+import { es } from "date-fns/locale";
+import { Link } from "wouter";
+import type { Appointment } from "@shared/schema";
+
+export default function CalendarPage() {
+  const [currentDate, setCurrentDate] = useState(new Date());
+
+  const { data: appointments, isLoading } = useQuery<Appointment[]>({
+    queryKey: ["/api/appointments"],
+  });
+
+  const monthStart = startOfMonth(currentDate);
+  const monthEnd = endOfMonth(currentDate);
+  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+
+  // Get the day of week for the first day (0 = Sunday, 1 = Monday, etc.)
+  const firstDayOfWeek = monthStart.getDay();
+  
+  // Create padding days for the start of the month
+  const paddingDays = Array(firstDayOfWeek).fill(null);
+
+  const getAppointmentsForDay = (date: Date) => {
+    const dateString = format(date, "yyyy-MM-dd");
+    return appointments?.filter(apt => apt.date === dateString) || [];
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "Confirmada":
+        return "bg-green-500";
+      case "Pendiente":
+        return "bg-amber-500";
+      case "Por Pagar":
+        return "bg-orange-500";
+      default:
+        return "bg-muted";
+    }
+  };
+
+  const handlePreviousMonth = () => {
+    setCurrentDate(subMonths(currentDate, 1));
+  };
+
+  const handleNextMonth = () => {
+    setCurrentDate(addMonths(currentDate, 1));
+  };
+
+  const handleToday = () => {
+    setCurrentDate(new Date());
+  };
+
+  return (
+    <div className="min-h-screen bg-background pb-24">
+      {/* Header */}
+      <header className="gradient-header pt-12 pb-8 px-4">
+        <h1 className="text-xl font-semibold text-white" data-testid="text-page-title">
+          Calendario
+        </h1>
+        <p className="text-sm text-white/90 mt-1">
+          {format(currentDate, "MMMM yyyy", { locale: es }).charAt(0).toUpperCase() + 
+           format(currentDate, "MMMM yyyy", { locale: es }).slice(1)}
+        </p>
+      </header>
+
+      {/* Main content */}
+      <div className="px-4 -mt-6">
+        {/* Controls */}
+        <Card className="rounded-xl shadow-md mb-4 p-4" data-testid="card-controls">
+          <div className="flex items-center justify-between gap-2">
+            <Button 
+              variant="outline" 
+              size="icon" 
+              onClick={handlePreviousMonth}
+              data-testid="button-prev-month"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              onClick={handleToday}
+              data-testid="button-today"
+            >
+              Hoy
+            </Button>
+            
+            <Button 
+              variant="outline" 
+              size="icon" 
+              onClick={handleNextMonth}
+              data-testid="button-next-month"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+
+            <Button 
+              variant="default"
+              className="ml-auto"
+              data-testid="button-new-appointment"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Nueva Cita
+            </Button>
+          </div>
+        </Card>
+
+        {/* Calendar Grid */}
+        <Card className="rounded-xl shadow-md p-4" data-testid="card-calendar">
+          {/* Weekday Headers */}
+          <div className="grid grid-cols-7 gap-1 mb-2">
+            {["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"].map((day) => (
+              <div key={day} className="text-center text-xs font-semibold text-muted-foreground py-2">
+                {day}
+              </div>
+            ))}
+          </div>
+
+          {/* Calendar Days */}
+          <div className="grid grid-cols-7 gap-1">
+            {/* Padding days */}
+            {paddingDays.map((_, index) => (
+              <div key={`padding-${index}`} className="aspect-square" />
+            ))}
+
+            {/* Actual days */}
+            {daysInMonth.map((date) => {
+              const dayAppointments = getAppointmentsForDay(date);
+              const isCurrentDay = isToday(date);
+              
+              return (
+                <div
+                  key={date.toISOString()}
+                  className={`
+                    aspect-square rounded-lg p-1 
+                    ${isCurrentDay ? "bg-primary/10 border-2 border-primary" : "bg-background"}
+                    ${dayAppointments.length > 0 ? "hover-elevate active-elevate-2 cursor-pointer" : ""}
+                  `}
+                  data-testid={`day-${format(date, "yyyy-MM-dd")}`}
+                >
+                  <div className={`
+                    text-xs font-medium mb-1
+                    ${isCurrentDay ? "text-primary" : "text-foreground"}
+                  `}>
+                    {format(date, "d")}
+                  </div>
+                  
+                  {isLoading ? (
+                    <div className="space-y-1">
+                      <div className="h-1 w-full bg-muted rounded animate-pulse" />
+                    </div>
+                  ) : (
+                    <div className="space-y-0.5">
+                      {dayAppointments.slice(0, 3).map((apt) => (
+                        <div
+                          key={apt.id}
+                          className={`h-1 rounded ${getStatusColor(apt.status)}`}
+                          title={`${apt.time} - ${apt.clientName}`}
+                        />
+                      ))}
+                      {dayAppointments.length > 3 && (
+                        <div className="text-[10px] text-muted-foreground text-center">
+                          +{dayAppointments.length - 3}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Legend */}
+          <div className="mt-6 pt-4 border-t border-border">
+            <p className="text-xs text-muted-foreground mb-2">Estatus:</p>
+            <div className="flex flex-wrap gap-3">
+              <div className="flex items-center gap-1.5">
+                <div className="w-3 h-3 rounded bg-green-500" />
+                <span className="text-xs text-foreground">Confirmada</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-3 h-3 rounded bg-amber-500" />
+                <span className="text-xs text-foreground">Pendiente</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <div className="w-3 h-3 rounded bg-orange-500" />
+                <span className="text-xs text-foreground">Por Pagar</span>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* Appointments for selected day (today by default) */}
+        <Card className="rounded-xl shadow-md mt-4 p-4" data-testid="card-day-appointments">
+          <h2 className="text-lg font-semibold text-foreground mb-4">
+            Citas del {format(currentDate, "d 'de' MMMM", { locale: es })}
+          </h2>
+          
+          {isLoading ? (
+            <div className="space-y-3">
+              {[1, 2].map((i) => (
+                <div key={i} className="h-16 bg-muted rounded animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <>
+              {getAppointmentsForDay(currentDate).length > 0 ? (
+                <div className="space-y-3">
+                  {getAppointmentsForDay(currentDate).map((appointment) => (
+                    <div
+                      key={appointment.id}
+                      className="bg-background rounded-lg p-3 hover-elevate active-elevate-2"
+                      data-testid={`appointment-${appointment.id}`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-medium text-sm text-foreground">
+                            {appointment.clientName}
+                          </h3>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Badge variant="secondary" className="text-xs">
+                              {appointment.sessionType}
+                            </Badge>
+                            <Badge 
+                              className={`text-xs ${
+                                appointment.status === "Confirmada" ? "bg-green-500 text-white" :
+                                appointment.status === "Pendiente" ? "bg-amber-500 text-white" :
+                                "bg-orange-500 text-white"
+                              }`}
+                            >
+                              {appointment.status}
+                            </Badge>
+                          </div>
+                        </div>
+                        <div className="text-sm font-medium text-primary ml-4">
+                          {appointment.time}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <CalendarIcon className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                  <p className="text-muted-foreground text-sm">
+                    No hay citas programadas para este día
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </Card>
+      </div>
+
+      {/* Bottom Navigation */}
+      <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg" data-testid="nav-bottom">
+        <div className="flex items-center justify-around py-2 pb-safe">
+          <Link href="/">
+            <Button
+              variant="ghost"
+              className="flex flex-col items-center gap-1 text-muted-foreground"
+              data-testid="button-nav-home"
+            >
+              <Home className="h-6 w-6" />
+              <span className="text-xs font-medium">Inicio</span>
+            </Button>
+          </Link>
+          <Link href="/clientes">
+            <Button
+              variant="ghost"
+              className="flex flex-col items-center gap-1 text-muted-foreground"
+              data-testid="button-nav-clients"
+            >
+              <Users className="h-6 w-6" />
+              <span className="text-xs font-medium">Clientes</span>
+            </Button>
+          </Link>
+          <Link href="/calendario">
+            <Button
+              variant="ghost"
+              className="flex flex-col items-center gap-1 text-primary toggle-elevate toggle-elevated"
+              data-testid="button-nav-calendar"
+            >
+              <CalendarIcon className="h-6 w-6" />
+              <span className="text-xs font-medium">Calendario</span>
+            </Button>
+          </Link>
+          <Button
+            variant="ghost"
+            className="flex flex-col items-center gap-1 text-muted-foreground"
+            data-testid="button-nav-profile"
+          >
+            <User className="h-6 w-6" />
+            <span className="text-xs font-medium">Perfil</span>
+          </Button>
+        </div>
+      </nav>
+    </div>
+  );
+}

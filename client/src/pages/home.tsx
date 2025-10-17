@@ -216,14 +216,16 @@ export default function HomePage() {
               <span className="text-xs font-medium">Clientes</span>
             </Button>
           </Link>
-          <Button
-            variant="ghost"
-            className="flex flex-col items-center gap-1 text-muted-foreground"
-            data-testid="button-nav-calendar"
-          >
-            <Calendar className="h-6 w-6" />
-            <span className="text-xs font-medium">Calendario</span>
-          </Button>
+          <Link href="/calendario">
+            <Button
+              variant="ghost"
+              className="flex flex-col items-center gap-1 text-muted-foreground"
+              data-testid="button-nav-calendar"
+            >
+              <Calendar className="h-6 w-6" />
+              <span className="text-xs font-medium">Calendario</span>
+            </Button>
+          </Link>
           <Button
             variant="ghost"
             className="flex flex-col items-center gap-1 text-muted-foreground"
