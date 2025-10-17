@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { UserPlus, Mail, Phone, User, Lock } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { UserPlus, Mail, Phone, User, Copy, CheckCircle, XCircle, Clock } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -15,72 +16,99 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 
-const therapistSchema = z.object({
-  username: z.string().min(3, "El usuario debe tener al menos 3 caracteres"),
-  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+const invitationSchema = z.object({
   fullName: z.string().min(1, "El nombre completo es requerido"),
-  email: z.string().email("Email inválido").optional().or(z.literal("")),
+  email: z.string().email("Email inválido"),
   phone: z.string().optional(),
+  subscriptionTier: z.enum(["free", "basic", "pro", "enterprise"]).default("free"),
 });
 
-type TherapistFormData = z.infer<typeof therapistSchema>;
+type InvitationFormData = z.infer<typeof invitationSchema>;
 
 type Therapist = {
   id: string;
-  username: string;
   fullName: string;
   email: string | null;
   phone: string | null;
   isActive: number;
+  invitationStatus: string | null;
+  invitationLink?: string;
+  subscriptionTier: string | null;
+  subscriptionStatus: string | null;
   createdAt: Date;
+};
+
+const tierLabels = {
+  free: "Gratis",
+  basic: "Básico",
+  pro: "Profesional",
+  enterprise: "Empresarial",
+};
+
+const statusLabels = {
+  pending: "Pendiente",
+  accepted: "Aceptada",
+  expired: "Expirada",
 };
 
 export default function TherapistsPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [invitationLink, setInvitationLink] = useState<string | null>(null);
   const { toast } = useToast();
 
   const { data: therapists = [], isLoading } = useQuery<Therapist[]>({
     queryKey: ["/api/therapists"],
   });
 
-  const form = useForm<TherapistFormData>({
-    resolver: zodResolver(therapistSchema),
+  const form = useForm<InvitationFormData>({
+    resolver: zodResolver(invitationSchema),
     defaultValues: {
-      username: "",
-      password: "",
       fullName: "",
       email: "",
       phone: "",
+      subscriptionTier: "free",
     },
   });
 
-  const createTherapist = useMutation({
-    mutationFn: async (data: TherapistFormData) => {
-      return await apiRequest("POST", "/api/therapists", {
-        ...data,
-        isActive: 1,
-      });
+  const sendInvitation = useMutation({
+    mutationFn: async (data: InvitationFormData) => {
+      return await apiRequest("POST", "/api/therapists/invite", data);
     },
-    onSuccess: () => {
+    onSuccess: (response: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/therapists"] });
-      setIsDialogOpen(false);
+      setInvitationLink(response.invitationLink);
       form.reset();
       toast({
-        title: "Terapeuta creado",
-        description: "El terapeuta ha sido registrado exitosamente",
+        title: "Invitación enviada",
+        description: "Se ha generado el enlace de invitación",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "No se pudo crear el terapeuta",
+        description: "No se pudo enviar la invitación",
       });
     },
   });
 
-  const onSubmit = (data: TherapistFormData) => {
-    createTherapist.mutate(data);
+  const onSubmit = (data: InvitationFormData) => {
+    sendInvitation.mutate(data);
+  };
+
+  const copyInvitationLink = () => {
+    if (invitationLink) {
+      navigator.clipboard.writeText(invitationLink);
+      toast({
+        title: "Enlace copiado",
+        description: "El enlace de invitación se ha copiado al portapapeles",
+      });
+    }
+  };
+
+  const closeDialog = () => {
+    setIsDialogOpen(false);
+    setInvitationLink(null);
   };
 
   if (isLoading) {
@@ -101,131 +129,142 @@ export default function TherapistsPage() {
           <div>
             <h1 className="text-2xl font-semibold">Gestión de Terapeutas</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Administra los terapeutas registrados en el sistema
+              Administra los terapeutas y sus suscripciones
             </p>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button data-testid="button-add-therapist">
+              <Button data-testid="button-register-therapist">
                 <UserPlus className="h-4 w-4 mr-2" />
-                Agregar Terapeuta
+                Invitar Terapeuta
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
-                <DialogTitle>Registrar Nuevo Terapeuta</DialogTitle>
+                <DialogTitle>Invitar Nuevo Terapeuta</DialogTitle>
                 <DialogDescription>
-                  Completa los datos para crear una cuenta de terapeuta
+                  El terapeuta recibirá un enlace para configurar su cuenta
                 </DialogDescription>
               </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="fullName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nombre Completo</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Dr./Dra. Nombre Apellido"
-                            {...field}
-                            data-testid="input-fullName"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="username"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Usuario</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="usuario_terapeuta"
-                            {...field}
-                            data-testid="input-username"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Contraseña</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="********"
-                            {...field}
-                            data-testid="input-password"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email (Opcional)</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="email"
-                            placeholder="terapeuta@email.com"
-                            {...field}
-                            data-testid="input-email"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Teléfono (Opcional)</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="+52 55 1234 5678"
-                            {...field}
-                            data-testid="input-phone"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="flex justify-end space-x-2 pt-4">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setIsDialogOpen(false)}
-                      data-testid="button-cancel"
-                    >
-                      Cancelar
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={createTherapist.isPending}
-                      data-testid="button-submit"
-                    >
-                      {createTherapist.isPending ? "Creando..." : "Crear Terapeuta"}
+              
+              {invitationLink ? (
+                <div className="space-y-4">
+                  <div className="p-4 bg-muted rounded-lg">
+                    <p className="text-sm font-medium mb-2">Enlace de Invitación</p>
+                    <div className="flex items-center gap-2">
+                      <Input value={invitationLink} readOnly className="text-sm" />
+                      <Button onClick={copyInvitationLink} size="sm" variant="outline">
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Comparte este enlace con el terapeuta. El enlace expira en 7 días.
+                  </p>
+                  <div className="flex justify-end">
+                    <Button onClick={closeDialog} data-testid="button-close">
+                      Cerrar
                     </Button>
                   </div>
-                </form>
-              </Form>
+                </div>
+              ) : (
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="fullName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nombre Completo</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Dr./Dra. Nombre Apellido"
+                              {...field}
+                              data-testid="input-fullName"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="email"
+                              placeholder="terapeuta@email.com"
+                              {...field}
+                              data-testid="input-email"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Teléfono (Opcional)</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="+52 55 1234 5678"
+                              {...field}
+                              data-testid="input-phone"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="subscriptionTier"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Plan de Suscripción</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-tier">
+                                <SelectValue placeholder="Seleccionar plan" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="free">Gratis</SelectItem>
+                              <SelectItem value="basic">Básico - $299/mes</SelectItem>
+                              <SelectItem value="pro">Profesional - $599/mes</SelectItem>
+                              <SelectItem value="enterprise">Empresarial - $999/mes</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="flex justify-end space-x-2 pt-4">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={closeDialog}
+                        data-testid="button-cancel"
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="submit"
+                        disabled={sendInvitation.isPending}
+                        data-testid="button-submit"
+                      >
+                        {sendInvitation.isPending ? "Enviando..." : "Enviar Invitación"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              )}
             </DialogContent>
           </Dialog>
         </div>
@@ -236,7 +275,7 @@ export default function TherapistsPage() {
               <User className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
               <p className="text-muted-foreground">No hay terapeutas registrados</p>
               <p className="text-sm text-muted-foreground mt-1">
-                Usa el botón "Agregar Terapeuta" para crear el primero
+                Usa el botón "Invitar Terapeuta" para crear el primero
               </p>
             </CardContent>
           </Card>
@@ -252,13 +291,30 @@ export default function TherapistsPage() {
                       </div>
                       <div>
                         <CardTitle className="text-lg">{therapist.fullName}</CardTitle>
-                        <CardDescription className="mt-1">
-                          @{therapist.username}
+                        <CardDescription className="mt-1 flex items-center gap-2">
+                          {therapist.invitationStatus === "pending" && (
+                            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                              <Clock className="h-3 w-3 mr-1" />
+                              Invitación Pendiente
+                            </Badge>
+                          )}
+                          {therapist.invitationStatus === "accepted" && therapist.isActive === 1 && (
+                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              Activo
+                            </Badge>
+                          )}
+                          {therapist.isActive === 0 && therapist.invitationStatus !== "pending" && (
+                            <Badge variant="outline" className="bg-gray-50 text-gray-600 border-gray-200">
+                              <XCircle className="h-3 w-3 mr-1" />
+                              Inactivo
+                            </Badge>
+                          )}
                         </CardDescription>
                       </div>
                     </div>
-                    <Badge variant={therapist.isActive === 1 ? "default" : "secondary"}>
-                      {therapist.isActive === 1 ? "Activo" : "Inactivo"}
+                    <Badge variant="secondary">
+                      {tierLabels[therapist.subscriptionTier as keyof typeof tierLabels] || "Gratis"}
                     </Badge>
                   </div>
                 </CardHeader>
@@ -274,6 +330,11 @@ export default function TherapistsPage() {
                       <Phone className="h-4 w-4 mr-2" />
                       {therapist.phone}
                     </div>
+                  )}
+                  {therapist.subscriptionStatus === "trial" && (
+                    <Badge variant="outline" className="mt-2">
+                      Período de Prueba (30 días)
+                    </Badge>
                   )}
                 </CardContent>
               </Card>
