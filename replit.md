@@ -1,0 +1,94 @@
+# Mental Health Therapist Dashboard
+
+## Overview
+
+This is a healthcare-focused professional dashboard designed for mental health therapists in the Mexican market. The application provides a mobile-first interface for managing appointments, tracking clients, and monitoring practice statistics. Built with a calming, trust-building aesthetic appropriate for mental health practice, it prioritizes clarity and accessibility for busy practitioners working on-the-go.
+
+The system supports Spanish-language interactions and follows healthcare dashboard design principles with a therapeutic color palette that reduces cognitive load while maintaining professional credibility.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework & Build System:**
+- React with TypeScript for type-safe component development
+- Vite as the build tool and development server
+- Client-side rendering (CSR) architecture with routing handled by Wouter
+- Mobile-first responsive design targeting therapists using phones/tablets
+
+**UI Component System:**
+- Radix UI primitives for accessible, unstyled components
+- shadcn/ui component library with "new-york" style variant
+- Tailwind CSS for utility-first styling with custom design tokens
+- Custom color palette optimized for healthcare context (calming blues, therapeutic greens)
+
+**State Management:**
+- TanStack Query (React Query) for server state management and data fetching
+- React Hook Form with Zod resolvers for form state and validation
+- Local component state using React hooks
+
+**Design System:**
+- HSL-based color system with CSS custom properties for theming
+- Consistent spacing scale (2, 3, 4, 6, 8, 12, 16 units)
+- Healthcare-specific status colors (confirmed green, pending amber, payment due orange)
+- Typography using Inter/Roboto with defined hierarchy (headers 24px semibold, body 15px regular)
+
+### Backend Architecture
+
+**Server Framework:**
+- Express.js for HTTP server and API routing
+- TypeScript for type safety across the stack
+- RESTful API design pattern for appointments and user management
+
+**Data Layer:**
+- Drizzle ORM for type-safe database interactions
+- PostgreSQL as the primary database (via Neon serverless)
+- Neon HTTP client for serverless-optimized database connections
+- Schema-first approach with shared types between client and server
+
+**API Structure:**
+- `/api/appointments` - GET all appointments, POST new appointment
+- `/api/appointments/:id` - GET specific appointment
+- Centralized error handling middleware
+- Request/response logging for API endpoints
+
+**Database Schema:**
+- **Appointments table**: Tracks client sessions with fields for client name, time, session type, status, and date
+- **Users table**: Authentication and therapist account management (currently defined but not actively used)
+- UUID-based primary keys using PostgreSQL's gen_random_uuid()
+
+### External Dependencies
+
+**Third-Party UI Libraries:**
+- Radix UI component primitives (20+ component packages for dialogs, popovers, menus, etc.)
+- Embla Carousel for carousel functionality
+- cmdk for command palette interfaces
+- class-variance-authority for variant-based component styling
+- date-fns with Spanish locale for date formatting
+
+**Database & ORM:**
+- @neondatabase/serverless - Serverless PostgreSQL client
+- drizzle-orm - Type-safe ORM with schema management
+- drizzle-kit - Database migration tooling
+- drizzle-zod - Schema validation integration
+
+**Development Tools:**
+- Replit-specific plugins for development experience (cartographer, dev-banner, runtime-error-modal)
+- esbuild for server-side bundling
+- tsx for TypeScript execution in development
+
+**Authentication (Prepared):**
+- connect-pg-simple for PostgreSQL session store (configured but not actively used)
+- User authentication infrastructure present in schema but not implemented in current routes
+
+**Key Architectural Decisions:**
+
+1. **Mobile-First Design**: Primary use case drives responsive breakpoint strategy and touch-friendly interfaces
+2. **Serverless Database**: Neon HTTP client chosen for compatibility with serverless/edge deployments and reduced connection overhead
+3. **Type Safety**: Shared schema types between client/server eliminate API contract mismatches
+4. **Component Composition**: Radix UI primitives provide accessible foundation while maintaining design flexibility
+5. **Sample Data Initialization**: Server automatically seeds appointments on startup for immediate usability in development
