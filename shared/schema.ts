@@ -49,6 +49,7 @@ export const appointments = pgTable("appointments", {
 export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   id: true,
 }).extend({
+  therapistId: z.string().optional(), // Optional - backend will inject from session
   clientPhone: z.string().optional().refine(
     (val) => !val || /^[0-9]{10}$/.test(val),
     { message: "El teléfono debe tener 10 dígitos" }
@@ -121,6 +122,8 @@ export const sessionNotes = pgTable("session_notes", {
 export const insertSessionNoteSchema = createInsertSchema(sessionNotes).omit({
   id: true,
   createdAt: true,
+}).extend({
+  therapistId: z.string().optional(), // Optional - backend will inject from session
 });
 
 export type InsertSessionNote = z.infer<typeof insertSessionNoteSchema>;
