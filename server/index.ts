@@ -7,6 +7,12 @@ import { setupVite, serveStatic, log } from "./vite";
 import passport from "./auth";
 
 const app = express();
+
+// Trust proxy for production (Replit uses proxies)
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
