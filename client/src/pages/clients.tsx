@@ -1,22 +1,78 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Search, UserPlus, Phone, Mail, Calendar, AlertTriangle } from "lucide-react";
 import { useState } from "react";
-import type { Client } from "@shared/schema";
+import type { Client, InsertClient } from "@shared/schema";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { BottomNav } from "@/components/bottom-nav";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 
 export default function ClientsPage() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [formData, setFormData] = useState<Omit<InsertClient, "therapistId">>({
+    name: "",
+    phone: "",
+    email: "",
+    notes: "",
+  });
+  const { toast } = useToast();
 
   const { data: clients, isLoading, error } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
   });
+
+  const createClientMutation = useMutation({
+    mutationFn: async (data: Omit<InsertClient, "therapistId">) => {
+      const response = await apiRequest("POST", "/api/clients", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      setDialogOpen(false);
+      setFormData({ name: "", phone: "", email: "", notes: "" });
+      toast({
+        title: "Cliente agregado",
+        description: "El cliente ha sido agregado exitosamente",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.name.trim()) {
+      toast({
+        title: "Error",
+        description: "El nombre es requerido",
+        variant: "destructive",
+      });
+      return;
+    }
+    createClientMutation.mutate(formData);
+  };
 
   const filteredClients = clients?.filter(client =>
     client.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -60,7 +116,12 @@ export default function ClientsPage() {
                 data-testid="input-search"
               />
             </div>
-            <Button size="icon" variant="default" data-testid="button-add-client">
+            <Button 
+              size="icon" 
+              variant="default" 
+              onClick={() => setDialogOpen(true)}
+              data-testid="button-add-client"
+            >
               <UserPlus className="h-4 w-4" />
             </Button>
           </div>
@@ -156,6 +217,85 @@ export default function ClientsPage() {
           </Card>
         )}
       </div>
+
+      {/* Add Client Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Agregar Nuevo Cliente</DialogTitle>
+            <DialogDescription>
+              Ingresa la información del nuevo cliente
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Nombre completo *</Label>
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                placeholder="Ej: Juan Pérez"
+                data-testid="input-client-name"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phone">Teléfono</Label>
+              <Input
+                id="phone"
+                value={formData.phone || ""}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="Ej: 5551234567"
+                data-testid="input-client-phone"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={formData.email || ""}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                placeholder="Ej: juan@example.com"
+                data-testid="input-client-email"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="notes">Notas médicas</Label>
+              <Textarea
+                id="notes"
+                value={formData.notes || ""}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                placeholder="Información médica relevante..."
+                rows={3}
+                data-testid="input-client-notes"
+              />
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDialogOpen(false)}
+                className="flex-1"
+                data-testid="button-cancel"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                className="flex-1"
+                disabled={createClientMutation.isPending}
+                data-testid="button-submit"
+              >
+                {createClientMutation.isPending ? "Guardando..." : "Agregar Cliente"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Bottom Navigation */}
       <BottomNav />
