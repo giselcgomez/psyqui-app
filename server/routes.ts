@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertAppointmentSchema, insertClientSchema } from "@shared/schema";
+import { insertAppointmentSchema, insertClientSchema, insertSessionNoteSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize sample data on startup
@@ -97,6 +97,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating client:", error);
       res.status(400).json({ error: "Invalid client data" });
+    }
+  });
+
+  // Get all session notes
+  app.get("/api/notes", async (req, res) => {
+    try {
+      const notes = await storage.getSessionNotes();
+      res.json(notes);
+    } catch (error) {
+      console.error("Error fetching session notes:", error);
+      res.status(500).json({ error: "Error fetching session notes" });
+    }
+  });
+
+  // Get session note by appointment ID
+  app.get("/api/notes/appointment/:appointmentId", async (req, res) => {
+    try {
+      const note = await storage.getSessionNoteByAppointmentId(req.params.appointmentId);
+      if (!note) {
+        return res.status(404).json({ error: "Session note not found" });
+      }
+      res.json(note);
+    } catch (error) {
+      console.error("Error fetching session note:", error);
+      res.status(500).json({ error: "Error fetching session note" });
+    }
+  });
+
+  // Create new session note
+  app.post("/api/notes", async (req, res) => {
+    try {
+      const validatedData = insertSessionNoteSchema.parse(req.body);
+      const note = await storage.createSessionNote(validatedData);
+      res.status(201).json(note);
+    } catch (error) {
+      console.error("Error creating session note:", error);
+      res.status(400).json({ error: "Invalid session note data" });
+    }
+  });
+
+  // Update session note
+  app.patch("/api/notes/:id", async (req, res) => {
+    try {
+      const validatedData = insertSessionNoteSchema.partial().parse(req.body);
+      const note = await storage.updateSessionNote(req.params.id, validatedData);
+      if (!note) {
+        return res.status(404).json({ error: "Session note not found" });
+      }
+      res.json(note);
+    } catch (error) {
+      console.error("Error updating session note:", error);
+      res.status(400).json({ error: "Invalid session note data" });
     }
   });
 
