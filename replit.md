@@ -17,6 +17,7 @@ The system supports Spanish-language interactions and follows healthcare dashboa
 - ✅ Client management with searchable list and detailed profile pages
 - ✅ Stats API endpoint calculating real data from database
 - ✅ Session notes system with create/edit/view functionality for clinical documentation
+- ✅ WhatsApp integration - Phase 1 (clickable phone links, online/presencial appointment types)
 
 **Technical Improvements:**
 - Shared BottomNav component with automatic active state detection via useLocation
@@ -24,6 +25,8 @@ The system supports Spanish-language interactions and follows healthcare dashboa
 - Proper cache invalidation after appointment creation
 - Day selection state management in calendar view
 - Session notes dialog with form validation and proper state management for read-only/edit modes
+- WhatsApp deep linking with Mexican phone format (wa.me/52XXXXXXXXXX)
+- Location type badges for online and in-office appointments
 
 ## User Preferences
 
