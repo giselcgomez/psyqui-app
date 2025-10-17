@@ -311,6 +311,7 @@ class MemStorage implements IStorage {
     const user: User = { 
       ...insertUser,
       id,
+      password: insertUser.password ?? '',
       email: insertUser.email ?? null,
       phone: insertUser.phone ?? null,
       invitationToken: insertUser.invitationToken ?? null,
