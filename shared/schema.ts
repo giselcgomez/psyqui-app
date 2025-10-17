@@ -3,10 +3,32 @@ import { pgTable, text, varchar, timestamp, integer } from "drizzle-orm/pg-core"
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Clients table
+export const clients = pgTable("clients", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  email: text("email"),
+  phone: text("phone"),
+  dateOfBirth: text("date_of_birth"),
+  address: text("address"),
+  emergencyContact: text("emergency_contact"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertClientSchema = createInsertSchema(clients).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertClient = z.infer<typeof insertClientSchema>;
+export type Client = typeof clients.$inferSelect;
+
 // Appointments table
 export const appointments = pgTable("appointments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  clientName: text("client_name").notNull(),
+  clientId: varchar("client_id").references(() => clients.id),
+  clientName: text("client_name").notNull(), // Keeping for backward compatibility
   time: text("time").notNull(),
   sessionType: text("session_type").notNull(), // "Primera Vez", "Seguimiento", "Evaluación"
   status: text("status").notNull(), // "Confirmada", "Pendiente", "Por Pagar"

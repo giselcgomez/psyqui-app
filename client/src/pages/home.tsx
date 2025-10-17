@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar, Home, Users, User, Clock, CheckCircle2, AlertCircle, DollarSign, AlertTriangle } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { Link } from "wouter";
 import type { Appointment } from "@shared/schema";
 
 export default function HomePage() {
@@ -195,22 +196,26 @@ export default function HomePage() {
       {/* Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg" data-testid="nav-bottom">
         <div className="flex items-center justify-around py-2 pb-safe">
-          <Button
-            variant="ghost"
-            className="flex flex-col items-center gap-1 text-primary toggle-elevate toggle-elevated"
-            data-testid="button-nav-home"
-          >
-            <Home className="h-6 w-6" />
-            <span className="text-xs font-medium">Inicio</span>
-          </Button>
-          <Button
-            variant="ghost"
-            className="flex flex-col items-center gap-1 text-muted-foreground"
-            data-testid="button-nav-clients"
-          >
-            <Users className="h-6 w-6" />
-            <span className="text-xs font-medium">Clientes</span>
-          </Button>
+          <Link href="/">
+            <Button
+              variant="ghost"
+              className="flex flex-col items-center gap-1 text-primary toggle-elevate toggle-elevated"
+              data-testid="button-nav-home"
+            >
+              <Home className="h-6 w-6" />
+              <span className="text-xs font-medium">Inicio</span>
+            </Button>
+          </Link>
+          <Link href="/clientes">
+            <Button
+              variant="ghost"
+              className="flex flex-col items-center gap-1 text-muted-foreground"
+              data-testid="button-nav-clients"
+            >
+              <Users className="h-6 w-6" />
+              <span className="text-xs font-medium">Clientes</span>
+            </Button>
+          </Link>
           <Button
             variant="ghost"
             className="flex flex-col items-center gap-1 text-muted-foreground"
