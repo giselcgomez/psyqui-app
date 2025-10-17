@@ -100,14 +100,37 @@ class DbStorage implements IStorage {
   }
 
   async initializeSampleData(): Promise<void> {
-    const existingClients = await this.getClients();
+    const existingUsers = await db.select().from(users).limit(1);
     
-    if (existingClients.length === 0) {
+    if (existingUsers.length === 0) {
       const today = new Date().toISOString().split('T')[0];
       
-      // Create sample clients first
+      // Create default super admin
+      const superAdmin = await this.createUser({
+        username: "admin",
+        password: "admin123", // In production, this should be hashed
+        role: "superadmin",
+        fullName: "Super Administrador",
+        email: "admin@mental-health.mx",
+        phone: "+52 55 0000 0000",
+        isActive: 1,
+      });
+
+      // Create demo therapist
+      const demoTherapist = await this.createUser({
+        username: "terapeuta1",
+        password: "demo123", // In production, this should be hashed
+        role: "therapist",
+        fullName: "Dra. Laura Mendoza",
+        email: "laura.mendoza@mental-health.mx",
+        phone: "+52 55 1111 2222",
+        isActive: 1,
+      });
+
+      // Create sample clients for demo therapist
       const sampleClients = [
         {
+          therapistId: demoTherapist.id,
           name: "Ana López",
           email: "ana.lopez@email.com",
           phone: "+52 55 1234 5678",
@@ -117,6 +140,7 @@ class DbStorage implements IStorage {
           notes: "Primera sesión - Ansiedad laboral",
         },
         {
+          therapistId: demoTherapist.id,
           name: "Carlos Ruiz",
           email: "carlos.ruiz@email.com",
           phone: "+52 55 2345 6789",
@@ -126,6 +150,7 @@ class DbStorage implements IStorage {
           notes: "Seguimiento de depresión",
         },
         {
+          therapistId: demoTherapist.id,
           name: "María González",
           email: "maria.gonzalez@email.com",
           phone: "+52 55 3456 7890",
@@ -135,6 +160,7 @@ class DbStorage implements IStorage {
           notes: "Evaluación inicial solicitada",
         },
         {
+          therapistId: demoTherapist.id,
           name: "José Hernández",
           email: "jose.hernandez@email.com",
           phone: "+52 55 4567 8901",
@@ -151,9 +177,10 @@ class DbStorage implements IStorage {
         createdClients.push(client);
       }
 
-      // Create sample appointments linked to clients
+      // Create sample appointments linked to clients for demo therapist
       const sampleAppointments = [
         {
+          therapistId: demoTherapist.id,
           clientId: createdClients[0].id,
           clientName: "Ana López",
           clientPhone: "5512345678",
@@ -169,6 +196,7 @@ class DbStorage implements IStorage {
           paymentDate: today,
         },
         {
+          therapistId: demoTherapist.id,
           clientId: createdClients[1].id,
           clientName: "Carlos Ruiz",
           clientPhone: "5523456789",
@@ -184,6 +212,7 @@ class DbStorage implements IStorage {
           paymentDate: today,
         },
         {
+          therapistId: demoTherapist.id,
           clientId: createdClients[2].id,
           clientName: "María González",
           clientPhone: "5534567890",
@@ -197,6 +226,7 @@ class DbStorage implements IStorage {
           amountPaid: 0,
         },
         {
+          therapistId: demoTherapist.id,
           clientId: createdClients[3].id,
           clientName: "José Hernández",
           clientPhone: "5545678901",
@@ -245,7 +275,13 @@ class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
+    const user: User = { 
+      ...insertUser,
+      id,
+      email: insertUser.email ?? null,
+      phone: insertUser.phone ?? null,
+      createdAt: new Date(),
+    };
     this.users.set(id, user);
     return user;
   }
@@ -351,9 +387,32 @@ class MemStorage implements IStorage {
   async initializeSampleData(): Promise<void> {
     const today = new Date().toISOString().split('T')[0];
     
+    // Create default super admin
+    const superAdmin = await this.createUser({
+      username: "admin",
+      password: "admin123",
+      role: "superadmin",
+      fullName: "Super Administrador",
+      email: "admin@mental-health.mx",
+      phone: "+52 55 0000 0000",
+      isActive: 1,
+    });
+
+    // Create demo therapist
+    const demoTherapist = await this.createUser({
+      username: "terapeuta1",
+      password: "demo123",
+      role: "therapist",
+      fullName: "Dra. Laura Mendoza",
+      email: "laura.mendoza@mental-health.mx",
+      phone: "+52 55 1111 2222",
+      isActive: 1,
+    });
+    
     const sampleClients: Client[] = [
       {
         id: "c1",
+        therapistId: demoTherapist.id,
         name: "Ana López",
         email: "ana.lopez@email.com",
         phone: "+52 55 1234 5678",
@@ -365,6 +424,7 @@ class MemStorage implements IStorage {
       },
       {
         id: "c2",
+        therapistId: demoTherapist.id,
         name: "Carlos Ruiz",
         email: "carlos.ruiz@email.com",
         phone: "+52 55 2345 6789",
@@ -376,6 +436,7 @@ class MemStorage implements IStorage {
       },
       {
         id: "c3",
+        therapistId: demoTherapist.id,
         name: "María González",
         email: "maria.gonzalez@email.com",
         phone: "+52 55 3456 7890",
@@ -387,6 +448,7 @@ class MemStorage implements IStorage {
       },
       {
         id: "c4",
+        therapistId: demoTherapist.id,
         name: "José Hernández",
         email: "jose.hernandez@email.com",
         phone: "+52 55 4567 8901",
@@ -405,6 +467,7 @@ class MemStorage implements IStorage {
     const sampleAppointments: Appointment[] = [
       {
         id: "1",
+        therapistId: demoTherapist.id,
         clientId: "c1",
         clientName: "Ana López",
         clientPhone: "5512345678",
@@ -422,6 +485,7 @@ class MemStorage implements IStorage {
       },
       {
         id: "2",
+        therapistId: demoTherapist.id,
         clientId: "c2",
         clientName: "Carlos Ruiz",
         clientPhone: "5523456789",
@@ -439,6 +503,7 @@ class MemStorage implements IStorage {
       },
       {
         id: "3",
+        therapistId: demoTherapist.id,
         clientId: "c3",
         clientName: "María González",
         clientPhone: "5534567890",
@@ -456,6 +521,7 @@ class MemStorage implements IStorage {
       },
       {
         id: "4",
+        therapistId: demoTherapist.id,
         clientId: "c4",
         clientName: "José Hernández",
         clientPhone: "5545678901",

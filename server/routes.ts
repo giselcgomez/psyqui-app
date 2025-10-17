@@ -1,7 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertAppointmentSchema, insertClientSchema, insertSessionNoteSchema } from "@shared/schema";
+import { insertAppointmentSchema, insertClientSchema, insertSessionNoteSchema, insertUserSchema, type User } from "@shared/schema";
+import passport from "./auth";
+import { isAuthenticated, isSuperAdmin } from "./auth";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize sample data on startup
@@ -10,6 +12,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
   } catch (error) {
     console.error("Error initializing sample data:", error);
   }
+
+  // ============ Authentication Routes ============
+  
+  // Login
+  app.post("/api/auth/login", (req, res, next) => {
+    passport.authenticate("local", (err: any, user: User | false, info: any) => {
+      if (err) {
+        return res.status(500).json({ message: "Error de autenticación" });
+      }
+      if (!user) {
+        return res.status(401).json({ message: info.message || "Credenciales inválidas" });
+      }
+      req.logIn(user, (err) => {
+        if (err) {
+          return res.status(500).json({ message: "Error al iniciar sesión" });
+        }
+        // Don't send password to client
+        const { password, ...userWithoutPassword } = user;
+        return res.json(userWithoutPassword);
+      });
+    })(req, res, next);
+  });
+
+  // Logout
+  app.post("/api/auth/logout", (req, res) => {
+    req.logout((err) => {
+      if (err) {
+        return res.status(500).json({ message: "Error al cerrar sesión" });
+      }
+      res.json({ message: "Sesión cerrada exitosamente" });
+    });
+  });
+
+  // Get current user
+  app.get("/api/auth/me", (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "No autenticado" });
+    }
+    const user = req.user as User;
+    // Don't send password to client
+    const { password, ...userWithoutPassword } = user;
+    res.json(userWithoutPassword);
+  });
+
+  // ============ Therapist Management Routes (Super Admin only) ============
+  
+  // Get all therapists (super admin only)
+  app.get("/api/therapists", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      // This will be implemented - for now return empty array
+      res.json([]);
+    } catch (error) {
+      console.error("Error fetching therapists:", error);
+      res.status(500).json({ error: "Error fetching therapists" });
+    }
+  });
+
+  // Create new therapist (super admin only)
+  app.post("/api/therapists", isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const validatedData = insertUserSchema.parse({
+        ...req.body,
+        role: "therapist", // Force role to therapist
+      });
+      const therapist = await storage.createUser(validatedData);
+      // Don't send password to client
+      const { password, ...therapistWithoutPassword } = therapist;
+      res.status(201).json(therapistWithoutPassword);
+    } catch (error) {
+      console.error("Error creating therapist:", error);
+      res.status(400).json({ error: "Invalid therapist data" });
+    }
+  });
 
   // Get all appointments
   app.get("/api/appointments", async (req, res) => {

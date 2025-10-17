@@ -3,6 +3,9 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/contexts/auth-context";
+import { ProtectedRoute } from "@/components/protected-route";
+import LoginPage from "@/pages/login";
 import HomePage from "@/pages/home";
 import ClientsPage from "@/pages/clients";
 import ClientDetailPage from "@/pages/client-detail";
@@ -14,12 +17,37 @@ import NotFound from "@/pages/not-found";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={HomePage} />
-      <Route path="/clientes" component={ClientsPage} />
-      <Route path="/clientes/:id" component={ClientDetailPage} />
-      <Route path="/calendario" component={CalendarPage} />
-      <Route path="/finanzas" component={FinanzasPage} />
-      <Route path="/perfil" component={ProfilePage} />
+      <Route path="/login" component={LoginPage} />
+      <Route path="/">
+        <ProtectedRoute>
+          <HomePage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/clientes">
+        <ProtectedRoute>
+          <ClientsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/clientes/:id">
+        <ProtectedRoute>
+          <ClientDetailPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/calendario">
+        <ProtectedRoute>
+          <CalendarPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/finanzas">
+        <ProtectedRoute>
+          <FinanzasPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/perfil">
+        <ProtectedRoute>
+          <ProfilePage />
+        </ProtectedRoute>
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );
@@ -28,10 +56,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
