@@ -1,12 +1,14 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign } from "lucide-react";
+import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { Link } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
+import { SessionNotesDialog } from "@/components/session-notes-dialog";
 import type { Appointment } from "@shared/schema";
 
 interface DashboardStats {
@@ -16,6 +18,8 @@ interface DashboardStats {
 }
 
 export default function HomePage() {
+  const [notesAppointment, setNotesAppointment] = useState<Appointment | null>(null);
+  
   const { data: appointments, isLoading, error } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
   });
@@ -140,7 +144,7 @@ export default function HomePage() {
               {todayAppointments.map((appointment) => (
                 <div
                   key={appointment.id}
-                  className="bg-background rounded-lg p-4 hover-elevate active-elevate-2 cursor-pointer"
+                  className="bg-background rounded-lg p-4 hover-elevate active-elevate-2"
                   data-testid={`card-appointment-${appointment.id}`}
                 >
                   <div className="flex items-start justify-between">
@@ -158,11 +162,21 @@ export default function HomePage() {
                         </Badge>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 text-primary ml-4">
-                      <Clock className="h-4 w-4" />
-                      <span className="text-sm font-medium" data-testid={`text-time-${appointment.id}`}>
-                        {appointment.time}
-                      </span>
+                    <div className="flex items-center gap-3 ml-4">
+                      <div className="flex items-center gap-1 text-primary">
+                        <Clock className="h-4 w-4" />
+                        <span className="text-sm font-medium" data-testid={`text-time-${appointment.id}`}>
+                          {appointment.time}
+                        </span>
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => setNotesAppointment(appointment)}
+                        data-testid={`button-notes-${appointment.id}`}
+                      >
+                        <FileText className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -205,6 +219,17 @@ export default function HomePage() {
           ))}
         </div>
       </div>
+
+      {/* Session Notes Dialog */}
+      {notesAppointment && (
+        <SessionNotesDialog
+          open={!!notesAppointment}
+          onOpenChange={(open) => !open && setNotesAppointment(null)}
+          appointmentId={notesAppointment.id}
+          clientId={notesAppointment.clientId || ""}
+          clientName={notesAppointment.clientName}
+        />
+      )}
 
       {/* Bottom Navigation */}
       <BottomNav />

@@ -2,16 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText } from "lucide-react";
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
 import { es } from "date-fns/locale";
 import { NewAppointmentDialog } from "@/components/new-appointment-dialog";
+import { SessionNotesDialog } from "@/components/session-notes-dialog";
 import { BottomNav } from "@/components/bottom-nav";
 import type { Appointment } from "@shared/schema";
 
 export default function CalendarPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [notesAppointment, setNotesAppointment] = useState<Appointment | null>(null);
 
   const { data: appointments, isLoading } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
@@ -243,8 +245,18 @@ export default function CalendarPage() {
                             </Badge>
                           </div>
                         </div>
-                        <div className="text-sm font-medium text-primary ml-4">
-                          {appointment.time}
+                        <div className="flex items-center gap-2 ml-4">
+                          <div className="text-sm font-medium text-primary">
+                            {appointment.time}
+                          </div>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => setNotesAppointment(appointment)}
+                            data-testid={`button-notes-${appointment.id}`}
+                          >
+                            <FileText className="h-4 w-4" />
+                          </Button>
                         </div>
                       </div>
                     </div>
@@ -262,6 +274,17 @@ export default function CalendarPage() {
           )}
         </Card>
       </div>
+
+      {/* Session Notes Dialog */}
+      {notesAppointment && (
+        <SessionNotesDialog
+          open={!!notesAppointment}
+          onOpenChange={(open) => !open && setNotesAppointment(null)}
+          appointmentId={notesAppointment.id}
+          clientId={notesAppointment.clientId || ""}
+          clientName={notesAppointment.clientName}
+        />
+      )}
 
       {/* Bottom Navigation */}
       <BottomNav />
