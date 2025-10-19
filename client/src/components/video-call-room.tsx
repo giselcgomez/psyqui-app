@@ -171,12 +171,13 @@ function LocalParticipantView() {
   }, [participantData.webcamStream]);
 
   return (
-    <div className="relative bg-gray-800 rounded-lg overflow-hidden" data-testid="video-local">
+    <div className="relative bg-gray-800 rounded-lg overflow-hidden min-h-[300px] h-full" data-testid="video-local">
       {localWebcamOn ? (
         <video
           ref={videoRef}
           autoPlay
           muted
+          playsInline
           className="w-full h-full object-cover"
         />
       ) : (
@@ -236,11 +237,12 @@ function ParticipantView({ participantId }: { participantId: string }) {
   }, [micStream]);
 
   return (
-    <div className="relative bg-gray-800 rounded-lg overflow-hidden" data-testid={`video-remote-${participantId}`}>
+    <div className="relative bg-gray-800 rounded-lg overflow-hidden min-h-[300px] h-full" data-testid={`video-remote-${participantId}`}>
       {webcamOn ? (
         <video
           ref={videoRef}
           autoPlay
+          playsInline
           className="w-full h-full object-cover"
         />
       ) : (
