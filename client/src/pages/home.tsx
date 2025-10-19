@@ -10,6 +10,8 @@ import { Link } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
 import { SessionNotesDialog } from "@/components/session-notes-dialog";
 import { PaymentDialog } from "@/components/payment-dialog";
+import { useAuth } from "@/contexts/auth-context";
+import { useToast } from "@/hooks/use-toast";
 import type { Appointment } from "@shared/schema";
 
 interface DashboardStats {
@@ -21,6 +23,8 @@ interface DashboardStats {
 export default function HomePage() {
   const [notesAppointment, setNotesAppointment] = useState<Appointment | null>(null);
   const [paymentAppointment, setPaymentAppointment] = useState<Appointment | null>(null);
+  const { user } = useAuth();
+  const { toast } = useToast();
   
   const { data: appointments, isLoading, error } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
@@ -29,6 +33,9 @@ export default function HomePage() {
   const { data: statsData } = useQuery<DashboardStats>({
     queryKey: ["/api/stats"],
   });
+  
+  // Check if user has access to video calls (Basic tier or higher)
+  const hasVideoAccess = user?.subscriptionTier !== "free";
 
   const today = new Date();
   const greeting = "Buenos días";
@@ -238,6 +245,31 @@ export default function HomePage() {
                             <Phone className="h-4 w-4" />
                           </Button>
                         </a>
+                      )}
+                      {appointment.locationType === 'online' && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          disabled={!hasVideoAccess}
+                          onClick={() => {
+                            if (!hasVideoAccess) {
+                              toast({
+                                title: "Función Premium",
+                                description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                                variant: "destructive",
+                              });
+                            } else {
+                              toast({
+                                title: "Próximamente",
+                                description: "Funcionalidad de videollamadas en desarrollo.",
+                              });
+                            }
+                          }}
+                          className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground"}
+                          data-testid={`button-video-${appointment.id}`}
+                        >
+                          <Video className="h-4 w-4" />
+                        </Button>
                       )}
                       <Button
                         size="icon"

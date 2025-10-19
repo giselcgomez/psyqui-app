@@ -5,17 +5,25 @@
 /* react-phone-number-input custom styles */
 .PhoneInputCountry {
   margin-right: 0.5rem;
+  min-width: 80px;
 }
 
 .PhoneInputCountrySelect {
   @apply h-9 rounded-md border border-input bg-background px-3 text-sm shadow-sm;
   @apply focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring;
   @apply disabled:cursor-not-allowed disabled:opacity-50;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
 }
 
 .PhoneInputCountryIcon {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2rem !important;
+  height: 2rem !important;
+  margin-right: 0.5rem;
+}
+
+.PhoneInputCountrySelectArrow {
+  margin-left: 0.25rem;
 }
 
 .PhoneInput {
