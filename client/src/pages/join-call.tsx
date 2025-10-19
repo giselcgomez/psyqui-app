@@ -150,17 +150,17 @@ function MeetingControls({ onLeave, clientName }: { onLeave: () => void; clientN
 // Local participant video view
 function LocalParticipantView({ clientName }: { clientName: string }) {
   const { localParticipant, localMicOn, localWebcamOn } = useMeeting();
+  const participantData = useParticipant(localParticipant?.id || "");
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    if (videoRef.current && localParticipant && localWebcamOn) {
-      const mediaStream = localParticipant.getVideoTrack();
-      if (mediaStream) {
-        videoRef.current.srcObject = new MediaStream([mediaStream]);
-        videoRef.current.play().catch(err => console.error("Error playing video:", err));
-      }
+    if (videoRef.current && participantData.webcamStream) {
+      const mediaStream = new MediaStream();
+      mediaStream.addTrack(participantData.webcamStream.track);
+      videoRef.current.srcObject = mediaStream;
+      videoRef.current.play().catch(err => console.error("Error playing video:", err));
     }
-  }, [localParticipant, localWebcamOn]);
+  }, [participantData.webcamStream]);
 
   return (
     <div className="relative bg-gray-800 rounded-lg overflow-hidden" data-testid="video-local-client">

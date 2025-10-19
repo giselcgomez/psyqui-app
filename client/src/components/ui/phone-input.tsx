@@ -43,7 +43,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
           .PhoneInput {
             display: flex !important;
             align-items: center !important;
-            gap: 6px !important;
+            gap: 2px !important;
           }
         `}</style>
         <PhoneInputWithCountry
@@ -54,7 +54,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
           placeholder={placeholder}
           inputComponent={CustomInput}
           data-testid={props["data-testid"]}
-          className="flex items-center gap-1.5"
+          className="flex items-center gap-0.5"
           countrySelectProps={{
             className: "country-select",
           }}
