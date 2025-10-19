@@ -16,17 +16,25 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
       <div className={className}>
         <style>{`
           .PhoneInputCountry {
-            padding: 4px 6px;
-            border-radius: 6px;
+            padding: 0 !important;
+            border: none !important;
+            background: transparent !important;
+            margin-right: 8px;
           }
           .PhoneInputCountryIcon {
-            width: 20px !important;
-            height: 20px !important;
-            margin-right: 0;
+            width: 24px !important;
+            height: 24px !important;
+            border: none !important;
+            box-shadow: none !important;
           }
           .PhoneInputCountryIconImg {
-            max-width: 20px !important;
-            max-height: 20px !important;
+            max-width: 24px !important;
+            max-height: 24px !important;
+            border: none !important;
+            box-shadow: none !important;
+          }
+          .PhoneInputCountrySelectArrow {
+            display: none !important;
           }
         `}</style>
         <PhoneInputWithCountry
