@@ -3,8 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard } from "lucide-react";
-import { format } from "date-fns";
+import { format, addDays, isAfter, isBefore, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { Link } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
@@ -44,8 +45,18 @@ export default function HomePage() {
   const capitalizedDate = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
   
   const todayString = today.toISOString().split('T')[0];
+  const next7Days = addDays(today, 7).toISOString().split('T')[0];
 
   const todayAppointments = appointments?.filter(apt => apt.date === todayString) || [];
+  const upcomingAppointments = appointments?.filter(apt => {
+    const aptDate = apt.date;
+    return aptDate > todayString && aptDate <= next7Days;
+  }).sort((a, b) => {
+    // Sort by date first, then by time
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
+    return a.time.localeCompare(b.time);
+  }) || [];
+  
   const appointmentCount = todayAppointments.length;
 
   const stats = [
@@ -163,14 +174,29 @@ export default function HomePage() {
 
       {/* Main content */}
       <div className="px-4 -mt-6">
-        {/* Today's Appointments Card */}
+        {/* Appointments Card with Tabs */}
         <Card className="rounded-xl shadow-md mb-6 p-6" data-testid="card-appointments">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-foreground">Citas de Hoy</h2>
-            <Badge className="bg-primary text-primary-foreground rounded-full px-3" data-testid="badge-appointment-count">
-              {appointmentCount}
-            </Badge>
-          </div>
+          <Tabs defaultValue="today" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-4">
+              <TabsTrigger value="today" data-testid="tab-today">
+                Citas de Hoy
+                {todayAppointments.length > 0 && (
+                  <Badge className="ml-2 bg-primary text-primary-foreground rounded-full px-2 py-0 text-xs">
+                    {todayAppointments.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="upcoming" data-testid="tab-upcoming">
+                Próximas Citas
+                {upcomingAppointments.length > 0 && (
+                  <Badge className="ml-2 bg-primary text-primary-foreground rounded-full px-2 py-0 text-xs">
+                    {upcomingAppointments.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="today" className="mt-0"  data-testid="content-today">
 
           {error ? (
             <div className="text-center py-8">
@@ -297,6 +323,139 @@ export default function HomePage() {
               <p className="text-muted-foreground">No hay citas programadas para hoy</p>
             </div>
           )}
+            </TabsContent>
+
+            <TabsContent value="upcoming" className="mt-0" data-testid="content-upcoming">
+              {error ? (
+                <div className="text-center py-8">
+                  <AlertTriangle className="h-12 w-12 text-destructive mx-auto mb-3" />
+                  <p className="text-destructive font-medium mb-1">Error al cargar las citas</p>
+                  <p className="text-muted-foreground text-sm">Por favor, intenta nuevamente más tarde</p>
+                </div>
+              ) : isLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="animate-pulse">
+                      <div className="h-16 bg-muted rounded-lg"></div>
+                    </div>
+                  ))}
+                </div>
+              ) : upcomingAppointments.length > 0 ? (
+                <div className="space-y-3">
+                  {upcomingAppointments.map((appointment) => (
+                    <div
+                      key={appointment.id}
+                      className="bg-background rounded-lg p-4 hover-elevate active-elevate-2"
+                      data-testid={`card-appointment-${appointment.id}`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-base text-foreground" data-testid={`text-client-${appointment.id}`}>
+                            {appointment.clientName}
+                          </h3>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {format(new Date(appointment.date), "EEEE, d 'de' MMMM", { locale: es })}
+                          </p>
+                          <div className="flex items-center gap-2 mt-2 flex-wrap">
+                            <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
+                              {appointment.sessionType}
+                            </Badge>
+                            <Badge className={`text-xs px-2 py-1 flex items-center gap-1 ${getStatusClass(appointment.status)}`}>
+                              {getStatusIcon(appointment.status)}
+                              {appointment.status}
+                            </Badge>
+                            <Badge 
+                              className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                              data-testid={`badge-location-${appointment.id}`}
+                            >
+                              {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
+                              {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                            </Badge>
+                            <Badge 
+                              className={`text-xs px-2 py-1 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
+                              data-testid={`badge-payment-${appointment.id}`}
+                            >
+                              {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
+                              {appointment.paymentStatus || 'Pendiente'}
+                            </Badge>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 ml-4">
+                          <div className="flex items-center gap-1 text-primary">
+                            <Clock className="h-4 w-4" />
+                            <span className="text-sm font-medium" data-testid={`text-time-${appointment.id}`}>
+                              {appointment.time}
+                            </span>
+                          </div>
+                          {appointment.clientPhone && (
+                            <a
+                              href={getWhatsAppLink(appointment.clientPhone)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid={`link-whatsapp-${appointment.id}`}
+                            >
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
+                              >
+                                <Phone className="h-4 w-4" />
+                              </Button>
+                            </a>
+                          )}
+                          {appointment.locationType === 'online' && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => {
+                                if (!hasVideoAccess) {
+                                  toast({
+                                    title: "Función Premium",
+                                    description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                                    variant: "destructive",
+                                  });
+                                } else {
+                                  toast({
+                                    title: "Próximamente",
+                                    description: "Funcionalidad de videollamadas en desarrollo.",
+                                  });
+                                }
+                              }}
+                              className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}
+                              data-testid={`button-video-${appointment.id}`}
+                            >
+                              <Video className="h-4 w-4" />
+                            </Button>
+                          )}
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => setPaymentAppointment(appointment)}
+                            data-testid={`button-payment-${appointment.id}`}
+                          >
+                            <CreditCard className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => setNotesAppointment(appointment)}
+                            data-testid={`button-notes-${appointment.id}`}
+                          >
+                            <FileText className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                  <p className="text-muted-foreground">No hay próximas citas en los próximos 7 días</p>
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
 
           <Link href="/calendario">
             <Button
