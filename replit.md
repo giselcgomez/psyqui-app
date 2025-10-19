@@ -6,7 +6,7 @@ This is a healthcare-focused professional dashboard designed for mental health t
 
 The system supports Spanish-language interactions and follows healthcare dashboard design principles with a therapeutic color palette that reduces cognitive load while maintaining professional credibility.
 
-## Recent Updates (October 17, 2025)
+## Recent Updates (October 19, 2025)
 
 **Completed Features:**
 - ✅ Full appointment booking system with dialog form and client selection
@@ -19,6 +19,12 @@ The system supports Spanish-language interactions and follows healthcare dashboa
 - ✅ Session notes system with create/edit/view functionality for clinical documentation
 - ✅ WhatsApp integration - Phase 1 (clickable phone links, online/presencial appointment types)
 - ✅ Financial module - Complete payment tracking system with revenue analytics
+- ✅ **Video Call UI Integration** - Video call button visible across all views (home, calendar) with tier-based access control
+- ✅ **Enhanced Phone Input** - International phone selector with 200+ country codes using react-phone-number-input
+- ✅ **Home Page Tabs System** - Two-tab interface to solve empty state:
+  - "Citas de Hoy" - Shows today's appointments
+  - "Próximas Citas" - Shows upcoming appointments (next 7 days)
+  - Badge counters on each tab showing number of appointments
 - ✅ **Multi-tenant SaaS Platform** - Complete HIPAA-compliant multi-tenant architecture with:
   - Invitation-based therapist onboarding (7-day expiry tokens)
   - Subscription tier management (Free, Basic, Pro, Enterprise)
