@@ -426,6 +426,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       endOfWeek.setDate(startOfWeek.getDate() + 6);
       endOfWeek.setHours(23, 59, 59, 999);
 
+      // Get month boundaries
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const startOfMonthString = startOfMonth.toISOString().split('T')[0];
+
       // Calculate stats
       const activeClients = clients.length;
       
@@ -434,10 +438,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return aptDate >= startOfWeek && aptDate <= endOfWeek;
       });
 
+      // Calculate monthly income from paid appointments
+      const monthlyIncome = appointments
+        .filter(apt => apt.date >= startOfMonthString && apt.paymentStatus === "Pagado")
+        .reduce((sum, apt) => sum + (apt.amountPaid || 0), 0);
+
       const stats = {
         activeClients,
         weeklyAppointments: weekAppointments.length,
-        monthlyIncome: 0, // Will be calculated from invoices when implemented
+        monthlyIncome,
       };
 
       res.json(stats);
