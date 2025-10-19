@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { appointmentFormSchema, type AppointmentFormData, type Client } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -124,8 +125,7 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
                 <FormItem>
                   <FormLabel>Teléfono (WhatsApp)</FormLabel>
                   <FormControl>
-                    <Input 
-                      type="tel" 
+                    <PhoneInput 
                       placeholder="5512345678"
                       {...field} 
                       data-testid="input-phone"

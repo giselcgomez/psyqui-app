@@ -4,6 +4,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
@@ -212,8 +213,8 @@ export default function TherapistsPage() {
                         <FormItem>
                           <FormLabel>Teléfono (Opcional)</FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="+52 55 1234 5678"
+                            <PhoneInput
+                              placeholder="5512345678"
                               {...field}
                               data-testid="input-phone"
                             />
