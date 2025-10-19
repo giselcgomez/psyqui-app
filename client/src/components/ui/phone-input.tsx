@@ -18,23 +18,32 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
           .PhoneInputCountry {
             padding: 0 !important;
             border: none !important;
-            background: transparent !important;
-            margin-right: 8px;
+            background: none !important;
+            background-color: transparent !important;
+            margin: 0 !important;
+            opacity: 1 !important;
           }
           .PhoneInputCountryIcon {
-            width: 24px !important;
-            height: 24px !important;
+            width: 20px !important;
+            height: 20px !important;
             border: none !important;
             box-shadow: none !important;
+            background: none !important;
           }
           .PhoneInputCountryIconImg {
-            max-width: 24px !important;
-            max-height: 24px !important;
+            max-width: 20px !important;
+            max-height: 20px !important;
             border: none !important;
             box-shadow: none !important;
+            display: block !important;
           }
           .PhoneInputCountrySelectArrow {
             display: none !important;
+          }
+          .PhoneInput {
+            display: flex !important;
+            align-items: center !important;
+            gap: 6px !important;
           }
         `}</style>
         <PhoneInputWithCountry
@@ -45,7 +54,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
           placeholder={placeholder}
           inputComponent={CustomInput}
           data-testid={props["data-testid"]}
-          className="flex gap-3"
+          className="flex items-center gap-1.5"
           countrySelectProps={{
             className: "country-select",
           }}
