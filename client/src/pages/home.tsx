@@ -250,7 +250,6 @@ export default function HomePage() {
                         <Button
                           size="icon"
                           variant="ghost"
-                          disabled={!hasVideoAccess}
                           onClick={() => {
                             if (!hasVideoAccess) {
                               toast({
@@ -265,7 +264,7 @@ export default function HomePage() {
                               });
                             }
                           }}
-                          className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground"}
+                          className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}
                           data-testid={`button-video-${appointment.id}`}
                         >
                           <Video className="h-4 w-4" />

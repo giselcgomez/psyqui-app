@@ -16,8 +16,8 @@ async function init() {
     // Create demo therapist
     const therapist = await sql`
       INSERT INTO users (id, username, password, full_name, email, phone, role, is_active, subscription_tier, subscription_status, trial_ends_at, billing_date, invitation_token, invitation_status, invitation_expires_at)
-      VALUES (gen_random_uuid(), 'terapeuta1', 'demo123', 'Dr. García', 'garcia@psyqui.app', '5555555555', 'therapist', 1, 'pro', 'trial', NOW() + INTERVAL '30 days', NOW()::text, NULL, 'accepted', NULL)
-      ON CONFLICT (username) DO NOTHING
+      VALUES (gen_random_uuid(), 'terapeuta1', 'demo123', 'Dr. García', 'garcia@psyqui.app', '5555555555', 'therapist', 1, 'free', 'trial', NOW() + INTERVAL '7 days', NOW()::text, NULL, 'accepted', NULL)
+      ON CONFLICT (username) DO UPDATE SET subscription_tier = 'free', trial_ends_at = NOW() + INTERVAL '7 days'
       RETURNING id
     `;
     

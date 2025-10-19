@@ -10,16 +10,23 @@ import { NewAppointmentDialog } from "@/components/new-appointment-dialog";
 import { SessionNotesDialog } from "@/components/session-notes-dialog";
 import { BottomNav } from "@/components/bottom-nav";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAuth } from "@/contexts/auth-context";
+import { useToast } from "@/hooks/use-toast";
 import type { Appointment } from "@shared/schema";
 
 export default function CalendarPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [notesAppointment, setNotesAppointment] = useState<Appointment | null>(null);
   const [selectedDayAppointments, setSelectedDayAppointments] = useState<{ date: Date; appointments: Appointment[] } | null>(null);
+  const { user } = useAuth();
+  const { toast } = useToast();
 
   const { data: appointments, isLoading } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
   });
+  
+  // Check if user has access to video calls (Basic tier or higher)
+  const hasVideoAccess = user?.subscriptionTier !== "free";
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -302,6 +309,30 @@ export default function CalendarPage() {
                               </Button>
                             </a>
                           )}
+                          {appointment.locationType === 'online' && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => {
+                                if (!hasVideoAccess) {
+                                  toast({
+                                    title: "Función Premium",
+                                    description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                                    variant: "destructive",
+                                  });
+                                } else {
+                                  toast({
+                                    title: "Próximamente",
+                                    description: "Funcionalidad de videollamadas en desarrollo.",
+                                  });
+                                }
+                              }}
+                              className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}
+                              data-testid={`button-video-${appointment.id}`}
+                            >
+                              <Video className="h-4 w-4" />
+                            </Button>
+                          )}
                           <Button
                             size="icon"
                             variant="ghost"
@@ -396,6 +427,30 @@ export default function CalendarPage() {
                             WhatsApp
                           </Button>
                         </a>
+                      )}
+                      {appointment.locationType === 'online' && (
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            if (!hasVideoAccess) {
+                              toast({
+                                title: "Función Premium",
+                                description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                                variant: "destructive",
+                              });
+                            } else {
+                              toast({
+                                title: "Próximamente",
+                                description: "Funcionalidad de videollamadas en desarrollo.",
+                              });
+                            }
+                          }}
+                          className={`flex-1 ${hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}`}
+                          data-testid={`button-video-dialog-${appointment.id}`}
+                        >
+                          <Video className="h-4 w-4 mr-2" />
+                          Video
+                        </Button>
                       )}
                       <Button
                         variant="default"
