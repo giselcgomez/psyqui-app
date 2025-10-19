@@ -534,14 +534,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`VideoSDK API error (${response.status}):`, errorText);
         throw new Error(`VideoSDK API error: ${response.statusText}`);
       }
 
       const data = await response.json();
+      console.log("VideoSDK room created:", data.roomId);
       res.json(data);
     } catch (error) {
       console.error("Error creating VideoSDK room:", error);
-      res.status(500).json({ error: "Error creating room" });
+      res.status(500).json({ 
+        error: "Error creating room", 
+        message: error instanceof Error ? error.message : "Unknown error" 
+      });
     }
   });
 

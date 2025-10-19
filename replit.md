@@ -19,7 +19,14 @@ The system supports Spanish-language interactions and follows healthcare dashboa
 - ✅ Session notes system with create/edit/view functionality for clinical documentation
 - ✅ WhatsApp integration - Phase 1 (clickable phone links, online/presencial appointment types)
 - ✅ Financial module - Complete payment tracking system with revenue analytics
-- ✅ **Video Call UI Integration** - Video call button visible across all views (home, calendar) with tier-based access control
+- ✅ **Video Call Integration** - Complete VideoSDK integration with:
+  - Video call button on all online appointments (home, calendar views)
+  - Tier-based access control (Basic tier and above)
+  - Full VideoCallRoom component with meeting controls (mic, camera, screen share)
+  - JWT token generation for VideoSDK authentication
+  - Room creation and management via VideoSDK API
+  - Real-time participant management and video streams
+  - Professional meeting UI with participant grid
 - ✅ **Enhanced Phone Input** - International phone selector with 200+ country codes using react-phone-number-input
 - ✅ **Home Page Tabs System** - Two-tab interface to solve empty state:
   - "Citas de Hoy" - Shows today's appointments
@@ -32,6 +39,7 @@ The system supports Spanish-language interactions and follows healthcare dashboa
   - HIPAA-compliant data isolation - super admins CANNOT access clinical data
   - Role-based navigation and access control
   - Secure password setup during invitation acceptance
+- ✅ **Session Transcriptions Schema** - Database table ready for AI transcription feature (Pro/Enterprise tiers)
 
 **Financial Module Features:**
 - Payment tracking per appointment (Pagado/Pendiente/Parcial status)
@@ -71,8 +79,8 @@ The system supports Spanish-language interactions and follows healthcare dashboa
   - Protected routes enforce access control
 
 - **Default accounts for testing:**
-  - Super admin: username "admin", password "admin123"
-  - Demo therapist: username "terapeuta1", password "demo123"
+  - Super admin: username "admin", password "admin123" (Free tier, no video access)
+  - Demo therapist: username "terapeuta1", password "demo123" (Basic tier, has video access)
 
 **Technical Improvements:**
 - Shared BottomNav component with automatic active state detection via useLocation
@@ -166,6 +174,16 @@ Preferred communication style: Simple, everyday language.
 - Request/response logging for API endpoints
 - Role-based access control middleware (isAuthenticated, isSuperAdmin)
 
+**VideoSDK Integration:**
+- Video calling powered by VideoSDK (https://videosdk.live)
+- Backend endpoints:
+  - POST `/api/videosdk/token` - Generates JWT token for VideoSDK authentication
+  - POST `/api/videosdk/create-room` - Creates VideoSDK room and returns roomId
+- Required secret: `VIDEOSDK_API_KEY` (get from https://app.videosdk.live)
+- Free tier includes 10,000 minutes/month (~83 two-hour sessions)
+- VideoCallRoom component at `client/src/components/video-call-room.tsx`
+- Features: local/remote video, mic/camera/screen share controls, participant management
+
 **Database Schema:**
 - **Users table**: Authentication and multi-tenant user management
   - role: "superadmin" or "therapist" for role-based access control
@@ -185,6 +203,15 @@ Preferred communication style: Simple, everyday language.
 - **Clients table**: Client profiles with contact information and medical notes
   - **therapistId**: Links client to specific therapist (for data isolation)
   - name, phone, email, medicalNotes
+- **Session Transcriptions table**: AI transcription storage (Pro/Enterprise tiers)
+  - **therapistId**: Links transcription to specific therapist (for data isolation)
+  - appointmentId, clientId, meetingId (VideoSDK room ID)
+  - transcriptionText: Full transcript of the session
+  - aiSummary: AI-generated summary
+  - keyInsights: Array of key insights extracted by AI
+  - sentiment: Overall sentiment analysis (positive/neutral/negative)
+  - duration: Session duration in minutes
+  - processingStatus: pending/processing/completed/failed
 - UUID-based primary keys using PostgreSQL's gen_random_uuid()
 
 ### External Dependencies

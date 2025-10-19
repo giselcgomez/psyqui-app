@@ -143,7 +143,7 @@ class DbStorage implements IStorage {
         isActive: 1,
       });
 
-      // Create demo therapist
+      // Create demo therapist with Basic subscription tier (has video access)
       const demoTherapist = await this.createUser({
         username: "terapeuta1",
         password: "demo123", // In production, this should be hashed
@@ -152,6 +152,8 @@ class DbStorage implements IStorage {
         email: "laura.mendoza@mental-health.mx",
         phone: "+52 55 1111 2222",
         isActive: 1,
+        subscriptionTier: "basic", // Basic tier includes video calls
+        subscriptionStatus: "active",
       });
 
       // Create sample clients for demo therapist
@@ -463,7 +465,7 @@ class MemStorage implements IStorage {
       isActive: 1,
     });
 
-    // Create demo therapist
+    // Create demo therapist with Basic subscription tier (has video access)
     const demoTherapist = await this.createUser({
       username: "terapeuta1",
       password: "demo123",
@@ -472,6 +474,8 @@ class MemStorage implements IStorage {
       email: "laura.mendoza@mental-health.mx",
       phone: "+52 55 1111 2222",
       isActive: 1,
+      subscriptionTier: "basic", // Basic tier includes video calls
+      subscriptionStatus: "active",
     });
     
     const sampleClients: Client[] = [
