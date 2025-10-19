@@ -99,7 +99,17 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Cliente</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
+                  <Select 
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      // Auto-populate phone number when client is selected
+                      const selectedClient = clients?.find(c => c.id === value);
+                      if (selectedClient && selectedClient.phone) {
+                        form.setValue("clientPhone", selectedClient.phone);
+                      }
+                    }} 
+                    defaultValue={field.value || undefined}
+                  >
                     <FormControl>
                       <SelectTrigger data-testid="select-client">
                         <SelectValue placeholder="Selecciona un cliente" />

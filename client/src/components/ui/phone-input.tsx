@@ -14,6 +14,21 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
   ({ value = "", onChange, placeholder = "5551234567", className, ...props }, ref) => {
     return (
       <div className={className}>
+        <style>{`
+          .PhoneInputCountry {
+            padding: 4px 6px;
+            border-radius: 6px;
+          }
+          .PhoneInputCountryIcon {
+            width: 20px !important;
+            height: 20px !important;
+            margin-right: 0;
+          }
+          .PhoneInputCountryIconImg {
+            max-width: 20px !important;
+            max-height: 20px !important;
+          }
+        `}</style>
         <PhoneInputWithCountry
           international
           defaultCountry="MX"
@@ -22,7 +37,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
           placeholder={placeholder}
           inputComponent={CustomInput}
           data-testid={props["data-testid"]}
-          className="flex gap-2"
+          className="flex gap-3"
           countrySelectProps={{
             className: "country-select",
           }}

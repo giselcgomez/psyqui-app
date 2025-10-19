@@ -27,6 +27,7 @@ function MeetingControls({ onLeave, clientName }: { onLeave: () => void; clientN
     localMicOn,
     localWebcamOn,
     localScreenShareOn,
+    localParticipant,
     participants
   } = useMeeting({
     onMeetingJoined: () => {
@@ -73,12 +74,14 @@ function MeetingControls({ onLeave, clientName }: { onLeave: () => void; clientN
               {/* Local participant video */}
               <LocalParticipantView clientName={clientName} />
               
-              {/* Remote participants (therapist) */}
-              {participantIds.map((participantId) => (
-                <ParticipantView key={participantId} participantId={participantId} />
-              ))}
+              {/* Remote participants only (exclude local participant) */}
+              {participantIds
+                .filter((participantId) => participantId !== localParticipant?.id)
+                .map((participantId) => (
+                  <ParticipantView key={participantId} participantId={participantId} />
+                ))}
               
-              {participantIds.length === 0 && (
+              {participantIds.filter((participantId) => participantId !== localParticipant?.id).length === 0 && (
                 <div className="flex items-center justify-center bg-gray-800 rounded-lg">
                   <div className="text-center">
                     <Users className="h-12 w-12 text-gray-400 mx-auto mb-3" />
