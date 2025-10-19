@@ -158,21 +158,21 @@ function MeetingControls({ onLeave }: { onLeave: () => void }) {
 // Local participant video view
 function LocalParticipantView() {
   const { localParticipant, localMicOn, localWebcamOn } = useMeeting();
-  const { webcamStream, webcamOn, micOn, displayName } = useParticipant(localParticipant?.id || "");
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    if (videoRef.current && webcamStream) {
-      const mediaStream = new MediaStream();
-      mediaStream.addTrack(webcamStream.track);
-      videoRef.current.srcObject = mediaStream;
-      videoRef.current.play().catch(err => console.error("Error playing video:", err));
+    if (videoRef.current && localParticipant && localWebcamOn) {
+      const mediaStream = localParticipant.getVideoTrack();
+      if (mediaStream) {
+        videoRef.current.srcObject = new MediaStream([mediaStream]);
+        videoRef.current.play().catch(err => console.error("Error playing local video:", err));
+      }
     }
-  }, [webcamStream]);
+  }, [localParticipant, localWebcamOn]);
 
   return (
     <div className="relative bg-gray-800 rounded-lg overflow-hidden" data-testid="video-local">
-      {webcamOn ? (
+      {localWebcamOn ? (
         <video
           ref={videoRef}
           autoPlay
@@ -184,17 +184,17 @@ function LocalParticipantView() {
           <div className="text-center">
             <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center mx-auto mb-3">
               <span className="text-2xl font-semibold text-primary-foreground">
-                {displayName?.charAt(0).toUpperCase() || 'T'}
+                T
               </span>
             </div>
-            <p className="text-white font-medium">{displayName || 'Terapeuta'}</p>
+            <p className="text-white font-medium">Terapeuta</p>
           </div>
         </div>
       )}
       
       {/* Mic indicator */}
       <div className="absolute bottom-3 left-3">
-        {micOn ? (
+        {localMicOn ? (
           <Mic className="h-5 w-5 text-white" />
         ) : (
           <MicOff className="h-5 w-5 text-red-500" />
@@ -211,9 +211,11 @@ function LocalParticipantView() {
 
 // Remote participant video view
 function ParticipantView({ participantId }: { participantId: string }) {
-  const { webcamStream, micOn, webcamOn, displayName } = useParticipant(participantId);
+  const { webcamStream, micStream, micOn, webcamOn, displayName } = useParticipant(participantId);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
+  // Handle video stream
   useEffect(() => {
     if (videoRef.current && webcamStream) {
       const mediaStream = new MediaStream();
@@ -222,6 +224,16 @@ function ParticipantView({ participantId }: { participantId: string }) {
       videoRef.current.play().catch(err => console.error("Error playing remote video:", err));
     }
   }, [webcamStream]);
+
+  // Handle audio stream - THIS IS THE KEY FOR AUDIO!
+  useEffect(() => {
+    if (audioRef.current && micStream) {
+      const mediaStream = new MediaStream();
+      mediaStream.addTrack(micStream.track);
+      audioRef.current.srcObject = mediaStream;
+      audioRef.current.play().catch(err => console.error("Error playing remote audio:", err));
+    }
+  }, [micStream]);
 
   return (
     <div className="relative bg-gray-800 rounded-lg overflow-hidden" data-testid={`video-remote-${participantId}`}>
@@ -243,6 +255,9 @@ function ParticipantView({ participantId }: { participantId: string }) {
           </div>
         </div>
       )}
+      
+      {/* Hidden audio element for remote audio */}
+      <audio ref={audioRef} autoPlay />
       
       {/* Mic indicator */}
       <div className="absolute bottom-3 left-3">

@@ -149,22 +149,22 @@ function MeetingControls({ onLeave, clientName }: { onLeave: () => void; clientN
 
 // Local participant video view
 function LocalParticipantView({ clientName }: { clientName: string }) {
-  const { localParticipant } = useMeeting();
-  const { webcamStream, webcamOn, micOn } = useParticipant(localParticipant?.id || "");
+  const { localParticipant, localMicOn, localWebcamOn } = useMeeting();
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    if (videoRef.current && webcamStream) {
-      const mediaStream = new MediaStream();
-      mediaStream.addTrack(webcamStream.track);
-      videoRef.current.srcObject = mediaStream;
-      videoRef.current.play().catch(err => console.error("Error playing video:", err));
+    if (videoRef.current && localParticipant && localWebcamOn) {
+      const mediaStream = localParticipant.getVideoTrack();
+      if (mediaStream) {
+        videoRef.current.srcObject = new MediaStream([mediaStream]);
+        videoRef.current.play().catch(err => console.error("Error playing video:", err));
+      }
     }
-  }, [webcamStream]);
+  }, [localParticipant, localWebcamOn]);
 
   return (
     <div className="relative bg-gray-800 rounded-lg overflow-hidden" data-testid="video-local-client">
-      {webcamOn ? (
+      {localWebcamOn ? (
         <video
           ref={videoRef}
           autoPlay
@@ -185,7 +185,7 @@ function LocalParticipantView({ clientName }: { clientName: string }) {
       )}
       
       <div className="absolute bottom-3 left-3">
-        {micOn ? (
+        {localMicOn ? (
           <Mic className="h-5 w-5 text-white" />
         ) : (
           <MicOff className="h-5 w-5 text-red-500" />
@@ -201,9 +201,11 @@ function LocalParticipantView({ clientName }: { clientName: string }) {
 
 // Remote participant video view (therapist)
 function ParticipantView({ participantId }: { participantId: string }) {
-  const { webcamStream, micOn, webcamOn, displayName } = useParticipant(participantId);
+  const { webcamStream, micStream, micOn, webcamOn, displayName } = useParticipant(participantId);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
+  // Handle video stream
   useEffect(() => {
     if (videoRef.current && webcamStream) {
       const mediaStream = new MediaStream();
@@ -212,6 +214,16 @@ function ParticipantView({ participantId }: { participantId: string }) {
       videoRef.current.play().catch(err => console.error("Error playing remote video:", err));
     }
   }, [webcamStream]);
+
+  // Handle audio stream - THIS IS THE KEY FOR AUDIO!
+  useEffect(() => {
+    if (audioRef.current && micStream) {
+      const mediaStream = new MediaStream();
+      mediaStream.addTrack(micStream.track);
+      audioRef.current.srcObject = mediaStream;
+      audioRef.current.play().catch(err => console.error("Error playing remote audio:", err));
+    }
+  }, [micStream]);
 
   return (
     <div className="relative bg-gray-800 rounded-lg overflow-hidden" data-testid={`video-remote-client-${participantId}`}>
@@ -233,6 +245,9 @@ function ParticipantView({ participantId }: { participantId: string }) {
           </div>
         </div>
       )}
+      
+      {/* Hidden audio element for remote audio */}
+      <audio ref={audioRef} autoPlay />
       
       <div className="absolute bottom-3 left-3">
         {micOn ? (
