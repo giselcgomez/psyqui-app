@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 
 // Controls component for client
 function MeetingControls({ onLeave, clientName }: { onLeave: () => void; clientName: string }) {
+  const { toast } = useToast();
   const { 
     join, 
     leave, 
@@ -36,6 +37,16 @@ function MeetingControls({ onLeave, clientName }: { onLeave: () => void; clientN
     onMeetingLeft: () => {
       console.log("Cliente salió de la reunión");
       onLeave();
+    },
+    onError: (error) => {
+      console.error("VideoSDK Error:", error);
+      if (error.code === "MEDIA_DEVICE_ERROR" || error.code === "PERMISSION_DENIED") {
+        toast({
+          title: "Permisos requeridos",
+          description: "Por favor permite el acceso a tu cámara y micrófono en tu navegador",
+          variant: "destructive",
+        });
+      }
     },
   });
 

@@ -26,6 +26,7 @@ interface VideoCallRoomProps {
 
 // Controls component inside MeetingProvider
 function MeetingControls({ onLeave }: { onLeave: () => void }) {
+  const { toast } = useToast();
   const { 
     join, 
     leave, 
@@ -44,6 +45,16 @@ function MeetingControls({ onLeave }: { onLeave: () => void }) {
     onMeetingLeft: () => {
       console.log("Meeting left");
       onLeave();
+    },
+    onError: (error) => {
+      console.error("VideoSDK Error:", error);
+      if (error.code === "MEDIA_DEVICE_ERROR" || error.code === "PERMISSION_DENIED") {
+        toast({
+          title: "Permisos requeridos",
+          description: "Por favor permite el acceso a tu cámara y micrófono en tu navegador",
+          variant: "destructive",
+        });
+      }
     },
   });
 
