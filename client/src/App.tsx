@@ -15,6 +15,7 @@ import FinanzasPage from "@/pages/finanzas";
 import TherapistsPage from "@/pages/therapists";
 import ProfilePage from "@/pages/profile";
 import AcceptInvitationPage from "@/pages/accept-invitation";
+import JoinCallPage from "@/pages/join-call";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -22,6 +23,7 @@ function Router() {
     <Switch>
       <Route path="/login" component={LoginPage} />
       <Route path="/accept-invitation/:token" component={AcceptInvitationPage} />
+      <Route path="/join/:roomId" component={JoinCallPage} />
       <Route path="/">
         <ProtectedRoute>
           <HomePage />

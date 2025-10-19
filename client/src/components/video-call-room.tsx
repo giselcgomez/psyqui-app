@@ -10,7 +10,9 @@ import {
   PhoneOff, 
   Monitor,
   MonitorOff,
-  Users
+  Users,
+  Copy,
+  Check
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -250,7 +252,33 @@ export function VideoCallRoom({ appointmentId, clientName, open, onOpenChange }:
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const { toast } = useToast();
+
+  const getClientLink = () => {
+    if (!meetingId) return "";
+    const baseUrl = window.location.origin;
+    return `${baseUrl}/join/${meetingId}`;
+  };
+
+  const copyLinkToClipboard = async () => {
+    const link = getClientLink();
+    try {
+      await navigator.clipboard.writeText(link);
+      setLinkCopied(true);
+      toast({
+        title: "Link copiado",
+        description: "El enlace de la videollamada se copió al portapapeles",
+      });
+      setTimeout(() => setLinkCopied(false), 3000);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "No se pudo copiar el enlace",
+        variant: "destructive",
+      });
+    }
+  };
 
   useEffect(() => {
     if (open && !meetingId) {
@@ -301,7 +329,34 @@ export function VideoCallRoom({ appointmentId, clientName, open, onOpenChange }:
         <DialogHeader>
           <DialogTitle>Sesión con {clientName}</DialogTitle>
           <DialogDescription>
-            {meetingId && `ID de sala: ${meetingId} - Comparte este ID con tu cliente para que se una.`}
+            {meetingId && (
+              <div className="space-y-2 mt-2">
+                <p className="text-sm">Comparte este enlace con tu cliente para que se una:</p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 bg-muted px-3 py-2 rounded text-xs break-all">
+                    {getClientLink()}
+                  </code>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={copyLinkToClipboard}
+                    data-testid="button-copy-link"
+                  >
+                    {linkCopied ? (
+                      <>
+                        <Check className="h-4 w-4 mr-1" />
+                        Copiado
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4 mr-1" />
+                        Copiar
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
           </DialogDescription>
         </DialogHeader>
 

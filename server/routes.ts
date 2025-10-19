@@ -471,7 +471,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ============ VideoSDK Routes ============
   
-  // Generate VideoSDK JWT token
+  // Generate VideoSDK JWT token (for authenticated therapists)
   app.post("/api/videosdk/token", isAuthenticated, (req, res) => {
     try {
       const VIDEOSDK_API_KEY = process.env.VIDEOSDK_API_KEY;
@@ -498,6 +498,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ token });
     } catch (error) {
       console.error("Error generating VideoSDK token:", error);
+      res.status(500).json({ error: "Error generating token" });
+    }
+  });
+
+  // Generate VideoSDK JWT token (public endpoint for clients joining calls)
+  app.post("/api/videosdk/token/public", (req, res) => {
+    try {
+      const VIDEOSDK_API_KEY = process.env.VIDEOSDK_API_KEY;
+      const VIDEOSDK_SECRET_KEY = process.env.VIDEOSDK_SECRET_KEY;
+      
+      if (!VIDEOSDK_API_KEY || !VIDEOSDK_SECRET_KEY) {
+        return res.status(500).json({ error: "VideoSDK credentials not configured" });
+      }
+
+      const options: jwt.SignOptions = { 
+        expiresIn: '24h', // 24 hours
+        algorithm: 'HS256'
+      };
+      
+      const payload = {
+        apikey: VIDEOSDK_API_KEY,
+        permissions: ['allow_join'], // Clients can only join, not moderate
+        version: 2,
+        roles: ['RTCPEER'] // Only peer-to-peer, no crawler
+      };
+
+      // Important: Sign with SECRET_KEY, not API_KEY
+      const token = jwt.sign(payload, VIDEOSDK_SECRET_KEY, options);
+      res.json({ token });
+    } catch (error) {
+      console.error("Error generating public VideoSDK token:", error);
       res.status(500).json({ error: "Error generating token" });
     }
   });
