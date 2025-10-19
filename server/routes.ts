@@ -306,6 +306,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const user = req.user as User;
       
+      // Check tier restrictions for Free tier
+      if (user.subscriptionTier === "free") {
+        const existingClients = await storage.getClients(user.id);
+        const FREE_TIER_CLIENT_LIMIT = 5;
+        
+        if (existingClients.length >= FREE_TIER_CLIENT_LIMIT) {
+          return res.status(403).json({ 
+            error: `Has alcanzado el límite de ${FREE_TIER_CLIENT_LIMIT} clientes para el plan Gratis. Actualiza tu plan para agregar más clientes.` 
+          });
+        }
+      }
+      
       // Add therapistId from authenticated user
       const dataWithTherapistId = {
         ...req.body,

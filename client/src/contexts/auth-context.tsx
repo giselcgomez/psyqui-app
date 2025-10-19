@@ -10,6 +10,8 @@ export type User = {
   email: string | null;
   phone: string | null;
   isActive: number;
+  subscriptionTier: string | null;
+  subscriptionStatus: string | null;
   createdAt: Date;
 };
 

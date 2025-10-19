@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, UserPlus, Phone, Mail, Calendar, AlertTriangle } from "lucide-react";
+import { Search, UserPlus, Phone, Mail, Calendar, AlertTriangle, Crown } from "lucide-react";
 import { useState } from "react";
 import type { Client, InsertClient } from "@shared/schema";
 import { Link } from "wouter";
@@ -17,16 +17,28 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/auth-context";
 import { apiRequest } from "@/lib/queryClient";
 import { queryClient } from "@/lib/queryClient";
 
 export default function ClientsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [formData, setFormData] = useState<Omit<InsertClient, "therapistId">>({
     name: "",
     phone: "",
@@ -34,10 +46,25 @@ export default function ClientsPage() {
     notes: "",
   });
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const { data: clients, isLoading, error } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
   });
+  
+  // Free tier limit: 5 clients
+  const FREE_TIER_CLIENT_LIMIT = 5;
+  const isFreeTier = user?.subscriptionTier === "free";
+  const clientCount = clients?.length || 0;
+  const hasReachedLimit = isFreeTier && clientCount >= FREE_TIER_CLIENT_LIMIT;
+  
+  const handleAddClientClick = () => {
+    if (hasReachedLimit) {
+      setUpgradeDialogOpen(true);
+    } else {
+      setDialogOpen(true);
+    }
+  };
 
   const createClientMutation = useMutation({
     mutationFn: async (data: Omit<InsertClient, "therapistId">) => {
@@ -120,7 +147,7 @@ export default function ClientsPage() {
             <Button 
               size="icon" 
               variant="default" 
-              onClick={() => setDialogOpen(true)}
+              onClick={handleAddClientClick}
               data-testid="button-add-client"
             >
               <UserPlus className="h-4 w-4" />
@@ -296,6 +323,37 @@ export default function ClientsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Upgrade Dialog */}
+      <AlertDialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <div className="flex items-center gap-2 mb-2">
+              <Crown className="h-6 w-6 text-amber-500" />
+              <AlertDialogTitle>Límite Alcanzado - Plan Gratis</AlertDialogTitle>
+            </div>
+            <AlertDialogDescription className="space-y-3">
+              <p>
+                Has alcanzado el límite de <strong>{FREE_TIER_CLIENT_LIMIT} clientes</strong> en el plan Gratis.
+              </p>
+              <p>
+                Actualiza a un plan superior para agregar más clientes y desbloquear características premium:
+              </p>
+              <ul className="list-disc pl-6 space-y-1 text-sm">
+                <li><strong>Básico ($299/mes):</strong> 50 clientes + Video llamadas</li>
+                <li><strong>Pro ($599/mes):</strong> Clientes ilimitados + AI Co-Terapeuta</li>
+                <li><strong>Enterprise ($999/mes):</strong> Multi-terapeuta + Personalización</li>
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-upgrade">Cancelar</AlertDialogCancel>
+            <AlertDialogAction data-testid="button-upgrade">
+              Actualizar Plan
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Bottom Navigation */}
       <BottomNav />
