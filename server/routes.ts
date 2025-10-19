@@ -5,6 +5,7 @@ import { insertAppointmentSchema, insertClientSchema, insertSessionNoteSchema, i
 import passport from "./auth";
 import { isAuthenticated, isSuperAdmin } from "./auth";
 import { randomUUID } from "crypto";
+import jwt from "jsonwebtoken";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize sample data on startup
@@ -465,6 +466,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error calculating stats:", error);
       res.status(500).json({ error: "Error calculating stats" });
+    }
+  });
+
+  // ============ VideoSDK Routes ============
+  
+  // Generate VideoSDK JWT token
+  app.post("/api/videosdk/token", isAuthenticated, (req, res) => {
+    try {
+      const VIDEOSDK_API_KEY = process.env.VIDEOSDK_API_KEY;
+      
+      if (!VIDEOSDK_API_KEY) {
+        return res.status(500).json({ error: "VideoSDK API key not configured" });
+      }
+
+      const options = { 
+        expiresIn: '120m', 
+        algorithm: 'HS256' as const
+      };
+      
+      const payload = {
+        apikey: VIDEOSDK_API_KEY,
+        permissions: ['allow_join', 'allow_mod'],
+        version: 2,
+        roles: ['rtc']
+      };
+
+      const token = jwt.sign(payload, VIDEOSDK_API_KEY, options);
+      res.json({ token });
+    } catch (error) {
+      console.error("Error generating VideoSDK token:", error);
+      res.status(500).json({ error: "Error generating token" });
+    }
+  });
+
+  // Create VideoSDK room
+  app.post("/api/videosdk/create-room", isAuthenticated, async (req, res) => {
+    try {
+      const VIDEOSDK_API_KEY = process.env.VIDEOSDK_API_KEY;
+      
+      if (!VIDEOSDK_API_KEY) {
+        return res.status(500).json({ error: "VideoSDK API key not configured" });
+      }
+
+      // Generate token first
+      const options = { 
+        expiresIn: '120m', 
+        algorithm: 'HS256' as const
+      };
+      
+      const payload = {
+        apikey: VIDEOSDK_API_KEY,
+        permissions: ['allow_join', 'allow_mod'],
+        version: 2,
+        roles: ['crawler']
+      };
+
+      const token = jwt.sign(payload, VIDEOSDK_API_KEY, options);
+
+      // Create room using VideoSDK API
+      const response = await fetch('https://api.videosdk.live/v2/rooms', {
+        method: 'POST',
+        headers: {
+          'Authorization': token,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`VideoSDK API error: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      console.error("Error creating VideoSDK room:", error);
+      res.status(500).json({ error: "Error creating room" });
     }
   });
 
