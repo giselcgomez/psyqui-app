@@ -1,12 +1,6 @@
 import { forwardRef } from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
+import PhoneInputWithCountry from "react-phone-number-input";
+import "react-phone-number-input/style.css";
 
 interface PhoneInputProps {
   value?: string;
@@ -16,66 +10,22 @@ interface PhoneInputProps {
   "data-testid"?: string;
 }
 
-const COUNTRY_CODES = [
-  { code: "+52", country: "MX", label: "🇲🇽 México (+52)" },
-  { code: "+1", country: "US", label: "🇺🇸 USA (+1)" },
-];
-
 export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
   ({ value = "", onChange, placeholder = "5551234567", className, ...props }, ref) => {
-    // Parse existing value to extract country code and number
-    const parsePhoneValue = (val: string) => {
-      if (!val) return { countryCode: "+52", number: "" };
-      
-      // Check if value starts with a country code
-      for (const { code } of COUNTRY_CODES) {
-        if (val.startsWith(code)) {
-          return {
-            countryCode: code,
-            number: val.slice(code.length).trim(),
-          };
-        }
-      }
-      
-      // Default to Mexico if no country code found
-      return { countryCode: "+52", number: val };
-    };
-
-    const { countryCode, number } = parsePhoneValue(value);
-
-    const handleCountryCodeChange = (newCode: string) => {
-      const fullValue = number ? `${newCode} ${number}` : newCode;
-      onChange?.(fullValue);
-    };
-
-    const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const newNumber = e.target.value.replace(/[^0-9]/g, ""); // Only numbers
-      const fullValue = newNumber ? `${countryCode} ${newNumber}` : countryCode;
-      onChange?.(fullValue);
-    };
-
     return (
-      <div className={`flex gap-2 ${className || ""}`}>
-        <Select value={countryCode} onValueChange={handleCountryCodeChange}>
-          <SelectTrigger className="w-[140px]" data-testid={`${props["data-testid"]}-country-select`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {COUNTRY_CODES.map(({ code, label }) => (
-              <SelectItem key={code} value={code}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Input
-          ref={ref}
-          type="tel"
-          value={number}
-          onChange={handleNumberChange}
+      <div className={className}>
+        <PhoneInputWithCountry
+          international
+          defaultCountry="MX"
+          value={value}
+          onChange={(val) => onChange?.(val || "")}
           placeholder={placeholder}
-          className="flex-1"
+          inputComponent={CustomInput}
           data-testid={props["data-testid"]}
+          className="flex gap-2"
+          countrySelectProps={{
+            className: "country-select",
+          }}
         />
       </div>
     );
@@ -83,3 +33,16 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
 );
 
 PhoneInput.displayName = "PhoneInput";
+
+// Custom input component to match our design system
+const CustomInput = forwardRef<HTMLInputElement, any>((props, ref) => {
+  return (
+    <input
+      {...props}
+      ref={ref}
+      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+    />
+  );
+});
+
+CustomInput.displayName = "CustomInput";
