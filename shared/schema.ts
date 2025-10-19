@@ -142,3 +142,34 @@ export const sessionNoteFormSchema = insertSessionNoteSchema.omit({
 export type InsertSessionNote = z.infer<typeof insertSessionNoteSchema>;
 export type SessionNoteFormData = z.infer<typeof sessionNoteFormSchema>;
 export type SessionNote = typeof sessionNotes.$inferSelect;
+
+// Session Transcriptions table - For video call AI transcription (Pro/Enterprise tiers)
+export const sessionTranscriptions = pgTable("session_transcriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
+  appointmentId: varchar("appointment_id").references(() => appointments.id).notNull(),
+  clientId: varchar("client_id").references(() => clients.id).notNull(),
+  meetingId: text("meeting_id"), // VideoSDK meeting/room ID
+  transcriptionText: text("transcription_text"), // Full transcription of the session
+  aiSummary: text("ai_summary"), // AI-generated summary of the session
+  keyInsights: text("key_insights").array(), // Array of key insights extracted by AI
+  sentiment: text("sentiment"), // Overall sentiment: "positive", "neutral", "negative"
+  duration: integer("duration"), // Duration of the session in minutes
+  processingStatus: text("processing_status").notNull().default("pending"), // "pending", "processing", "completed", "failed"
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertSessionTranscriptionSchema = createInsertSchema(sessionTranscriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  therapistId: z.string().optional(), // Optional - backend will inject from session
+  processingStatus: z.enum(["pending", "processing", "completed", "failed"]).default("pending"),
+  sentiment: z.enum(["positive", "neutral", "negative"]).optional(),
+  keyInsights: z.array(z.string()).optional(),
+});
+
+export type InsertSessionTranscription = z.infer<typeof insertSessionTranscriptionSchema>;
+export type SessionTranscription = typeof sessionTranscriptions.$inferSelect;
