@@ -1,0 +1,338 @@
+import { useState, useEffect, useRef } from "react";
+import { MeetingProvider, useMeeting, useParticipant, Constants } from "@videosdk.live/react-sdk";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { 
+  Video as VideoIcon, 
+  VideoOff, 
+  Mic, 
+  MicOff, 
+  PhoneOff, 
+  Monitor,
+  MonitorOff,
+  Users
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+
+interface VideoCallRoomProps {
+  appointmentId: string;
+  clientName: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+// Controls component inside MeetingProvider
+function MeetingControls({ onLeave }: { onLeave: () => void }) {
+  const { 
+    join, 
+    leave, 
+    toggleMic, 
+    toggleWebcam, 
+    toggleScreenShare,
+    localMicOn,
+    localWebcamOn,
+    localScreenShareOn,
+    participants
+  } = useMeeting({
+    onMeetingJoined: () => {
+      console.log("Meeting joined successfully");
+    },
+    onMeetingLeft: () => {
+      console.log("Meeting left");
+      onLeave();
+    },
+  });
+
+  const [isJoined, setIsJoined] = useState(false);
+
+  const handleJoin = () => {
+    join();
+    setIsJoined(true);
+  };
+
+  const handleLeave = () => {
+    leave();
+    setIsJoined(false);
+  };
+
+  const participantIds = Array.from(participants.keys());
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Video Grid */}
+      <div className="flex-1 bg-gray-900 rounded-lg overflow-hidden mb-4">
+        {!isJoined ? (
+          <div className="h-full flex items-center justify-center">
+            <div className="text-center">
+              <VideoIcon className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-xl font-semibold text-white mb-2">Sala de Videollamada</h3>
+              <p className="text-gray-400 mb-6">Presiona "Unirse" para comenzar la sesión</p>
+              <Button onClick={handleJoin} size="lg" data-testid="button-join-call">
+                Unirse a la Llamada
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="h-full grid grid-cols-1 md:grid-cols-2 gap-2 p-4">
+            {/* Local participant video */}
+            <LocalParticipantView />
+            
+            {/* Remote participants */}
+            {participantIds.map((participantId) => (
+              <ParticipantView key={participantId} participantId={participantId} />
+            ))}
+            
+            {participantIds.length === 0 && (
+              <div className="flex items-center justify-center bg-gray-800 rounded-lg">
+                <div className="text-center">
+                  <Users className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                  <p className="text-gray-400">Esperando a que el cliente se una...</p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Controls */}
+      {isJoined && (
+        <div className="flex items-center justify-center gap-3" data-testid="controls-video">
+          <Button
+            size="icon"
+            variant={localMicOn ? "default" : "destructive"}
+            onClick={() => toggleMic()}
+            data-testid="button-toggle-mic"
+          >
+            {localMicOn ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+          </Button>
+          
+          <Button
+            size="icon"
+            variant={localWebcamOn ? "default" : "destructive"}
+            onClick={() => toggleWebcam()}
+            data-testid="button-toggle-camera"
+          >
+            {localWebcamOn ? <VideoIcon className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}
+          </Button>
+          
+          <Button
+            size="icon"
+            variant={localScreenShareOn ? "default" : "secondary"}
+            onClick={() => toggleScreenShare()}
+            data-testid="button-toggle-screen"
+          >
+            {localScreenShareOn ? <Monitor className="h-4 w-4" /> : <MonitorOff className="h-4 w-4" />}
+          </Button>
+          
+          <Button
+            size="icon"
+            variant="destructive"
+            onClick={handleLeave}
+            data-testid="button-leave-call"
+          >
+            <PhoneOff className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Local participant video view
+function LocalParticipantView() {
+  const { localParticipant, localMicOn, localWebcamOn } = useMeeting();
+  const { webcamStream, webcamOn, micOn, displayName } = useParticipant(localParticipant?.id || "");
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (videoRef.current && webcamStream) {
+      const mediaStream = new MediaStream();
+      mediaStream.addTrack(webcamStream.track);
+      videoRef.current.srcObject = mediaStream;
+      videoRef.current.play().catch(err => console.error("Error playing video:", err));
+    }
+  }, [webcamStream]);
+
+  return (
+    <div className="relative bg-gray-800 rounded-lg overflow-hidden" data-testid="video-local">
+      {webcamOn ? (
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-20 h-20 bg-primary rounded-full flex items-center justify-center mx-auto mb-3">
+              <span className="text-2xl font-semibold text-primary-foreground">
+                {displayName?.charAt(0).toUpperCase() || 'T'}
+              </span>
+            </div>
+            <p className="text-white font-medium">{displayName || 'Terapeuta'}</p>
+          </div>
+        </div>
+      )}
+      
+      {/* Mic indicator */}
+      <div className="absolute bottom-3 left-3">
+        {micOn ? (
+          <Mic className="h-5 w-5 text-white" />
+        ) : (
+          <MicOff className="h-5 w-5 text-red-500" />
+        )}
+      </div>
+      
+      {/* Name tag */}
+      <div className="absolute bottom-3 right-3 bg-black/50 px-2 py-1 rounded">
+        <span className="text-white text-sm">Tú</span>
+      </div>
+    </div>
+  );
+}
+
+// Remote participant video view
+function ParticipantView({ participantId }: { participantId: string }) {
+  const { webcamStream, micOn, webcamOn, displayName } = useParticipant(participantId);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (videoRef.current && webcamStream) {
+      const mediaStream = new MediaStream();
+      mediaStream.addTrack(webcamStream.track);
+      videoRef.current.srcObject = mediaStream;
+      videoRef.current.play().catch(err => console.error("Error playing remote video:", err));
+    }
+  }, [webcamStream]);
+
+  return (
+    <div className="relative bg-gray-800 rounded-lg overflow-hidden" data-testid={`video-remote-${participantId}`}>
+      {webcamOn ? (
+        <video
+          ref={videoRef}
+          autoPlay
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-20 h-20 bg-accent rounded-full flex items-center justify-center mx-auto mb-3">
+              <span className="text-2xl font-semibold text-accent-foreground">
+                {displayName?.charAt(0).toUpperCase() || 'C'}
+              </span>
+            </div>
+            <p className="text-white font-medium">{displayName || 'Cliente'}</p>
+          </div>
+        </div>
+      )}
+      
+      {/* Mic indicator */}
+      <div className="absolute bottom-3 left-3">
+        {micOn ? (
+          <Mic className="h-5 w-5 text-white" />
+        ) : (
+          <MicOff className="h-5 w-5 text-red-500" />
+        )}
+      </div>
+      
+      {/* Name tag */}
+      <div className="absolute bottom-3 right-3 bg-black/50 px-2 py-1 rounded">
+        <span className="text-white text-sm">{displayName || 'Cliente'}</span>
+      </div>
+    </div>
+  );
+}
+
+// Main VideoCallRoom component
+export function VideoCallRoom({ appointmentId, clientName, open, onOpenChange }: VideoCallRoomProps) {
+  const [meetingId, setMeetingId] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (open && !meetingId) {
+      initializeMeeting();
+    }
+  }, [open]);
+
+  const initializeMeeting = async () => {
+    setIsLoading(true);
+    try {
+      // Get token
+      const tokenResponse = await apiRequest("POST", "/api/videosdk/token");
+      const { token: newToken } = await tokenResponse.json();
+      
+      // Create room
+      const roomResponse = await apiRequest("POST", "/api/videosdk/create-room");
+      const { roomId } = await roomResponse.json();
+      
+      setToken(newToken);
+      setMeetingId(roomId);
+      
+      toast({
+        title: "Sala creada",
+        description: `ID de sala: ${roomId}`,
+      });
+    } catch (error) {
+      console.error("Error initializing meeting:", error);
+      toast({
+        title: "Error",
+        description: "No se pudo iniciar la videollamada. Por favor, intenta nuevamente.",
+        variant: "destructive",
+      });
+      onOpenChange(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleClose = () => {
+    setMeetingId(null);
+    setToken(null);
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="max-w-4xl h-[80vh]" data-testid="dialog-video-call">
+        <DialogHeader>
+          <DialogTitle>Sesión con {clientName}</DialogTitle>
+          <DialogDescription>
+            {meetingId && `ID de sala: ${meetingId} - Comparte este ID con tu cliente para que se una.`}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="flex-1 overflow-hidden">
+          {isLoading ? (
+            <div className="h-full flex items-center justify-center">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-muted-foreground">Iniciando videollamada...</p>
+              </div>
+            </div>
+          ) : meetingId && token ? (
+            <MeetingProvider
+              config={{
+                meetingId,
+                micEnabled: true,
+                webcamEnabled: true,
+                name: "Terapeuta",
+                debugMode: false,
+              }}
+              token={token}
+            >
+              <MeetingControls onLeave={handleClose} />
+            </MeetingProvider>
+          ) : (
+            <div className="h-full flex items-center justify-center">
+              <p className="text-muted-foreground">Preparando sala de videollamada...</p>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

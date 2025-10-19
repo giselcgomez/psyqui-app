@@ -11,6 +11,7 @@ import { Link } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
 import { SessionNotesDialog } from "@/components/session-notes-dialog";
 import { PaymentDialog } from "@/components/payment-dialog";
+import { VideoCallRoom } from "@/components/video-call-room";
 import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import type { Appointment } from "@shared/schema";
@@ -24,6 +25,7 @@ interface DashboardStats {
 export default function HomePage() {
   const [notesAppointment, setNotesAppointment] = useState<Appointment | null>(null);
   const [paymentAppointment, setPaymentAppointment] = useState<Appointment | null>(null);
+  const [videoCallAppointment, setVideoCallAppointment] = useState<Appointment | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   
@@ -284,10 +286,7 @@ export default function HomePage() {
                                 variant: "destructive",
                               });
                             } else {
-                              toast({
-                                title: "Próximamente",
-                                description: "Funcionalidad de videollamadas en desarrollo.",
-                              });
+                              setVideoCallAppointment(appointment);
                             }
                           }}
                           className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}
@@ -415,10 +414,7 @@ export default function HomePage() {
                                     variant: "destructive",
                                   });
                                 } else {
-                                  toast({
-                                    title: "Próximamente",
-                                    description: "Funcionalidad de videollamadas en desarrollo.",
-                                  });
+                                  setVideoCallAppointment(appointment);
                                 }
                               }}
                               className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}
@@ -505,6 +501,16 @@ export default function HomePage() {
           open={!!paymentAppointment}
           onOpenChange={(open) => !open && setPaymentAppointment(null)}
           appointment={paymentAppointment}
+        />
+      )}
+
+      {/* Video Call Room */}
+      {videoCallAppointment && (
+        <VideoCallRoom
+          open={!!videoCallAppointment}
+          onOpenChange={(open) => !open && setVideoCallAppointment(null)}
+          appointmentId={videoCallAppointment.id}
+          clientName={videoCallAppointment.clientName}
         />
       )}
 

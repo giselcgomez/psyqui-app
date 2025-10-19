@@ -480,9 +480,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "VideoSDK API key not configured" });
       }
 
-      const options = { 
-        expiresIn: '120m', 
-        algorithm: 'HS256' as const
+      const options: jwt.SignOptions = { 
+        expiresIn: 7200, // 120 minutes in seconds
+        algorithm: 'HS256'
       };
       
       const payload = {
@@ -510,9 +510,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Generate token first
-      const options = { 
-        expiresIn: '120m', 
-        algorithm: 'HS256' as const
+      const options: jwt.SignOptions = { 
+        expiresIn: 7200, // 120 minutes in seconds
+        algorithm: 'HS256'
       };
       
       const payload = {
