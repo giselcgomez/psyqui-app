@@ -475,13 +475,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/videosdk/token", isAuthenticated, (req, res) => {
     try {
       const VIDEOSDK_API_KEY = process.env.VIDEOSDK_API_KEY;
+      const VIDEOSDK_SECRET_KEY = process.env.VIDEOSDK_SECRET_KEY;
       
-      if (!VIDEOSDK_API_KEY) {
-        return res.status(500).json({ error: "VideoSDK API key not configured" });
+      if (!VIDEOSDK_API_KEY || !VIDEOSDK_SECRET_KEY) {
+        return res.status(500).json({ error: "VideoSDK credentials not configured" });
       }
 
       const options: jwt.SignOptions = { 
-        expiresIn: 7200, // 120 minutes in seconds
+        expiresIn: '24h', // 24 hours
         algorithm: 'HS256'
       };
       
@@ -489,10 +490,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         apikey: VIDEOSDK_API_KEY,
         permissions: ['allow_join', 'allow_mod'],
         version: 2,
-        roles: ['rtc']
+        roles: ['CRAWLER', 'RTCPEER']
       };
 
-      const token = jwt.sign(payload, VIDEOSDK_API_KEY, options);
+      // Important: Sign with SECRET_KEY, not API_KEY
+      const token = jwt.sign(payload, VIDEOSDK_SECRET_KEY, options);
       res.json({ token });
     } catch (error) {
       console.error("Error generating VideoSDK token:", error);
@@ -504,14 +506,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/videosdk/create-room", isAuthenticated, async (req, res) => {
     try {
       const VIDEOSDK_API_KEY = process.env.VIDEOSDK_API_KEY;
+      const VIDEOSDK_SECRET_KEY = process.env.VIDEOSDK_SECRET_KEY;
       
-      if (!VIDEOSDK_API_KEY) {
-        return res.status(500).json({ error: "VideoSDK API key not configured" });
+      if (!VIDEOSDK_API_KEY || !VIDEOSDK_SECRET_KEY) {
+        return res.status(500).json({ error: "VideoSDK credentials not configured" });
       }
 
       // Generate token first
       const options: jwt.SignOptions = { 
-        expiresIn: 7200, // 120 minutes in seconds
+        expiresIn: '24h', // 24 hours
         algorithm: 'HS256'
       };
       
@@ -519,10 +522,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         apikey: VIDEOSDK_API_KEY,
         permissions: ['allow_join', 'allow_mod'],
         version: 2,
-        roles: ['crawler']
+        roles: ['CRAWLER', 'RTCPEER']
       };
 
-      const token = jwt.sign(payload, VIDEOSDK_API_KEY, options);
+      // Important: Sign with SECRET_KEY, not API_KEY
+      const token = jwt.sign(payload, VIDEOSDK_SECRET_KEY, options);
 
       // Create room using VideoSDK API
       const response = await fetch('https://api.videosdk.live/v2/rooms', {
