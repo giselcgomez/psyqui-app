@@ -7,6 +7,7 @@ import { isAuthenticated, isSuperAdmin } from "./auth";
 import { randomUUID } from "crypto";
 import jwt from "jsonwebtoken";
 import Stripe from "stripe";
+import { sendTherapistInvitationEmail, sendWelcomeEmail } from "./email-service";
 
 // Initialize Stripe
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -114,6 +115,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!updated) {
         return res.status(500).json({ error: "Error al aceptar invitación" });
+      }
+      
+      // Send welcome email
+      try {
+        const appUrl = `${req.protocol}://${req.get('host')}`;
+        await sendWelcomeEmail({
+          to: updated.email,
+          therapistName: updated.fullName,
+          appUrl,
+        });
+        console.log(`Welcome email sent successfully to ${updated.email}`);
+      } catch (emailError) {
+        console.error("Error sending welcome email:", emailError);
+        // Continue even if email fails
       }
       
       const { password: _, ...userWithoutPassword } = updated;
@@ -244,11 +259,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         trialEndsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30-day trial
       });
       
+      // Construct invitation URL
+      const appUrl = `${req.protocol}://${req.get('host')}`;
+      const invitationLink = `${appUrl}/accept-invitation/${invitationToken}`;
+      
+      // Send invitation email
+      try {
+        await sendTherapistInvitationEmail({
+          to: email,
+          therapistName: fullName,
+          invitationToken,
+          subscriptionTier: subscriptionTier || "free",
+          expiresInDays: 7,
+          appUrl,
+        });
+        console.log(`Invitation email sent successfully to ${email}`);
+      } catch (emailError) {
+        console.error("Error sending invitation email:", emailError);
+        // Continue even if email fails - admin can still manually share the link
+      }
+      
       // Don't send password to client
       const { password, ...therapistWithoutPassword } = therapist;
       res.status(201).json({
         ...therapistWithoutPassword,
-        invitationLink: `${req.protocol}://${req.get('host')}/accept-invitation/${invitationToken}`,
+        invitationLink,
       });
     } catch (error) {
       console.error("Error sending invitation:", error);
