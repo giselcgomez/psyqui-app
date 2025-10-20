@@ -164,10 +164,14 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
     const therapistName = user?.fullName || "tu terapeuta";
     const clientName = appointment.clientName;
     
-    // Format date from YYYY-MM-DD to DD/MM/YYYY
+    // Format date from YYYY-MM-DD to "20 de octubre de 2025"
     const formatDate = (dateStr: string) => {
-      const [year, month, day] = dateStr.split('-');
-      return `${day}/${month}/${year}`;
+      const date = new Date(dateStr + 'T00:00:00');
+      return date.toLocaleDateString('es-MX', { 
+        day: 'numeric', 
+        month: 'long', 
+        year: 'numeric' 
+      });
     };
     
     const formattedDate = formatDate(appointment.date);
