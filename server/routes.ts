@@ -136,7 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ error: "Solo terapeutas pueden acceder a esta configuración" });
       }
       
-      const therapist = await storage.getUserById(user.id);
+      const therapist = await storage.getUser(user.id);
       if (!therapist) {
         return res.status(404).json({ error: "Terapeuta no encontrado" });
       }
@@ -374,8 +374,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "La cita ya está pagada" });
       }
 
+      // Get therapist's Stripe keys
+      const therapist = await storage.getUser(appointment.therapistId);
+      if (!therapist || !therapist.stripeSecretKey) {
+        return res.status(400).json({ 
+          error: "Stripe no configurado. Por favor configura tus credenciales de Stripe en Configuración." 
+        });
+      }
+
+      // Create Stripe instance with therapist's keys
+      const therapistStripe = new Stripe(therapist.stripeSecretKey, {
+        apiVersion: "2025-09-30.clover",
+      });
+
       // Create Stripe Payment Link
-      const paymentLink = await stripe.paymentLinks.create({
+      const paymentLink = await therapistStripe.paymentLinks.create({
         line_items: [
           {
             price_data: {
