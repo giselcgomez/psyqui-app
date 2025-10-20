@@ -118,17 +118,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Send welcome email
-      try {
-        const appUrl = `${req.protocol}://${req.get('host')}`;
-        await sendWelcomeEmail({
-          to: updated.email,
-          therapistName: updated.fullName,
-          appUrl,
-        });
-        console.log(`Welcome email sent successfully to ${updated.email}`);
-      } catch (emailError) {
-        console.error("Error sending welcome email:", emailError);
-        // Continue even if email fails
+      if (updated.email) {
+        try {
+          const appUrl = `${req.protocol}://${req.get('host')}`;
+          await sendWelcomeEmail({
+            to: updated.email,
+            therapistName: updated.fullName,
+            appUrl,
+          });
+          console.log(`Welcome email sent successfully to ${updated.email}`);
+        } catch (emailError) {
+          console.error("Error sending welcome email:", emailError);
+          // Continue even if email fails
+        }
       }
       
       const { password: _, ...userWithoutPassword } = updated;
@@ -264,6 +266,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const invitationLink = `${appUrl}/accept-invitation/${invitationToken}`;
       
       // Send invitation email
+      let emailSent = false;
       try {
         await sendTherapistInvitationEmail({
           to: email,
@@ -274,6 +277,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           appUrl,
         });
         console.log(`Invitation email sent successfully to ${email}`);
+        emailSent = true;
       } catch (emailError) {
         console.error("Error sending invitation email:", emailError);
         // Continue even if email fails - admin can still manually share the link
@@ -284,6 +288,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json({
         ...therapistWithoutPassword,
         invitationLink,
+        emailSent,
       });
     } catch (error) {
       console.error("Error sending invitation:", error);

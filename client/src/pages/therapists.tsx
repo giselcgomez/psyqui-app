@@ -55,6 +55,7 @@ const statusLabels = {
 export default function TherapistsPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [invitationLink, setInvitationLink] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState(false);
   const { toast } = useToast();
 
   const { data: therapists = [], isLoading } = useQuery<Therapist[]>({
@@ -78,11 +79,21 @@ export default function TherapistsPage() {
     onSuccess: (response: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/therapists"] });
       setInvitationLink(response.invitationLink);
+      setEmailSent(response.emailSent || false);
       form.reset();
-      toast({
-        title: "Invitación enviada",
-        description: "Se ha generado el enlace de invitación",
-      });
+      
+      if (response.emailSent) {
+        toast({
+          title: "Invitación enviada",
+          description: "Se ha enviado el email de invitación y generado el enlace",
+        });
+      } else {
+        toast({
+          title: "Invitación creada",
+          description: "El email no pudo ser enviado. Comparte el enlace manualmente con el terapeuta.",
+          variant: "default",
+        });
+      }
     },
     onError: (error) => {
       toast({
@@ -110,6 +121,7 @@ export default function TherapistsPage() {
   const closeDialog = () => {
     setIsDialogOpen(false);
     setInvitationLink(null);
+    setEmailSent(false);
   };
 
   if (isLoading) {
@@ -150,17 +162,53 @@ export default function TherapistsPage() {
               
               {invitationLink ? (
                 <div className="space-y-4">
+                  {emailSent ? (
+                    <div className="flex items-start gap-3 p-3 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-900 rounded-lg">
+                      <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400 mt-0.5 flex-shrink-0" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-green-900 dark:text-green-100">
+                          Email enviado exitosamente
+                        </p>
+                        <p className="text-sm text-green-700 dark:text-green-300 mt-1">
+                          El terapeuta recibirá el enlace de invitación en su correo.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg">
+                      <Mail className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
+                          Email no enviado
+                        </p>
+                        <p className="text-sm text-amber-700 dark:text-amber-300 mt-1">
+                          Por favor, comparte el enlace manualmente con el terapeuta.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  
                   <div className="p-4 bg-muted rounded-lg">
                     <p className="text-sm font-medium mb-2">Enlace de Invitación</p>
                     <div className="flex items-center gap-2">
-                      <Input value={invitationLink} readOnly className="text-sm" />
-                      <Button onClick={copyInvitationLink} size="sm" variant="outline">
+                      <Input 
+                        value={invitationLink} 
+                        readOnly 
+                        className="text-sm" 
+                        data-testid="input-invitation-link"
+                      />
+                      <Button 
+                        onClick={copyInvitationLink} 
+                        size="sm" 
+                        variant="outline"
+                        data-testid="button-copy-link"
+                      >
                         <Copy className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Comparte este enlace con el terapeuta. El enlace expira en 7 días.
+                    El enlace expira en 7 días.
                   </p>
                   <div className="flex justify-end">
                     <Button onClick={closeDialog} data-testid="button-close">
