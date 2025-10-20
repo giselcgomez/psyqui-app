@@ -13,7 +13,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-11-20.acacia",
+  apiVersion: "2025-09-30.clover",
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -358,8 +358,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         paymentStatus: "Pagado",
         paymentMethod,
         paymentDate: now,
-        paymentNotes: paymentNotes || null,
-        amountPaid: paymentMethod === "Pro-Bono" ? 0 : appointment.sessionPrice,
+        paymentNotes: paymentNotes || undefined,
+        amountPaid: paymentMethod === "Pro-Bono" ? 0 : (appointment.sessionPrice || 0),
       });
 
       res.json(updatedAppointment);
@@ -379,7 +379,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const unpaidAppointments = appointments.filter(
         apt => apt.clientId === req.params.id && 
                apt.paymentStatus !== "Pagado" &&
-               apt.sessionPrice > 0
+               (apt.sessionPrice || 0) > 0
       );
 
       res.json(unpaidAppointments);

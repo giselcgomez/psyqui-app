@@ -12,11 +12,12 @@ import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { Copy, ExternalLink, CreditCard, DollarSign } from "lucide-react";
 import type { Appointment } from "@shared/schema";
 
 const paymentSchema = z.object({
   paymentStatus: z.enum(["Pagado", "Pendiente", "Parcial"]),
-  paymentMethod: z.enum(["Efectivo", "Transferencia", "Tarjeta", "OXXO", "PayPal"]).optional(),
+  paymentMethod: z.enum(["Efectivo", "Transferencia", "Stripe", "Pro-Bono"]).optional(),
   amountPaid: z.number().int().min(0),
   paymentDate: z.string().optional(),
   paymentNotes: z.string().optional(),
@@ -32,12 +33,13 @@ interface PaymentDialogProps {
 
 export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialogProps) {
   const { toast } = useToast();
+  const [isGeneratingLink, setIsGeneratingLink] = useState(false);
 
   const form = useForm<PaymentFormData>({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
       paymentStatus: (appointment.paymentStatus as "Pagado" | "Pendiente" | "Parcial") || "Pendiente",
-      paymentMethod: appointment.paymentMethod as "Efectivo" | "Transferencia" | "Tarjeta" | "OXXO" | "PayPal" | undefined,
+      paymentMethod: appointment.paymentMethod as "Efectivo" | "Transferencia" | "Stripe" | "Pro-Bono" | undefined,
       amountPaid: appointment.amountPaid || 0,
       paymentDate: appointment.paymentDate || format(new Date(), "yyyy-MM-dd"),
       paymentNotes: appointment.paymentNotes || "",
@@ -66,6 +68,65 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
     },
   });
 
+  const markPaidManualMutation = useMutation({
+    mutationFn: async (method: "Efectivo" | "Transferencia" | "Pro-Bono") => {
+      return await apiRequest("POST", `/api/appointments/${appointment.id}/mark-paid-manual`, {
+        paymentMethod: method,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      toast({
+        title: "Pago registrado",
+        description: "El pago ha sido marcado exitosamente",
+      });
+      onOpenChange(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo marcar el pago. Intenta nuevamente",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const generatePaymentLink = async () => {
+    setIsGeneratingLink(true);
+    try {
+      const response = await apiRequest("POST", `/api/appointments/${appointment.id}/create-payment-link`, {});
+      const data = await response.json();
+      
+      // Copy link to clipboard
+      await navigator.clipboard.writeText(data.paymentLink);
+      
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({
+        title: "Link de pago generado",
+        description: "El link ha sido copiado al portapapeles",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "No se pudo generar el link de pago",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeneratingLink(false);
+    }
+  };
+
+  const copyPaymentLink = async () => {
+    if (appointment.stripePaymentLink) {
+      await navigator.clipboard.writeText(appointment.stripePaymentLink);
+      toast({
+        title: "Copiado",
+        description: "Link de pago copiado al portapapeles",
+      });
+    }
+  };
+
   const onSubmit = (data: PaymentFormData) => {
     updatePaymentMutation.mutate(data);
   };
@@ -74,7 +135,7 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]" data-testid="dialog-payment">
+      <DialogContent className="sm:max-w-[500px]" data-testid="dialog-payment">
         <DialogHeader>
           <DialogTitle>Información de Pago</DialogTitle>
         </DialogHeader>
@@ -86,7 +147,84 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
             Precio de Sesión: <span className="font-medium text-foreground">${appointment.sessionPrice?.toLocaleString('es-MX')} MXN</span>
           </p>
         </div>
-        <Form {...form}>
+
+        {/* Quick Action Buttons */}
+        {appointment.paymentStatus !== "Pagado" && (
+          <div className="space-y-3 mb-4">
+            <p className="text-sm font-medium">Acciones Rápidas:</p>
+            
+            {/* Stripe Payment Link */}
+            {!appointment.stripePaymentLink ? (
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                onClick={generatePaymentLink}
+                disabled={isGeneratingLink || !appointment.sessionPrice}
+                data-testid="button-generate-stripe-link"
+              >
+                <CreditCard className="h-4 w-4 mr-2" />
+                {isGeneratingLink ? "Generando..." : "Generar Link de Pago (Stripe)"}
+              </Button>
+            ) : (
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1 justify-start"
+                  onClick={copyPaymentLink}
+                  data-testid="button-copy-stripe-link"
+                >
+                  <Copy className="h-4 w-4 mr-2" />
+                  Copiar Link de Pago
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => window.open(appointment.stripePaymentLink!, '_blank')}
+                  data-testid="button-open-stripe-link"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
+
+            {/* Manual Payment Buttons */}
+            <div className="grid grid-cols-3 gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => markPaidManualMutation.mutate("Efectivo")}
+                disabled={markPaidManualMutation.isPending}
+                data-testid="button-mark-efectivo"
+              >
+                <DollarSign className="h-4 w-4 mr-1" />
+                Efectivo
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => markPaidManualMutation.mutate("Transferencia")}
+                disabled={markPaidManualMutation.isPending}
+                data-testid="button-mark-transferencia"
+              >
+                <DollarSign className="h-4 w-4 mr-1" />
+                Transferencia
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => markPaidManualMutation.mutate("Pro-Bono")}
+                disabled={markPaidManualMutation.isPending}
+                data-testid="button-mark-probono"
+              >
+                Pro-Bono
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="border-t pt-4 mt-4">
+          <p className="text-sm font-medium mb-3">O edita manualmente:</p>
+          <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
@@ -128,9 +266,8 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
                         <SelectContent>
                           <SelectItem value="Efectivo">Efectivo</SelectItem>
                           <SelectItem value="Transferencia">Transferencia</SelectItem>
-                          <SelectItem value="Tarjeta">Tarjeta</SelectItem>
-                          <SelectItem value="OXXO">OXXO</SelectItem>
-                          <SelectItem value="PayPal">PayPal</SelectItem>
+                          <SelectItem value="Stripe">Stripe</SelectItem>
+                          <SelectItem value="Pro-Bono">Pro-Bono (Gratis)</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -216,7 +353,8 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
               </Button>
             </div>
           </form>
-        </Form>
+          </Form>
+        </div>
       </DialogContent>
     </Dialog>
   );
