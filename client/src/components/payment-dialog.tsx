@@ -44,6 +44,7 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
   const { toast } = useToast();
   const { user } = useAuth();
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
+  const [generatedPaymentLink, setGeneratedPaymentLink] = useState<string | null>(null);
 
   // Check if Stripe is configured
   const { data: stripeConfig } = useQuery<StripeConfig>({
@@ -113,6 +114,9 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
       const response = await apiRequest("POST", `/api/appointments/${appointment.id}/create-payment-link`, {});
       const data = await response.json();
       
+      // Save link to local state
+      setGeneratedPaymentLink(data.paymentLink);
+      
       // Copy link to clipboard
       await navigator.clipboard.writeText(data.paymentLink);
       
@@ -132,9 +136,11 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
     }
   };
 
+  const paymentLink = generatedPaymentLink || appointment.stripePaymentLink;
+
   const copyPaymentLink = async () => {
-    if (appointment.stripePaymentLink) {
-      await navigator.clipboard.writeText(appointment.stripePaymentLink);
+    if (paymentLink) {
+      await navigator.clipboard.writeText(paymentLink);
       toast({
         title: "Copiado",
         description: "Link de pago copiado al portapapeles",
@@ -143,7 +149,7 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
   };
 
   const sendViaWhatsApp = () => {
-    if (!appointment.stripePaymentLink) return;
+    if (!paymentLink) return;
     
     const clientPhone = appointment.clientPhone?.replace(/\D/g, ''); // Remove non-digits
     if (!clientPhone) {
@@ -157,7 +163,6 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
 
     const therapistName = user?.fullName || "tu terapeuta";
     const clientName = appointment.clientName;
-    const paymentLink = appointment.stripePaymentLink;
 
     const message = `¡Hola ${clientName}! 👋
 Gracias por agendar tu sesión con ${therapistName}.
@@ -216,7 +221,7 @@ Si tienes alguna duda o necesitas reprogramar, estamos aquí para ayudarte 😊`
             )}
             
             {/* Stripe Payment Link */}
-            {!appointment.stripePaymentLink ? (
+            {!paymentLink ? (
               <Button
                 variant="outline"
                 className="w-full justify-start"
@@ -242,7 +247,7 @@ Si tienes alguna duda o necesitas reprogramar, estamos aquí para ayudarte 😊`
                   <Button
                     variant="outline"
                     size="icon"
-                    onClick={() => window.open(appointment.stripePaymentLink!, '_blank')}
+                    onClick={() => window.open(paymentLink, '_blank')}
                     data-testid="button-open-stripe-link"
                   >
                     <ExternalLink className="h-4 w-4" />
