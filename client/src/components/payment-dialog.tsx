@@ -13,9 +13,10 @@ import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import { Copy, ExternalLink, CreditCard, DollarSign, AlertCircle, Settings } from "lucide-react";
+import { Copy, ExternalLink, CreditCard, DollarSign, AlertCircle, Settings, MessageCircle } from "lucide-react";
 import type { Appointment } from "@shared/schema";
 import { Link } from "wouter";
+import { useAuth } from "@/contexts/auth-context";
 
 interface StripeConfig {
   hasStripeConfigured: boolean;
@@ -41,6 +42,7 @@ interface PaymentDialogProps {
 
 export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialogProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
 
   // Check if Stripe is configured
@@ -140,6 +142,35 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
     }
   };
 
+  const sendViaWhatsApp = () => {
+    if (!appointment.stripePaymentLink) return;
+    
+    const clientPhone = appointment.clientPhone?.replace(/\D/g, ''); // Remove non-digits
+    if (!clientPhone) {
+      toast({
+        title: "Teléfono no disponible",
+        description: "El cliente no tiene un número de teléfono registrado",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const therapistName = user?.fullName || "tu terapeuta";
+    const clientName = appointment.clientName;
+    const paymentLink = appointment.stripePaymentLink;
+
+    const message = `¡Hola ${clientName}! 👋
+Gracias por agendar tu sesión con ${therapistName}.
+Para confirmar tu cita, puedes realizar el pago en el siguiente enlace: ${paymentLink}
+
+Si tienes alguna duda o necesitas reprogramar, estamos aquí para ayudarte 😊`;
+
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${clientPhone}?text=${encodedMessage}`;
+    
+    window.open(whatsappUrl, '_blank');
+  };
+
   const onSubmit = (data: PaymentFormData) => {
     updatePaymentMutation.mutate(data);
   };
@@ -197,23 +228,35 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
                 {isGeneratingLink ? "Generando..." : "Generar Link de Pago (Stripe)"}
               </Button>
             ) : (
-              <div className="flex gap-2">
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    className="flex-1 justify-start"
+                    onClick={copyPaymentLink}
+                    data-testid="button-copy-stripe-link"
+                  >
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copiar Link de Pago
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => window.open(appointment.stripePaymentLink!, '_blank')}
+                    data-testid="button-open-stripe-link"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </Button>
+                </div>
                 <Button
-                  variant="outline"
-                  className="flex-1 justify-start"
-                  onClick={copyPaymentLink}
-                  data-testid="button-copy-stripe-link"
+                  variant="default"
+                  className="w-full justify-start"
+                  onClick={sendViaWhatsApp}
+                  disabled={!appointment.clientPhone}
+                  data-testid="button-send-whatsapp"
                 >
-                  <Copy className="h-4 w-4 mr-2" />
-                  Copiar Link de Pago
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => window.open(appointment.stripePaymentLink!, '_blank')}
-                  data-testid="button-open-stripe-link"
-                >
-                  <ExternalLink className="h-4 w-4" />
+                  <MessageCircle className="h-4 w-4 mr-2" />
+                  Enviar vía WhatsApp
                 </Button>
               </div>
             )}
