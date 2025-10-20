@@ -8,6 +8,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSam
 import { es } from "date-fns/locale";
 import { NewAppointmentDialog } from "@/components/new-appointment-dialog";
 import { SessionNotesDialog } from "@/components/session-notes-dialog";
+import { PaymentDialog } from "@/components/payment-dialog";
 import { VideoCallRoom } from "@/components/video-call-room";
 import { BottomNav } from "@/components/bottom-nav";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,6 +19,7 @@ import type { Appointment } from "@shared/schema";
 export default function CalendarPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [notesAppointment, setNotesAppointment] = useState<Appointment | null>(null);
+  const [paymentAppointment, setPaymentAppointment] = useState<Appointment | null>(null);
   const [videoCallAppointment, setVideoCallAppointment] = useState<Appointment | null>(null);
   const [selectedDayAppointments, setSelectedDayAppointments] = useState<{ date: Date; appointments: Appointment[] } | null>(null);
   const { user } = useAuth();
@@ -453,13 +455,12 @@ export default function CalendarPage() {
                       )}
                     </div>
 
-                    <div className="flex gap-2 pt-2">
+                    <div className="grid grid-cols-2 gap-2 pt-2">
                       {appointment.clientPhone && (
                         <a
                           href={getWhatsAppLink(appointment.clientPhone)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex-1"
                           data-testid={`link-whatsapp-${appointment.id}`}
                         >
                           <Button
@@ -485,7 +486,7 @@ export default function CalendarPage() {
                               setVideoCallAppointment(appointment);
                             }
                           }}
-                          className={`flex-1 ${hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}`}
+                          className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}
                           data-testid={`button-video-dialog-${appointment.id}`}
                         >
                           <Video className="h-4 w-4 mr-2" />
@@ -493,8 +494,18 @@ export default function CalendarPage() {
                         </Button>
                       )}
                       <Button
+                        variant="outline"
+                        onClick={() => {
+                          setSelectedDayAppointments(null);
+                          setPaymentAppointment(appointment);
+                        }}
+                        data-testid={`button-payment-${appointment.id}`}
+                      >
+                        <DollarSign className="h-4 w-4 mr-2" />
+                        Pago
+                      </Button>
+                      <Button
                         variant="default"
-                        className="flex-1"
                         onClick={() => {
                           setSelectedDayAppointments(null);
                           setNotesAppointment(appointment);
@@ -521,6 +532,15 @@ export default function CalendarPage() {
           appointmentId={notesAppointment.id}
           clientId={notesAppointment.clientId || ""}
           clientName={notesAppointment.clientName}
+        />
+      )}
+
+      {/* Payment Dialog */}
+      {paymentAppointment && (
+        <PaymentDialog
+          open={!!paymentAppointment}
+          onOpenChange={(open) => !open && setPaymentAppointment(null)}
+          appointment={paymentAppointment}
         />
       )}
 
