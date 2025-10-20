@@ -101,6 +101,10 @@ export const users = pgTable("users", {
   billingDate: text("billing_date"), // Next billing date
   trialEndsAt: timestamp("trial_ends_at"), // Trial expiration date
   
+  // Stripe integration fields (per-therapist)
+  stripeSecretKey: text("stripe_secret_key"), // Therapist's Stripe secret key
+  stripePublishableKey: text("stripe_publishable_key"), // Therapist's Stripe publishable key
+  
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -114,6 +118,8 @@ export const insertUserSchema = createInsertSchema(users).omit({
   invitationStatus: z.enum(["pending", "accepted", "expired"]).default("pending").optional(),
   subscriptionTier: z.enum(["free", "basic", "pro", "enterprise"]).default("free").optional(),
   subscriptionStatus: z.enum(["trial", "active", "cancelled", "suspended"]).default("trial").optional(),
+  stripeSecretKey: z.string().optional(),
+  stripePublishableKey: z.string().optional(),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
