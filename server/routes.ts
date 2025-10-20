@@ -6,6 +6,15 @@ import passport from "./auth";
 import { isAuthenticated, isSuperAdmin } from "./auth";
 import { randomUUID } from "crypto";
 import jwt from "jsonwebtoken";
+import Stripe from "stripe";
+
+// Initialize Stripe
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+  apiVersion: "2024-11-20.acacia",
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize sample data on startup
@@ -267,6 +276,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating appointment:", error);
       res.status(400).json({ error: "Invalid appointment data" });
+    }
+  });
+
+  // Create Stripe Payment Link for an appointment
+  app.post("/api/appointments/:id/create-payment-link", isAuthenticated, async (req, res) => {
+    try {
+      const appointment = await storage.getAppointmentById(req.params.id);
+      if (!appointment) {
+        return res.status(404).json({ error: "Cita no encontrada" });
+      }
+
+      // Only create payment link if there's a price and it's not already paid
+      if (!appointment.sessionPrice || appointment.sessionPrice === 0) {
+        return res.status(400).json({ error: "La cita no tiene precio establecido" });
+      }
+
+      if (appointment.paymentStatus === "Pagado") {
+        return res.status(400).json({ error: "La cita ya está pagada" });
+      }
+
+      // Create Stripe Payment Link
+      const paymentLink = await stripe.paymentLinks.create({
+        line_items: [
+          {
+            price_data: {
+              currency: "mxn",
+              product_data: {
+                name: `Sesión de Terapia - ${appointment.sessionType}`,
+                description: `Fecha: ${appointment.date} a las ${appointment.time}`,
+              },
+              unit_amount: appointment.sessionPrice * 100, // Convert to cents
+            },
+            quantity: 1,
+          },
+        ],
+        metadata: {
+          appointmentId: appointment.id,
+          therapistId: appointment.therapistId,
+          clientName: appointment.clientName,
+        },
+        after_completion: {
+          type: 'hosted_confirmation',
+          hosted_confirmation: {
+            custom_message: '¡Pago confirmado! Tu cita está confirmada.',
+          },
+        },
+      });
+
+      // Update appointment with payment link
+      const updatedAppointment = await storage.updateAppointment(appointment.id, {
+        stripePaymentLink: paymentLink.url,
+      });
+
+      res.json({
+        paymentLink: paymentLink.url,
+        appointment: updatedAppointment,
+      });
+    } catch (error: any) {
+      console.error("Error creating payment link:", error);
+      res.status(500).json({ error: "Error al crear link de pago: " + error.message });
+    }
+  });
+
+  // Mark appointment as paid manually (efectivo, transferencia, pro-bono)
+  app.post("/api/appointments/:id/mark-paid-manual", isAuthenticated, async (req, res) => {
+    try {
+      const { paymentMethod, paymentNotes } = req.body;
+      
+      if (!["Efectivo", "Transferencia", "Pro-Bono"].includes(paymentMethod)) {
+        return res.status(400).json({ error: "Método de pago inválido" });
+      }
+
+      const appointment = await storage.getAppointmentById(req.params.id);
+      if (!appointment) {
+        return res.status(404).json({ error: "Cita no encontrada" });
+      }
+
+      const now = new Date().toISOString();
+      const updatedAppointment = await storage.updateAppointment(req.params.id, {
+        paymentStatus: "Pagado",
+        paymentMethod,
+        paymentDate: now,
+        paymentNotes: paymentNotes || null,
+        amountPaid: paymentMethod === "Pro-Bono" ? 0 : appointment.sessionPrice,
+      });
+
+      res.json(updatedAppointment);
+    } catch (error) {
+      console.error("Error marking payment:", error);
+      res.status(500).json({ error: "Error al marcar como pagado" });
+    }
+  });
+
+  // Get unpaid appointments for a client
+  app.get("/api/clients/:id/unpaid-appointments", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const appointments = await storage.getAppointments(user.id);
+      
+      // Filter appointments for this client that are not paid
+      const unpaidAppointments = appointments.filter(
+        apt => apt.clientId === req.params.id && 
+               apt.paymentStatus !== "Pagado" &&
+               apt.sessionPrice > 0
+      );
+
+      res.json(unpaidAppointments);
+    } catch (error) {
+      console.error("Error fetching unpaid appointments:", error);
+      res.status(500).json({ error: "Error al obtener citas sin pagar" });
     }
   });
 
