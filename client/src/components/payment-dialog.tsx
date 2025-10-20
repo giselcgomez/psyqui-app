@@ -163,12 +163,14 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
 
     const therapistName = user?.fullName || "tu terapeuta";
     const clientName = appointment.clientName;
+    const appointmentDate = appointment.date;
+    const appointmentTime = appointment.time;
 
     const message = `Hola ${clientName}! 👋
 
 Gracias por agendar tu sesión con ${therapistName} 💚
 
-Para confirmar tu cita, por favor realiza el pago aquí:
+Para confirmar tu cita del día ${appointmentDate} a las ${appointmentTime}, por favor realiza tu pago electrónico aquí:
 ${paymentLink}
 
 Si tienes alguna pregunta o necesitas reprogramar, escríbeme por aquí 📱
