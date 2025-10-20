@@ -105,6 +105,10 @@ export const users = pgTable("users", {
   stripeSecretKey: text("stripe_secret_key"), // Therapist's Stripe secret key
   stripePublishableKey: text("stripe_publishable_key"), // Therapist's Stripe publishable key
   
+  // Password reset fields
+  resetPasswordToken: text("reset_password_token"), // Token for password reset
+  resetPasswordExpires: timestamp("reset_password_expires"), // Expiry for reset token
+  
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
