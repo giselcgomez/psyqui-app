@@ -1,19 +1,27 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import { Copy, ExternalLink, CreditCard, DollarSign } from "lucide-react";
+import { Copy, ExternalLink, CreditCard, DollarSign, AlertCircle, Settings } from "lucide-react";
 import type { Appointment } from "@shared/schema";
+import { Link } from "wouter";
+
+interface StripeConfig {
+  hasStripeConfigured: boolean;
+  stripePublishableKey: string | null;
+  stripeSecretKeyMasked: string | null;
+}
 
 const paymentSchema = z.object({
   paymentStatus: z.enum(["Pagado", "Pendiente", "Parcial"]),
@@ -34,6 +42,11 @@ interface PaymentDialogProps {
 export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialogProps) {
   const { toast } = useToast();
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
+
+  // Check if Stripe is configured
+  const { data: stripeConfig } = useQuery<StripeConfig>({
+    queryKey: ["/api/therapist/stripe-config"],
+  });
 
   const form = useForm<PaymentFormData>({
     resolver: zodResolver(paymentSchema),
@@ -153,13 +166,31 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
           <div className="space-y-3 mb-4">
             <p className="text-sm font-medium">Acciones Rápidas:</p>
             
+            {/* Stripe Not Configured Warning */}
+            {!stripeConfig?.hasStripeConfigured && (
+              <Alert variant="default" data-testid="alert-stripe-not-configured">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="flex items-center justify-between gap-2">
+                  <span className="text-sm">
+                    Configura Stripe para generar links de pago
+                  </span>
+                  <Link href="/configuracion">
+                    <Button variant="outline" size="sm" data-testid="button-go-to-settings">
+                      <Settings className="h-3 w-3 mr-1" />
+                      Configurar
+                    </Button>
+                  </Link>
+                </AlertDescription>
+              </Alert>
+            )}
+            
             {/* Stripe Payment Link */}
             {!appointment.stripePaymentLink ? (
               <Button
                 variant="outline"
                 className="w-full justify-start"
                 onClick={generatePaymentLink}
-                disabled={isGeneratingLink || !appointment.sessionPrice}
+                disabled={isGeneratingLink || !appointment.sessionPrice || !stripeConfig?.hasStripeConfigured}
                 data-testid="button-generate-stripe-link"
               >
                 <CreditCard className="h-4 w-4 mr-2" />

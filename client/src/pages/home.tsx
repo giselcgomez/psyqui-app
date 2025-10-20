@@ -4,7 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard, Settings } from "lucide-react";
 import { format, addDays, isAfter, isBefore, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { Link } from "wouter";
@@ -15,6 +16,12 @@ import { VideoCallRoom } from "@/components/video-call-room";
 import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import type { Appointment } from "@shared/schema";
+
+interface StripeConfig {
+  hasStripeConfigured: boolean;
+  stripePublishableKey: string | null;
+  stripeSecretKeyMasked: string | null;
+}
 
 interface DashboardStats {
   activeClients: number;
@@ -35,6 +42,11 @@ export default function HomePage() {
 
   const { data: statsData } = useQuery<DashboardStats>({
     queryKey: ["/api/stats"],
+  });
+
+  // Check if Stripe is configured
+  const { data: stripeConfig } = useQuery<StripeConfig>({
+    queryKey: ["/api/therapist/stripe-config"],
   });
   
   // Check if user has access to video calls (Basic tier or higher)
@@ -176,6 +188,25 @@ export default function HomePage() {
 
       {/* Main content */}
       <div className="px-4 -mt-6">
+        {/* Stripe Configuration Warning */}
+        {!stripeConfig?.hasStripeConfigured && (
+          <Alert variant="default" className="mb-6 rounded-xl shadow-md" data-testid="alert-stripe-warning-home">
+            <CreditCard className="h-4 w-4" />
+            <AlertTitle>Configura Stripe para Recibir Pagos</AlertTitle>
+            <AlertDescription className="mt-2">
+              <p className="text-sm mb-3">
+                Para generar links de pago y cobrar a tus pacientes, necesitas configurar tu cuenta de Stripe.
+              </p>
+              <Link href="/configuracion">
+                <Button variant="outline" size="sm" data-testid="button-configure-stripe-home">
+                  <Settings className="h-3 w-3 mr-1" />
+                  Configurar Ahora
+                </Button>
+              </Link>
+            </AlertDescription>
+          </Alert>
+        )}
+
         {/* Appointments Card with Tabs */}
         <Card className="rounded-xl shadow-md mb-6 p-6" data-testid="card-appointments">
           <Tabs defaultValue="today" className="w-full">
