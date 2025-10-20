@@ -3,15 +3,17 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { appointmentFormSchema, type AppointmentFormData, type Client } from "@shared/schema";
+import { appointmentFormSchema, type AppointmentFormData, type Client, type Appointment } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { AlertTriangle } from "lucide-react";
 
 interface NewAppointmentDialogProps {
   children: React.ReactNode;
@@ -21,10 +23,18 @@ interface NewAppointmentDialogProps {
 
 export function NewAppointmentDialog({ children, defaultDate, defaultClientId }: NewAppointmentDialogProps) {
   const [open, setOpen] = useState(false);
+  const [showUnpaidWarning, setShowUnpaidWarning] = useState(false);
+  const [pendingFormData, setPendingFormData] = useState<AppointmentFormData | null>(null);
+  const [selectedClientId, setSelectedClientId] = useState<string>("");
   const { toast } = useToast();
 
   const { data: clients } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
+  });
+
+  const { data: unpaidAppointments } = useQuery<Appointment[]>({
+    queryKey: ["/api/clients", selectedClientId, "unpaid"],
+    enabled: !!selectedClientId,
   });
 
   const form = useForm<AppointmentFormData>({
@@ -79,7 +89,23 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
       });
       return;
     }
+
+    // Check if client has unpaid appointments
+    if (unpaidAppointments && unpaidAppointments.length > 0) {
+      setPendingFormData(data);
+      setShowUnpaidWarning(true);
+      return;
+    }
+
     createAppointmentMutation.mutate(data);
+  };
+
+  const handleConfirmWithUnpaid = () => {
+    if (pendingFormData) {
+      createAppointmentMutation.mutate(pendingFormData);
+      setShowUnpaidWarning(false);
+      setPendingFormData(null);
+    }
   };
 
   return (
@@ -102,6 +128,7 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
                   <Select 
                     onValueChange={(value) => {
                       field.onChange(value);
+                      setSelectedClientId(value);
                       // Auto-populate phone number when client is selected
                       const selectedClient = clients?.find(c => c.id === value);
                       if (selectedClient && selectedClient.phone) {
@@ -292,6 +319,41 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
           </form>
         </Form>
       </DialogContent>
+
+      {/* Unpaid Appointments Warning Dialog */}
+      <AlertDialog open={showUnpaidWarning} onOpenChange={setShowUnpaidWarning}>
+        <AlertDialogContent data-testid="alert-unpaid-warning">
+          <AlertDialogHeader>
+            <div className="flex items-center gap-2 mb-2">
+              <div className="h-10 w-10 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+                <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-500" />
+              </div>
+              <AlertDialogTitle>Cliente con Pagos Pendientes</AlertDialogTitle>
+            </div>
+            <AlertDialogDescription className="text-base">
+              Este cliente tiene <span className="font-semibold">{unpaidAppointments?.length} {unpaidAppointments?.length === 1 ? 'sesión' : 'sesiones'} sin pagar</span> por un total de{" "}
+              <span className="font-semibold text-foreground">
+                ${unpaidAppointments?.reduce((sum, apt) => sum + (apt.sessionPrice || 0), 0).toLocaleString('es-MX')} MXN
+              </span>.
+              <br /><br />
+              El sistema recomienda resolver los pagos pendientes antes de agendar una nueva cita. Esto ayuda a mantener la práctica profesional y evita acumulación de deudas.
+              <br /><br />
+              ¿Deseas continuar de todas formas?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-unpaid">
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleConfirmWithUnpaid}
+              data-testid="button-confirm-unpaid"
+            >
+              Continuar de Todas Formas
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }
