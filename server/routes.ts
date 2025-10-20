@@ -124,6 +124,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============ Stripe Configuration Routes (Therapist only) ============
+  
+  // Get Stripe configuration for current therapist
+  app.get("/api/therapist/stripe-config", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Only therapists can access their own Stripe config
+      if (user.role !== "therapist") {
+        return res.status(403).json({ error: "Solo terapeutas pueden acceder a esta configuración" });
+      }
+      
+      const therapist = await storage.getUserById(user.id);
+      if (!therapist) {
+        return res.status(404).json({ error: "Terapeuta no encontrado" });
+      }
+      
+      // Mask the secret key for security (only show last 4 characters)
+      const maskedSecretKey = therapist.stripeSecretKey 
+        ? `sk_...${therapist.stripeSecretKey.slice(-4)}`
+        : null;
+      
+      res.json({
+        hasStripeConfigured: !!(therapist.stripeSecretKey && therapist.stripePublishableKey),
+        stripePublishableKey: therapist.stripePublishableKey || null,
+        stripeSecretKeyMasked: maskedSecretKey,
+      });
+    } catch (error) {
+      console.error("Error fetching Stripe config:", error);
+      res.status(500).json({ error: "Error al obtener configuración de Stripe" });
+    }
+  });
+  
+  // Update Stripe configuration for current therapist
+  app.post("/api/therapist/stripe-config", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Only therapists can update their own Stripe config
+      if (user.role !== "therapist") {
+        return res.status(403).json({ error: "Solo terapeutas pueden actualizar esta configuración" });
+      }
+      
+      const { stripeSecretKey, stripePublishableKey } = req.body;
+      
+      // Basic validation
+      if (!stripeSecretKey || !stripePublishableKey) {
+        return res.status(400).json({ error: "Se requieren ambas keys de Stripe" });
+      }
+      
+      // Validate key formats
+      if (!stripeSecretKey.startsWith("sk_")) {
+        return res.status(400).json({ error: "Stripe Secret Key debe comenzar con 'sk_'" });
+      }
+      if (!stripePublishableKey.startsWith("pk_")) {
+        return res.status(400).json({ error: "Stripe Publishable Key debe comenzar con 'pk_'" });
+      }
+      
+      // Update user with Stripe keys
+      const updated = await storage.updateUser(user.id, {
+        stripeSecretKey,
+        stripePublishableKey,
+      });
+      
+      if (!updated) {
+        return res.status(500).json({ error: "Error al actualizar configuración de Stripe" });
+      }
+      
+      res.json({ 
+        message: "Configuración de Stripe actualizada exitosamente",
+        hasStripeConfigured: true,
+      });
+    } catch (error) {
+      console.error("Error updating Stripe config:", error);
+      res.status(500).json({ error: "Error al actualizar configuración de Stripe" });
+    }
+  });
+
   // ============ Therapist Management Routes (Super Admin only) ============
   
   // Get all therapists (super admin only)
