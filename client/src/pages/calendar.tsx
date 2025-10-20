@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift } from "lucide-react";
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
 import { es } from "date-fns/locale";
@@ -289,6 +289,28 @@ export default function CalendarPage() {
                               {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
                               {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
                             </Badge>
+                            {appointment.paymentStatus === "Pagado" && appointment.paymentMethod && (
+                              <Badge 
+                                className="text-xs flex items-center gap-1 bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
+                                data-testid={`badge-payment-${appointment.id}`}
+                              >
+                                {appointment.paymentMethod === "Stripe" ? <CreditCard className="h-3 w-3" /> :
+                                 appointment.paymentMethod === "Efectivo" ? <DollarSign className="h-3 w-3" /> :
+                                 appointment.paymentMethod === "Transferencia" ? <Banknote className="h-3 w-3" /> :
+                                 appointment.paymentMethod === "Pro-Bono" ? <Gift className="h-3 w-3" /> :
+                                 <DollarSign className="h-3 w-3" />}
+                                {appointment.paymentMethod}
+                              </Badge>
+                            )}
+                            {appointment.paymentStatus === "Pendiente" && (
+                              <Badge 
+                                variant="outline"
+                                className="text-xs border-orange-300 text-orange-600 dark:border-orange-700 dark:text-orange-400"
+                                data-testid={`badge-payment-pending-${appointment.id}`}
+                              >
+                                Sin Pagar
+                              </Badge>
+                            )}
                           </div>
                         </div>
                         <div className="flex items-center gap-2 ml-4">
@@ -407,6 +429,28 @@ export default function CalendarPage() {
                         {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
                         {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
                       </Badge>
+                      {appointment.paymentStatus === "Pagado" && appointment.paymentMethod && (
+                        <Badge 
+                          className="text-xs flex items-center gap-1 bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
+                          data-testid={`badge-payment-${appointment.id}`}
+                        >
+                          {appointment.paymentMethod === "Stripe" ? <CreditCard className="h-3 w-3" /> :
+                           appointment.paymentMethod === "Efectivo" ? <DollarSign className="h-3 w-3" /> :
+                           appointment.paymentMethod === "Transferencia" ? <Banknote className="h-3 w-3" /> :
+                           appointment.paymentMethod === "Pro-Bono" ? <Gift className="h-3 w-3" /> :
+                           <DollarSign className="h-3 w-3" />}
+                          {appointment.paymentMethod}
+                        </Badge>
+                      )}
+                      {appointment.paymentStatus === "Pendiente" && (
+                        <Badge 
+                          variant="outline"
+                          className="text-xs border-orange-300 text-orange-600 dark:border-orange-700 dark:text-orange-400"
+                          data-testid={`badge-payment-pending-${appointment.id}`}
+                        >
+                          Sin Pagar
+                        </Badge>
+                      )}
                     </div>
 
                     <div className="flex gap-2 pt-2">
