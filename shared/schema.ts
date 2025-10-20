@@ -39,11 +39,15 @@ export const appointments = pgTable("appointments", {
   date: text("date").notNull(),
   // Payment tracking fields
   paymentStatus: text("payment_status").notNull().default("Pendiente"), // "Pagado", "Pendiente", "Parcial"
-  paymentMethod: text("payment_method"), // "Efectivo", "Transferencia", "Tarjeta", "OXXO", "PayPal"
+  paymentMethod: text("payment_method"), // "Efectivo", "Transferencia", "Stripe", "Pro-Bono"
   sessionPrice: integer("session_price").default(0), // Price in MXN
   amountPaid: integer("amount_paid").default(0), // Amount paid in MXN
   paymentDate: text("payment_date"), // Date when payment was made
   paymentNotes: text("payment_notes"), // Optional notes about payment
+  // Stripe integration fields
+  stripePaymentLink: text("stripe_payment_link"), // Stripe Payment Link URL
+  stripePaymentId: text("stripe_payment_id"), // Stripe Payment Intent ID
+  stripePaidAt: timestamp("stripe_paid_at"), // When payment was completed via Stripe
 });
 
 // Backend validation schema (includes therapistId)
@@ -57,11 +61,13 @@ export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   ),
   locationType: z.enum(["online", "presencial"]).default("presencial"),
   paymentStatus: z.enum(["Pagado", "Pendiente", "Parcial"]).default("Pendiente"),
-  paymentMethod: z.enum(["Efectivo", "Transferencia", "Tarjeta", "OXXO", "PayPal"]).optional(),
+  paymentMethod: z.enum(["Efectivo", "Transferencia", "Stripe", "Pro-Bono"]).optional(),
   sessionPrice: z.number().int().min(0).default(0),
   amountPaid: z.number().int().min(0).default(0),
   paymentDate: z.string().optional(),
   paymentNotes: z.string().optional(),
+  stripePaymentLink: z.string().optional(),
+  stripePaymentId: z.string().optional(),
 });
 
 // Frontend form schema (without therapistId for react-hook-form)
