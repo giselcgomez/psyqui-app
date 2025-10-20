@@ -1,8 +1,9 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { User, Settings, LogOut, Bell, Lock, HelpCircle } from "lucide-react";
+import { User, Settings, LogOut, Bell, Lock, HelpCircle, CreditCard } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
 import { useAuth } from "@/contexts/auth-context";
+import { Link } from "wouter";
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
@@ -10,10 +11,11 @@ export default function ProfilePage() {
   const email = user?.email || "Sin email";
 
   const settingsOptions = [
-    { icon: User, label: "Información Personal", testId: "button-personal-info" },
-    { icon: Bell, label: "Notificaciones", testId: "button-notifications" },
-    { icon: Lock, label: "Privacidad y Seguridad", testId: "button-privacy" },
-    { icon: HelpCircle, label: "Ayuda y Soporte", testId: "button-help" },
+    { icon: CreditCard, label: "Configuración de Stripe", testId: "button-stripe-settings", href: "/configuracion" },
+    { icon: User, label: "Información Personal", testId: "button-personal-info", href: "#" },
+    { icon: Bell, label: "Notificaciones", testId: "button-notifications", href: "#" },
+    { icon: Lock, label: "Privacidad y Seguridad", testId: "button-privacy", href: "#" },
+    { icon: HelpCircle, label: "Ayuda y Soporte", testId: "button-help", href: "#" },
   ];
 
   return (
@@ -52,15 +54,28 @@ export default function ProfilePage() {
           <h3 className="text-md font-semibold text-foreground px-2 mb-3">Configuración</h3>
           <div className="space-y-2">
             {settingsOptions.map((option, index) => (
-              <Button
-                key={index}
-                variant="ghost"
-                className="w-full justify-start gap-3 h-12"
-                data-testid={option.testId}
-              >
-                <option.icon className="h-5 w-5 text-muted-foreground" />
-                <span className="text-foreground">{option.label}</span>
-              </Button>
+              option.href && option.href !== "#" ? (
+                <Link key={index} href={option.href}>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start gap-3 h-12"
+                    data-testid={option.testId}
+                  >
+                    <option.icon className="h-5 w-5 text-muted-foreground" />
+                    <span className="text-foreground">{option.label}</span>
+                  </Button>
+                </Link>
+              ) : (
+                <Button
+                  key={index}
+                  variant="ghost"
+                  className="w-full justify-start gap-3 h-12"
+                  data-testid={option.testId}
+                >
+                  <option.icon className="h-5 w-5 text-muted-foreground" />
+                  <span className="text-foreground">{option.label}</span>
+                </Button>
+              )
             ))}
           </div>
         </Card>
