@@ -164,11 +164,16 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
     const therapistName = user?.fullName || "tu terapeuta";
     const clientName = appointment.clientName;
 
-    const message = `¡Hola ${clientName}! 👋
-Gracias por agendar tu sesión con ${therapistName}.
-Para confirmar tu cita, puedes realizar el pago en el siguiente enlace: ${paymentLink}
+    const message = `Hola ${clientName}! 👋
 
-Si tienes alguna duda o necesitas reprogramar, estamos aquí para ayudarte 😊`;
+Gracias por agendar tu sesión con ${therapistName} 💚
+
+Para confirmar tu cita, por favor realiza el pago aquí:
+${paymentLink}
+
+Si tienes alguna pregunta o necesitas reprogramar, escríbeme por aquí 📱
+
+Saludos!`;
 
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/${clientPhone}?text=${encodedMessage}`;
@@ -233,35 +238,32 @@ Si tienes alguna duda o necesitas reprogramar, estamos aquí para ayudarte 😊`
                 {isGeneratingLink ? "Generando..." : "Generar Link de Pago (Stripe)"}
               </Button>
             ) : (
-              <div className="space-y-2">
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    className="flex-1 justify-start"
-                    onClick={copyPaymentLink}
-                    data-testid="button-copy-stripe-link"
-                  >
-                    <Copy className="h-4 w-4 mr-2" />
-                    Copiar Link de Pago
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => window.open(paymentLink, '_blank')}
-                    data-testid="button-open-stripe-link"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </Button>
-                </div>
+              <div className="flex gap-2">
                 <Button
-                  variant="default"
-                  className="w-full justify-start"
+                  variant="outline"
+                  className="flex-1 justify-start"
+                  onClick={copyPaymentLink}
+                  data-testid="button-copy-stripe-link"
+                >
+                  <Copy className="h-4 w-4 mr-2" />
+                  Copiar Link
+                </Button>
+                <Button
+                  className="flex-1 justify-start bg-green-600 hover:bg-green-700 text-white"
                   onClick={sendViaWhatsApp}
                   disabled={!appointment.clientPhone}
                   data-testid="button-send-whatsapp"
                 >
                   <MessageCircle className="h-4 w-4 mr-2" />
-                  Enviar vía WhatsApp
+                  Enviar WhatsApp
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => window.open(paymentLink, '_blank')}
+                  data-testid="button-open-stripe-link"
+                >
+                  <ExternalLink className="h-4 w-4" />
                 </Button>
               </div>
             )}
