@@ -163,17 +163,22 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
 
     const therapistName = user?.fullName || "tu terapeuta";
     const clientName = appointment.clientName;
-    const appointmentDate = appointment.date;
-    const appointmentTime = appointment.time;
+    
+    // Format date from YYYY-MM-DD to DD/MM/YYYY
+    const formatDate = (dateStr: string) => {
+      const [year, month, day] = dateStr.split('-');
+      return `${day}/${month}/${year}`;
+    };
+    
+    const formattedDate = formatDate(appointment.date);
+    const formattedTime = `${appointment.time} hrs.`;
 
-    const message = `Hola ${clientName}! 👋
+    const message = `Hola ${clientName}!
 
-Gracias por agendar tu sesión con ${therapistName} 💚
-
-Para confirmar tu cita del día ${appointmentDate} a las ${appointmentTime}, por favor realiza tu pago electrónico aquí:
+Gracias por agendar tu sesión con ${therapistName}, para confirmar tu cita del día ${formattedDate} a las ${formattedTime}, por favor realiza tu pago electrónico aquí:
 ${paymentLink}
 
-Si tienes alguna pregunta o necesitas reprogramar, escríbeme por aquí 📱
+Si tienes alguna pregunta o necesitas reprogramar, escríbeme por aquí.
 
 Saludos!`;
 
