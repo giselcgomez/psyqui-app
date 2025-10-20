@@ -14,6 +14,7 @@ import CalendarPage from "@/pages/calendar";
 import FinanzasPage from "@/pages/finanzas";
 import TherapistsPage from "@/pages/therapists";
 import ProfilePage from "@/pages/profile";
+import SettingsPage from "@/pages/settings";
 import AcceptInvitationPage from "@/pages/accept-invitation";
 import JoinCallPage from "@/pages/join-call";
 import NotFound from "@/pages/not-found";
@@ -62,6 +63,11 @@ function Router() {
       <Route path="/perfil">
         <ProtectedRoute>
           <ProfilePage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/configuracion">
+        <ProtectedRoute>
+          <SettingsPage />
         </ProtectedRoute>
       </Route>
       <Route component={NotFound} />
