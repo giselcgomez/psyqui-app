@@ -44,14 +44,19 @@ Preferred communication style: Simple, everyday language.
 
 ### Resource Library Management (October 2025)
 - Implemented full CRUD operations for resource library
+- **Create Resource**: "Agregar Recurso" button with dialog for adding new resources with file upload
 - **Edit Resource**: Dialog with form to update title, description, category, tier, and duration
 - **Delete Resource**: Confirmation dialog with permanent deletion
-- Storage layer methods: `updateResource()` and `deleteResource()` in both DbStorage and MemStorage
-- Backend API routes: `PATCH /api/resources/:id` and `DELETE /api/resources/:id`
-- UI features: Edit and Delete buttons on each resource card with proper loading states
+- **File Upload System**: Integrated ObjectUploader component for uploading files
+  - Supports PDF, images (JPG, PNG, GIF, WebP), audio (MP3, WAV, OGG), and video (MP4, WebM, MOV)
+  - Auto-detects file type based on extension
+  - Uses Replit Object Storage with presigned URLs
+  - Max file size: 100MB
+- Storage layer methods: `createResource()`, `updateResource()`, and `deleteResource()` in both DbStorage and MemStorage
+- Backend API routes: `POST /api/resources`, `PATCH /api/resources/:id`, and `DELETE /api/resources/:id`
+- UI features: Add, Edit, and Delete buttons with proper loading states
 - Success/error toast notifications for all operations
 - Automatic cache invalidation to refresh resource list after updates
-- All operations tested end-to-end with Playwright
 
 ## System Architecture
 
