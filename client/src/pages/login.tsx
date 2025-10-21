@@ -30,10 +30,10 @@ export default function Login() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center">
-            Dashboard de Salud Mental
+            Psyqui
           </CardTitle>
           <CardDescription className="text-center">
-            Ingresa tus credenciales para acceder
+            Plataforma profesional para terapeutas
           </CardDescription>
         </CardHeader>
         <CardContent>
