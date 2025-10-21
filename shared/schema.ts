@@ -29,7 +29,7 @@ export type Client = typeof clients.$inferSelect;
 export const appointments = pgTable("appointments", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
-  clientId: varchar("client_id").references(() => clients.id),
+  clientId: varchar("client_id").references(() => clients.id, { onDelete: 'cascade' }),
   clientName: text("client_name").notNull(), // Keeping for backward compatibility
   clientPhone: text("client_phone"), // Phone number for WhatsApp links
   time: text("time").notNull(),
@@ -134,7 +134,7 @@ export const sessionNotes = pgTable("session_notes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
   appointmentId: varchar("appointment_id").references(() => appointments.id).notNull(),
-  clientId: varchar("client_id").references(() => clients.id).notNull(),
+  clientId: varchar("client_id").references(() => clients.id, { onDelete: 'cascade' }).notNull(),
   notes: text("notes"),
   diagnosis: text("diagnosis"),
   treatmentPlan: text("treatment_plan"),
@@ -164,7 +164,7 @@ export const sessionTranscriptions = pgTable("session_transcriptions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
   appointmentId: varchar("appointment_id").references(() => appointments.id).notNull(),
-  clientId: varchar("client_id").references(() => clients.id).notNull(),
+  clientId: varchar("client_id").references(() => clients.id, { onDelete: 'cascade' }).notNull(),
   meetingId: text("meeting_id"), // VideoSDK meeting/room ID
   transcriptionText: text("transcription_text"), // Full transcription of the session
   aiSummary: text("ai_summary"), // AI-generated summary of the session
