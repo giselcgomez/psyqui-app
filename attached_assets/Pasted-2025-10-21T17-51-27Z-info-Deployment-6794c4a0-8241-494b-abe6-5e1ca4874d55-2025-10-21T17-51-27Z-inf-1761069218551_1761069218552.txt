@@ -1,0 +1,76 @@
+2025-10-21T17:51:27Z info: Deployment: 6794c4a0-8241-494b-abe6-5e1ca4874d55
+2025-10-21T17:51:27Z info: Build: d70d41db-61c0-4391-b50e-5664e3cdfa0e
+2025-10-21T17:51:27Z info: Connecting to builder
+2025-10-21T17:51:27Z info: Builder connected
+2025-10-21T17:51:28Z info: Installing packages
+2025-10-21T17:51:28Z info: Starting Build
+
+> rest-express@1.0.0 build
+> vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist
+
+
+vite v5.4.20 building for production...
+
+transforming...
+
+Browserslist: browsers data (caniuse-lite) is 12 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+
+A PostCSS plugin did not pass the `from` option to `postcss.parse`. This may cause imported assets to be incorrectly transformed. If you've recently added a PostCSS plugin that raised this warning, please contact the package author to fix the issue.
+
+node_modules/@videosdk.live/react-sdk/dist/index.modern.js (2254:24): A comment
+
+"/*#__PURE__*/"
+
+in "node_modules/@videosdk.live/react-sdk/dist/index.modern.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+
+node_modules/@videosdk.live/react-sdk/dist/index.modern.js (2256:29): A comment
+
+"/*#__PURE__*/"
+
+in "node_modules/@videosdk.live/react-sdk/dist/index.modern.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+
+✓ 2793 modules transformed.
+
+rendering chunks...
+
+computing gzip size...
+
+../dist/public/index.html                     2.20 kB │ gzip:   0.89 kB
+
+../dist/public/assets/index-DbJMzUks.css     86.39 kB │ gzip:  14.04 kB
+
+../dist/public/assets/index-7V8a8Atz.js   1,696.49 kB │ gzip: 452.63 kB
+
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+✓ built in 10.72s
+
+
+  dist/index.js  94.2kb
+
+⚡ Done in 404ms
+
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 11.6.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.2
+npm notice To update run: npm install -g npm@11.6.2
+npm notice
+
+2025-10-21T17:51:45Z info: Pushing pid1 binary layer...
+2025-10-21T17:51:47Z info: Pushing Repl layer...
+2025-10-21T17:51:47Z info: Pushing hosting layer...
+2025-10-21T17:51:47Z info: Created hosting layer
+2025-10-21T17:51:48Z info: Created pid1 binary layer
+2025-10-21T17:52:07Z info: Created Repl layer
+2025-10-21T17:52:10Z info: Pushed image manifest
+2025-10-21T17:52:11Z info: Pushed soci index manifest
+2025-10-21T17:52:14Z info: Creating Autoscale service
+2025-10-21T17:53:02Z info: Waiting for service to be ready
+2025-10-21T17:53:05Z info: Deployment successful

@@ -34,6 +34,14 @@ Preferred communication style: Simple, everyday language.
 - Dynamic user name display in dashboard header (instead of hardcoded "Dr. García")
 - Updated page title and meta description for SEO optimization
 
+### Database Management & Production Sync (October 2025)
+- **Two-Database Architecture**: Development uses Replit PostgreSQL (`helium`), Production uses Supabase (`psyquidb`)
+- Fixed critical production data persistence issue: schema mismatch causing fallback to in-memory storage
+- Created `supabase-schema.sql` - master SQL file for syncing production database with development schema
+- Created `DATABASE_SYNC_WORKFLOW.md` - comprehensive guide for keeping dev and production databases in sync
+- All future schema changes must be applied to BOTH databases (dev auto-updates, production requires manual SQL)
+- Production deployment now validates schema before connecting to Supabase
+
 ## System Architecture
 
 ### Frontend Architecture
