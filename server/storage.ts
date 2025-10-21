@@ -325,6 +325,18 @@ class MemStorage implements IStorage {
     );
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.email === email,
+    );
+  }
+
+  async getUserByResetToken(token: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.resetPasswordToken === token,
+    );
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
     const user: User = { 
@@ -393,6 +405,19 @@ class MemStorage implements IStorage {
     const updated = { ...existing, ...clientData };
     this.clients.set(id, updated);
     return updated;
+  }
+
+  async deleteClient(id: string): Promise<void> {
+    this.clients.delete(id);
+    // Also delete related appointments and session notes
+    const relatedAppointments = Array.from(this.appointments.values()).filter(apt => apt.clientId === id);
+    for (const apt of relatedAppointments) {
+      this.appointments.delete(apt.id);
+    }
+    const relatedNotes = Array.from(this.notes.values()).filter(note => note.clientId === id);
+    for (const note of relatedNotes) {
+      this.notes.delete(note.id);
+    }
   }
 
   async getAppointments(therapistId?: string): Promise<Appointment[]> {
