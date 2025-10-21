@@ -132,7 +132,7 @@ export async function sendTherapistInvitationEmail({
 
   try {
     const { data, error } = await resend.emails.send({
-      from: 'Psyqui <onboarding@resend.dev>',
+      from: 'Psyqui <noreply@psyqui.com>',
       to: [to],
       subject: '¡Bienvenido/a a Psyqui! 🎉 - Acepta tu invitación',
       html,
@@ -259,7 +259,7 @@ export async function sendPasswordResetEmail({
 
   try {
     const { data, error } = await resend.emails.send({
-      from: 'Psyqui <onboarding@resend.dev>',
+      from: 'Psyqui <noreply@psyqui.com>',
       to: [to],
       subject: 'Restablecer tu contraseña en Psyqui',
       html,
@@ -362,7 +362,7 @@ export async function sendWelcomeEmail({
 
   try {
     const { data, error } = await resend.emails.send({
-      from: 'Psyqui <onboarding@resend.dev>',
+      from: 'Psyqui <noreply@psyqui.com>',
       to: [to],
       subject: '¡Bienvenido/a a Psyqui! Tu cuenta está lista',
       html,
