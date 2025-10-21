@@ -5,12 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Music, Search, Share2, Clock } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FileText, Music, Search, Share2, Clock, Eye } from "lucide-react";
+import { BottomNav } from "@/components/bottom-nav";
 import type { Resource } from "@shared/schema";
 
 export default function RecursosPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [previewResource, setPreviewResource] = useState<Resource | null>(null);
 
   const { data: resources = [], isLoading } = useQuery<Resource[]>({
     queryKey: ["/api/resources"],
@@ -126,15 +129,26 @@ export default function RecursosPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button
-                  data-testid={`button-share-${resource.id}`}
-                  variant="default"
-                  className="w-full"
-                  onClick={() => handleShareWhatsApp(resource)}
-                >
-                  <Share2 className="h-4 w-4 mr-2" />
-                  Compartir por WhatsApp
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    data-testid={`button-preview-${resource.id}`}
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => setPreviewResource(resource)}
+                  >
+                    <Eye className="h-4 w-4 mr-2" />
+                    Ver
+                  </Button>
+                  <Button
+                    data-testid={`button-share-${resource.id}`}
+                    variant="default"
+                    className="flex-1"
+                    onClick={() => handleShareWhatsApp(resource)}
+                  >
+                    <Share2 className="h-4 w-4 mr-2" />
+                    Compartir
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -146,6 +160,86 @@ export default function RecursosPage() {
           Mostrando {filteredResources.length} de {resources.length} recursos
         </div>
       )}
+      </div>
+
+      {/* Preview Dialog */}
+      {previewResource && (
+        <Dialog open={!!previewResource} onOpenChange={(open) => !open && setPreviewResource(null)}>
+          <DialogContent className="sm:max-w-4xl max-h-[90vh]" data-testid="dialog-resource-preview">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {getResourceIcon(previewResource.type)}
+                {previewResource.title}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">{previewResource.description}</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                {getTierBadge(previewResource.tier)}
+                {previewResource.durationMinutes && (
+                  <Badge variant="outline" className="flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    {previewResource.durationMinutes} min
+                  </Badge>
+                )}
+              </div>
+              
+              {/* Preview Content */}
+              <div className="border rounded-lg overflow-hidden bg-muted/20" style={{ minHeight: "400px" }}>
+                {previewResource.type === "pdf" ? (
+                  <iframe
+                    src={previewResource.fileUrl}
+                    className="w-full h-[500px]"
+                    title={previewResource.title}
+                    data-testid="preview-pdf"
+                  />
+                ) : (
+                  <div className="p-8 flex flex-col items-center justify-center h-[400px]">
+                    <Music className="h-16 w-16 text-primary mb-4" />
+                    <p className="text-sm text-muted-foreground mb-4">Reproductor de Audio</p>
+                    <audio
+                      controls
+                      className="w-full max-w-md"
+                      src={previewResource.fileUrl}
+                      data-testid="preview-audio"
+                    >
+                      Tu navegador no soporta el elemento de audio.
+                    </audio>
+                  </div>
+                )}
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => window.open(previewResource.fileUrl, '_blank')}
+                  data-testid="button-download"
+                >
+                  <FileText className="h-4 w-4 mr-2" />
+                  Abrir en Nueva Pestaña
+                </Button>
+                <Button
+                  variant="default"
+                  className="flex-1"
+                  onClick={() => {
+                    handleShareWhatsApp(previewResource);
+                    setPreviewResource(null);
+                  }}
+                  data-testid="button-share-from-preview"
+                >
+                  <Share2 className="h-4 w-4 mr-2" />
+                  Compartir por WhatsApp
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Bottom Navigation */}
+      <BottomNav />
     </div>
   );
 }
