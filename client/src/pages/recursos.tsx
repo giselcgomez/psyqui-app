@@ -478,6 +478,14 @@ function EditResourceDialog({
     };
   };
 
+  const handleFileComplete = (result: any) => {
+    if (result.successful && result.successful[0]) {
+      const uploadedFile = result.successful[0];
+      const objectPath = uploadedFile.response?.uploadURL?.split("?")[0] || "";
+      setFormData(prev => ({ ...prev, fileUrl: objectPath }));
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg" data-testid="dialog-edit-resource">
@@ -494,7 +502,7 @@ function EditResourceDialog({
               id="edit-title"
               data-testid="input-edit-title"
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
               required
             />
           </div>
@@ -504,7 +512,7 @@ function EditResourceDialog({
               id="edit-description"
               data-testid="input-edit-description"
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
               required
               rows={3}
             />
@@ -522,13 +530,7 @@ function EditResourceDialog({
                 ".mp4", ".webm", ".mov"
               ]}
               onGetUploadParameters={handleFileUpload}
-              onComplete={(result) => {
-                if (result.successful && result.successful[0]) {
-                  const uploadedFile = result.successful[0];
-                  const objectPath = uploadedFile.response?.uploadURL?.split("?")[0] || "";
-                  setFormData({ ...formData, fileUrl: objectPath });
-                }
-              }}
+              onComplete={handleFileComplete}
               buttonVariant="outline"
             >
               <Upload className="h-4 w-4 mr-2" />
@@ -544,7 +546,7 @@ function EditResourceDialog({
               <Label htmlFor="edit-category">Categoría</Label>
               <Select
                 value={formData.category}
-                onValueChange={(value) => setFormData({ ...formData, category: value })}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, category: value }))}
               >
                 <SelectTrigger id="edit-category" data-testid="select-edit-category">
                   <SelectValue />
@@ -561,7 +563,7 @@ function EditResourceDialog({
               <Label htmlFor="edit-tier">Nivel de Acceso</Label>
               <Select
                 value={formData.tier}
-                onValueChange={(value) => setFormData({ ...formData, tier: value })}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, tier: value }))}
               >
                 <SelectTrigger id="edit-tier" data-testid="select-edit-tier">
                   <SelectValue />
@@ -581,7 +583,7 @@ function EditResourceDialog({
               data-testid="input-edit-duration"
               type="number"
               value={formData.durationMinutes}
-              onChange={(e) => setFormData({ ...formData, durationMinutes: e.target.value })}
+              onChange={(e) => setFormData(prev => ({ ...prev, durationMinutes: e.target.value }))}
               placeholder="Opcional"
             />
           </div>
@@ -687,6 +689,14 @@ function AddResourceDialog({
     };
   };
 
+  const handleFileComplete = (result: any) => {
+    if (result.successful && result.successful[0]) {
+      const uploadedFile = result.successful[0];
+      const objectPath = uploadedFile.response?.uploadURL?.split("?")[0] || "";
+      setFormData(prev => ({ ...prev, fileUrl: objectPath }));
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" data-testid="dialog-add-resource">
@@ -709,13 +719,7 @@ function AddResourceDialog({
                 ".mp4", ".webm", ".mov"
               ]}
               onGetUploadParameters={handleFileUpload}
-              onComplete={(result) => {
-                if (result.successful && result.successful[0]) {
-                  const uploadedFile = result.successful[0];
-                  const objectPath = uploadedFile.response?.uploadURL?.split("?")[0] || "";
-                  setFormData({ ...formData, fileUrl: objectPath });
-                }
-              }}
+              onComplete={handleFileComplete}
               buttonVariant="outline"
             >
               <Upload className="h-4 w-4 mr-2" />
@@ -734,7 +738,7 @@ function AddResourceDialog({
               id="add-title"
               data-testid="input-add-title"
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
               required
               placeholder="Ejercicio de respiración 4-7-8"
             />
@@ -746,7 +750,7 @@ function AddResourceDialog({
               id="add-description"
               data-testid="input-add-description"
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
               required
               rows={3}
               placeholder="Técnica de respiración para reducir ansiedad..."
@@ -758,7 +762,7 @@ function AddResourceDialog({
               <Label htmlFor="add-category">Categoría *</Label>
               <Select
                 value={formData.category}
-                onValueChange={(value) => setFormData({ ...formData, category: value })}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, category: value }))}
               >
                 <SelectTrigger id="add-category" data-testid="select-add-category">
                   <SelectValue />
@@ -776,7 +780,7 @@ function AddResourceDialog({
               <Label htmlFor="add-tier">Nivel de Acceso *</Label>
               <Select
                 value={formData.tier}
-                onValueChange={(value) => setFormData({ ...formData, tier: value })}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, tier: value }))}
               >
                 <SelectTrigger id="add-tier" data-testid="select-add-tier">
                   <SelectValue />
@@ -797,7 +801,7 @@ function AddResourceDialog({
               data-testid="input-add-duration"
               type="number"
               value={formData.durationMinutes}
-              onChange={(e) => setFormData({ ...formData, durationMinutes: e.target.value })}
+              onChange={(e) => setFormData(prev => ({ ...prev, durationMinutes: e.target.value }))}
               placeholder="Opcional - ej: 10"
             />
           </div>
