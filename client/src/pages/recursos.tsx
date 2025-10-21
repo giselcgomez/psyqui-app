@@ -426,17 +426,56 @@ function EditResourceDialog({
     category: resource.category,
     tier: resource.tier,
     durationMinutes: resource.durationMinutes?.toString() || "",
+    fileUrl: resource.fileUrl,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({
+    
+    // Determine file type from extension if file was changed
+    let updates: Partial<Resource> = {
       title: formData.title,
       description: formData.description,
       category: formData.category,
       tier: formData.tier,
       durationMinutes: formData.durationMinutes ? parseInt(formData.durationMinutes) : null,
+    };
+
+    // If file URL changed, update it and determine new type
+    if (formData.fileUrl !== resource.fileUrl) {
+      const extension = formData.fileUrl.split('.').pop()?.toLowerCase() || "";
+      let type = "pdf";
+      if (["mp3", "wav", "ogg"].includes(extension)) {
+        type = "audio";
+      } else if (["mp4", "webm", "mov"].includes(extension)) {
+        type = "video";
+      } else if (["jpg", "jpeg", "png", "gif", "webp"].includes(extension)) {
+        type = "image";
+      }
+      updates.fileUrl = formData.fileUrl;
+      updates.type = type;
+    }
+
+    onSave(updates);
+  };
+
+  const handleFileUpload = async () => {
+    const response = await fetch("/api/object-storage/get-presigned-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({}),
     });
+
+    if (!response.ok) {
+      throw new Error("Failed to get upload URL");
+    }
+
+    const data = await response.json();
+    return {
+      method: "PUT" as const,
+      url: data.url,
+    };
   };
 
   return (
@@ -470,6 +509,36 @@ function EditResourceDialog({
               rows={3}
             />
           </div>
+
+          <div className="space-y-2">
+            <Label>Archivo (opcional - solo si quieres cambiarlo)</Label>
+            <ObjectUploader
+              maxNumberOfFiles={1}
+              maxFileSize={104857600}
+              allowedFileTypes={[
+                ".pdf",
+                ".jpg", ".jpeg", ".png", ".gif", ".webp",
+                ".mp3", ".wav", ".ogg",
+                ".mp4", ".webm", ".mov"
+              ]}
+              onGetUploadParameters={handleFileUpload}
+              onComplete={(result) => {
+                if (result.successful && result.successful[0]) {
+                  const uploadedFile = result.successful[0];
+                  const objectPath = uploadedFile.response?.uploadURL?.split("?")[0] || "";
+                  setFormData({ ...formData, fileUrl: objectPath });
+                }
+              }}
+              buttonVariant="outline"
+            >
+              <Upload className="h-4 w-4 mr-2" />
+              {formData.fileUrl !== resource.fileUrl ? "Nuevo archivo cargado ✓" : "Cambiar archivo"}
+            </ObjectUploader>
+            <p className="text-xs text-muted-foreground">
+              Archivo actual: {resource.fileUrl.split('/').pop()}
+            </p>
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="edit-category">Categoría</Label>
