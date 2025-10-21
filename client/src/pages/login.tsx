@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "wouter";
+import { PsyquiLogo } from "@/components/psyqui-logo";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -28,10 +29,10 @@ export default function Login() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-2xl font-bold text-center">
-            Psyqui
-          </CardTitle>
+        <CardHeader className="space-y-3">
+          <div className="flex justify-center">
+            <PsyquiLogo size="lg" />
+          </div>
           <CardDescription className="text-center">
             Plataforma profesional para terapeutas
           </CardDescription>

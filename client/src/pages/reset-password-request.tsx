@@ -7,6 +7,7 @@ import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ArrowLeft } from "lucide-react";
+import { PsyquiLogo } from "@/components/psyqui-logo";
 
 export default function ResetPasswordRequest() {
   const [email, setEmail] = useState("");
@@ -71,7 +72,10 @@ export default function ResetPasswordRequest() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
+        <CardHeader className="space-y-3">
+          <div className="flex justify-center">
+            <PsyquiLogo size="lg" />
+          </div>
           <CardTitle className="text-2xl font-bold text-center">
             Restablecer Contraseña
           </CardTitle>

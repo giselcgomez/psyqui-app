@@ -54,7 +54,7 @@ export default function HomePage() {
 
   const today = new Date();
   const greeting = "Buenos días";
-  const doctorName = "Dr. García";
+  const doctorName = user?.name || "Terapeuta";
   const formattedDate = format(today, "EEEE, d 'de' MMMM", { locale: es });
   const capitalizedDate = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
   
