@@ -7,6 +7,8 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUserByInvitationToken(token: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByResetToken(token: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, user: Partial<InsertUser>): Promise<User | undefined>;
   getAllTherapists(): Promise<User[]>;
@@ -15,6 +17,7 @@ export interface IStorage {
   getClientById(id: string): Promise<Client | undefined>;
   createClient(client: InsertClient): Promise<Client>;
   updateClient(id: string, client: Partial<InsertClient>): Promise<Client | undefined>;
+  deleteClient(id: string): Promise<void>;
   
   getAppointments(therapistId?: string): Promise<Appointment[]>;
   getAppointmentById(id: string): Promise<Appointment | undefined>;
@@ -42,6 +45,16 @@ class DbStorage implements IStorage {
 
   async getUserByInvitationToken(token: string): Promise<User | undefined> {
     const result = await db.select().from(users).where(eq(users.invitationToken, token)).limit(1);
+    return result[0];
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    return result[0];
+  }
+
+  async getUserByResetToken(token: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.resetPasswordToken, token)).limit(1);
     return result[0];
   }
 
@@ -80,6 +93,10 @@ class DbStorage implements IStorage {
   async updateClient(id: string, clientData: Partial<InsertClient>): Promise<Client | undefined> {
     const result = await db.update(clients).set(clientData).where(eq(clients.id, id)).returning();
     return result[0];
+  }
+
+  async deleteClient(id: string): Promise<void> {
+    await db.delete(clients).where(eq(clients.id, id));
   }
 
   async getAppointments(therapistId?: string): Promise<Appointment[]> {

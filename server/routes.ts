@@ -7,7 +7,8 @@ import { isAuthenticated, isSuperAdmin } from "./auth";
 import { randomUUID } from "crypto";
 import jwt from "jsonwebtoken";
 import Stripe from "stripe";
-import { sendTherapistInvitationEmail, sendWelcomeEmail } from "./email-service";
+import { sendTherapistInvitationEmail, sendWelcomeEmail, sendPasswordResetEmail } from "./email-service";
+import bcrypt from "bcryptjs";
 
 // Initialize Stripe
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -138,6 +139,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error accepting invitation:", error);
       res.status(500).json({ error: "Error al aceptar invitación" });
+    }
+  });
+
+  // Request password reset
+  app.post("/api/auth/request-password-reset", async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ error: "El email es requerido" });
+      }
+      
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        // Don't reveal if user exists - security best practice
+        return res.json({ message: "Si el email existe, recibirás un link para restablecer tu contraseña" });
+      }
+      
+      // Generate reset token
+      const resetToken = randomUUID();
+      const resetExpires = new Date();
+      resetExpires.setHours(resetExpires.getHours() + 1); // 1 hour expiry
+      
+      // Save token to user
+      await storage.updateUser(user.id, {
+        resetPasswordToken: resetToken,
+        resetPasswordExpires: resetExpires,
+      });
+      
+      // Send reset email
+      try {
+        const appUrl = `${req.protocol}://${req.get('host')}`;
+        await sendPasswordResetEmail({
+          to: user.email!,
+          therapistName: user.fullName,
+          resetToken,
+          appUrl,
+        });
+        console.log(`Password reset email sent successfully to ${user.email}`);
+      } catch (emailError) {
+        console.error("Error sending password reset email:", emailError);
+        return res.status(500).json({ error: "Error al enviar el email de restablecimiento" });
+      }
+      
+      res.json({ message: "Si el email existe, recibirás un link para restablecer tu contraseña" });
+    } catch (error) {
+      console.error("Error requesting password reset:", error);
+      res.status(500).json({ error: "Error al procesar la solicitud" });
+    }
+  });
+
+  // Verify reset token
+  app.get("/api/auth/verify-reset-token/:token", async (req, res) => {
+    try {
+      const user = await storage.getUserByResetToken(req.params.token);
+      
+      if (!user) {
+        return res.status(404).json({ error: "Token inválido" });
+      }
+      
+      if (!user.resetPasswordExpires || new Date(user.resetPasswordExpires) < new Date()) {
+        return res.status(400).json({ error: "Token expirado" });
+      }
+      
+      res.json({ valid: true, email: user.email });
+    } catch (error) {
+      console.error("Error verifying reset token:", error);
+      res.status(500).json({ error: "Error al verificar token" });
+    }
+  });
+
+  // Reset password
+  app.post("/api/auth/reset-password", async (req, res) => {
+    try {
+      const { token, password } = req.body;
+      
+      if (!token || !password) {
+        return res.status(400).json({ error: "Token y contraseña son requeridos" });
+      }
+      
+      const user = await storage.getUserByResetToken(token);
+      
+      if (!user) {
+        return res.status(404).json({ error: "Token inválido" });
+      }
+      
+      if (!user.resetPasswordExpires || new Date(user.resetPasswordExpires) < new Date()) {
+        return res.status(400).json({ error: "Token expirado" });
+      }
+      
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, 10);
+      
+      // Update password and clear reset token
+      await storage.updateUser(user.id, {
+        password: hashedPassword,
+        resetPasswordToken: null,
+        resetPasswordExpires: null,
+      });
+      
+      res.json({ message: "Contraseña actualizada exitosamente" });
+    } catch (error) {
+      console.error("Error resetting password:", error);
+      res.status(500).json({ error: "Error al restablecer contraseña" });
     }
   });
 
@@ -585,17 +690,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Update client
-  app.patch("/api/clients/:id", async (req, res) => {
+  app.patch("/api/clients/:id", isAuthenticated, async (req, res) => {
     try {
+      const user = req.user as User;
       const validatedData = insertClientSchema.partial().parse(req.body);
-      const client = await storage.updateClient(req.params.id, validatedData);
-      if (!client) {
-        return res.status(404).json({ error: "Client not found" });
+      
+      // Verify client belongs to therapist
+      const client = await storage.getClientById(req.params.id);
+      if (!client || client.therapistId !== user.id) {
+        return res.status(404).json({ error: "Cliente no encontrado" });
       }
-      res.json(client);
+      
+      const updatedClient = await storage.updateClient(req.params.id, validatedData);
+      if (!updatedClient) {
+        return res.status(404).json({ error: "Cliente no encontrado" });
+      }
+      res.json(updatedClient);
     } catch (error) {
       console.error("Error updating client:", error);
-      res.status(400).json({ error: "Invalid client data" });
+      res.status(400).json({ error: "Datos de cliente inválidos" });
+    }
+  });
+
+  // Delete client
+  app.delete("/api/clients/:id", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Verify client belongs to therapist
+      const client = await storage.getClientById(req.params.id);
+      if (!client || client.therapistId !== user.id) {
+        return res.status(404).json({ error: "Cliente no encontrado" });
+      }
+      
+      await storage.deleteClient(req.params.id);
+      res.json({ message: "Cliente eliminado exitosamente" });
+    } catch (error) {
+      console.error("Error deleting client:", error);
+      res.status(500).json({ error: "Error al eliminar cliente" });
     }
   });
 

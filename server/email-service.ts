@@ -157,6 +157,127 @@ interface SendWelcomeEmailParams {
   appUrl: string;
 }
 
+interface SendPasswordResetEmailParams {
+  to: string;
+  therapistName: string;
+  resetToken: string;
+  appUrl: string;
+}
+
+export async function sendPasswordResetEmail({
+  to,
+  therapistName,
+  resetToken,
+  appUrl,
+}: SendPasswordResetEmailParams) {
+  const resetUrl = `${appUrl}/reset-password/${resetToken}`;
+  
+  const html = `
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restablecer Contraseña - Psyqui</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f5f5f5;">
+  <table role="presentation" style="width: 100%; border-collapse: collapse;">
+    <tr>
+      <td align="center" style="padding: 40px 20px;">
+        <table role="presentation" style="max-width: 600px; width: 100%; background-color: #ffffff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          
+          <!-- Header -->
+          <tr>
+            <td style="background: linear-gradient(135deg, #4A90E2 0%, #7B68EE 100%); padding: 40px 30px; border-radius: 12px 12px 0 0; text-align: center;">
+              <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 600;">Psyqui</h1>
+              <p style="margin: 10px 0 0; color: rgba(255,255,255,0.9); font-size: 16px;">Restablecer Contraseña</p>
+            </td>
+          </tr>
+          
+          <!-- Content -->
+          <tr>
+            <td style="padding: 40px 30px;">
+              <p style="margin: 0 0 16px; color: #4a5568; font-size: 16px; line-height: 1.6;">
+                Hola <strong>${therapistName}</strong>,
+              </p>
+              
+              <p style="margin: 0 0 16px; color: #4a5568; font-size: 16px; line-height: 1.6;">
+                Recibimos una solicitud para restablecer tu contraseña en Psyqui.
+              </p>
+              
+              <p style="margin: 0 0 24px; color: #4a5568; font-size: 16px; line-height: 1.6;">
+                Haz clic en el botón de abajo para crear una nueva contraseña:
+              </p>
+              
+              <!-- Call to action button -->
+              <table role="presentation" style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td align="center" style="padding: 0 0 30px;">
+                    <a href="${resetUrl}" style="display: inline-block; background: linear-gradient(135deg, #4A90E2 0%, #7B68EE 100%); color: #ffffff; text-decoration: none; padding: 16px 40px; border-radius: 8px; font-size: 16px; font-weight: 600; box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);">
+                      Restablecer Contraseña
+                    </a>
+                  </td>
+                </tr>
+              </table>
+              
+              <p style="margin: 0 0 16px; color: #718096; font-size: 14px; line-height: 1.6;">
+                O copia y pega este enlace en tu navegador:
+              </p>
+              <p style="margin: 0 0 24px; color: #4A90E2; font-size: 14px; word-break: break-all;">
+                ${resetUrl}
+              </p>
+              
+              <!-- Expiration warning -->
+              <div style="background-color: #fef5e7; border-left: 4px solid #f59e0b; padding: 16px 20px; margin: 0 0 20px; border-radius: 4px;">
+                <p style="margin: 0; color: #92400e; font-size: 14px;">
+                  Este enlace expira en <strong>1 hora</strong>
+                </p>
+              </div>
+              
+              <p style="margin: 0; color: #718096; font-size: 14px; line-height: 1.6;">
+                Si no solicitaste restablecer tu contraseña, ignora este mensaje y tu contraseña permanecerá sin cambios.
+              </p>
+            </td>
+          </tr>
+          
+          <!-- Footer -->
+          <tr>
+            <td style="background-color: #f7fafc; padding: 30px; border-radius: 0 0 12px 12px; text-align: center; border-top: 1px solid #e2e8f0;">
+              <p style="margin: 0; color: #718096; font-size: 14px;">
+                © ${new Date().getFullYear()} Psyqui
+              </p>
+            </td>
+          </tr>
+          
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `;
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from: 'Psyqui <info@psyqui.com>',
+      to: [to],
+      subject: 'Restablecer tu contraseña en Psyqui',
+      html,
+    });
+
+    if (error) {
+      console.error('Error sending password reset email:', error);
+      throw new Error(`Failed to send email: ${error.message}`);
+    }
+
+    console.log('Password reset email sent successfully:', data);
+    return { success: true, messageId: data?.id };
+  } catch (error) {
+    console.error('Error in sendPasswordResetEmail:', error);
+    throw error;
+  }
+}
+
 export async function sendWelcomeEmail({
   to,
   therapistName,
