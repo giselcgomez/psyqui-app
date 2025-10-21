@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift, Library } from "lucide-react";
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
 import { es } from "date-fns/locale";
@@ -12,6 +12,7 @@ import { PaymentDialog } from "@/components/payment-dialog";
 import { VideoCallRoom } from "@/components/video-call-room";
 import { BottomNav } from "@/components/bottom-nav";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Link } from "wouter";
 import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import type { Appointment } from "@shared/schema";
@@ -455,66 +456,83 @@ export default function CalendarPage() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-2">
-                      {appointment.clientPhone && (
-                        <a
-                          href={getWhatsAppLink(appointment.clientPhone)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          data-testid={`link-whatsapp-${appointment.id}`}
-                        >
+                    <div className="space-y-2 pt-2">
+                      <div className="grid grid-cols-3 gap-2">
+                        {appointment.clientPhone && (
+                          <a
+                            href={getWhatsAppLink(appointment.clientPhone)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-testid={`link-whatsapp-${appointment.id}`}
+                          >
+                            <Button
+                              variant="outline"
+                              className="w-full text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
+                            >
+                              <Phone className="h-4 w-4 mr-2" />
+                              WhatsApp
+                            </Button>
+                          </a>
+                        )}
+                        {appointment.locationType === 'online' && (
                           <Button
                             variant="outline"
-                            className="w-full text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
+                            className="w-full"
+                            onClick={() => {
+                              if (!hasVideoAccess) {
+                                toast({
+                                  title: "Función Premium",
+                                  description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                                  variant: "destructive",
+                                });
+                              } else {
+                                setVideoCallAppointment(appointment);
+                              }
+                            }}
+                            disabled={!hasVideoAccess}
+                            data-testid={`button-video-dialog-${appointment.id}`}
                           >
-                            <Phone className="h-4 w-4 mr-2" />
-                            WhatsApp
+                            <Video className="h-4 w-4 mr-2" />
+                            Video
                           </Button>
-                        </a>
-                      )}
-                      {appointment.locationType === 'online' && (
+                        )}
                         <Button
                           variant="outline"
+                          className="w-full"
                           onClick={() => {
-                            if (!hasVideoAccess) {
-                              toast({
-                                title: "Función Premium",
-                                description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
-                                variant: "destructive",
-                              });
-                            } else {
-                              setVideoCallAppointment(appointment);
-                            }
+                            setSelectedDayAppointments(null);
+                            setPaymentAppointment(appointment);
                           }}
-                          className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}
-                          data-testid={`button-video-dialog-${appointment.id}`}
+                          data-testid={`button-payment-${appointment.id}`}
                         >
-                          <Video className="h-4 w-4 mr-2" />
-                          Video
+                          <DollarSign className="h-4 w-4 mr-2" />
+                          Pago
                         </Button>
-                      )}
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setSelectedDayAppointments(null);
-                          setPaymentAppointment(appointment);
-                        }}
-                        data-testid={`button-payment-${appointment.id}`}
-                      >
-                        <DollarSign className="h-4 w-4 mr-2" />
-                        Pago
-                      </Button>
-                      <Button
-                        variant="default"
-                        onClick={() => {
-                          setSelectedDayAppointments(null);
-                          setNotesAppointment(appointment);
-                        }}
-                        data-testid={`button-notes-${appointment.id}`}
-                      >
-                        <FileText className="h-4 w-4 mr-2" />
-                        Ver Notas
-                      </Button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Link href="/recursos">
+                          <Button
+                            variant="outline"
+                            className="w-full"
+                            data-testid={`button-library-${appointment.id}`}
+                          >
+                            <Library className="h-4 w-4 mr-2" />
+                            Biblioteca
+                          </Button>
+                        </Link>
+                        <Button
+                          variant="default"
+                          className="w-full"
+                          onClick={() => {
+                            setSelectedDayAppointments(null);
+                            setNotesAppointment(appointment);
+                          }}
+                          data-testid={`button-notes-${appointment.id}`}
+                        >
+                          <FileText className="h-4 w-4 mr-2" />
+                          Ver Notas
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </Card>
