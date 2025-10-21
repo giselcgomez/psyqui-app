@@ -165,9 +165,22 @@ class DbStorage implements IStorage {
   }
 
   async initializeSampleData(): Promise<void> {
+    // Check for demo therapist specifically
+    const demoTherapist = await db.select().from(users).where(eq(users.username, "terapeuta1")).limit(1);
+    const allUsers = await db.select().from(users);
+    const allClients = await db.select().from(clients);
+    
+    console.log(`🔍 Database Status Check:`);
+    console.log(`   - Total users: ${allUsers.length}`);
+    console.log(`   - Total clients: ${allClients.length}`);
+    console.log(`   - Demo therapist exists: ${demoTherapist.length > 0}`);
+    console.log(`   - Environment: ${process.env.NODE_ENV || 'development'}`);
+    
+    // Only initialize if completely empty (no users at all)
     const existingUsers = await db.select().from(users).limit(1);
     
     if (existingUsers.length === 0) {
+      console.log('⚠️  Empty database detected - initializing sample data...');
       const today = new Date().toISOString().split('T')[0];
       
       // Create default super admin
@@ -370,6 +383,37 @@ class DbStorage implements IStorage {
 
       for (const resource of sampleResources) {
         await this.createResource(resource);
+      }
+      console.log('✅ Sample data initialization complete');
+    } else {
+      // Database has users - check if demo therapist exists and fix if needed
+      if (demoTherapist.length === 0) {
+        console.log('⚠️  Demo therapist missing - creating it now...');
+        await this.createUser({
+          username: "terapeuta1",
+          password: "demo123",
+          role: "therapist",
+          fullName: "Dra. Laura Mendoza",
+          email: "laura.mendoza@mental-health.mx",
+          phone: "+52 55 1111 2222",
+          isActive: 1,
+          subscriptionTier: "basic",
+          subscriptionStatus: "active",
+        });
+        console.log('✅ Demo therapist created');
+      } else {
+        // Demo therapist exists - ensure password and name are correct
+        const therapist = demoTherapist[0];
+        if (therapist.password !== "demo123" || therapist.fullName !== "Dra. Laura Mendoza") {
+          console.log('⚠️  Demo therapist credentials need update - fixing...');
+          await this.updateUser(therapist.id, {
+            password: "demo123",
+            fullName: "Dra. Laura Mendoza",
+          });
+          console.log('✅ Demo therapist credentials updated');
+        } else {
+          console.log('✅ Demo therapist already exists with correct credentials');
+        }
       }
     }
   }
