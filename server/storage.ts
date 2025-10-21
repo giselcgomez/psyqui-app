@@ -175,6 +175,7 @@ class DbStorage implements IStorage {
     console.log(`   - Total clients: ${allClients.length}`);
     console.log(`   - Demo therapist exists: ${demoTherapist.length > 0}`);
     console.log(`   - Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`   - Database URL: ${process.env.DATABASE_URL ? process.env.DATABASE_URL.substring(0, 50) + '...' : 'NOT SET'}`);
     
     // Only initialize if completely empty (no users at all)
     const existingUsers = await db.select().from(users).limit(1);
