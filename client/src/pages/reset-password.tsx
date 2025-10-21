@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { CheckCircle2 } from "lucide-react";
+import { PsyquiLogo } from "@/components/psyqui-logo";
 
 export default function ResetPassword() {
   const [, params] = useRoute("/reset-password/:token");
@@ -99,7 +100,10 @@ export default function ResetPassword() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
+        <CardHeader className="space-y-3">
+          <div className="flex justify-center">
+            <PsyquiLogo size="lg" />
+          </div>
           <CardTitle className="text-2xl font-bold text-center">
             Nueva Contraseña
           </CardTitle>

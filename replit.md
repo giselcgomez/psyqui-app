@@ -27,6 +27,13 @@ Preferred communication style: Simple, everyday language.
 - All client operations are properly isolated by therapist ID (multi-tenant security)
 - UI includes proper loading states and success/error toast notifications
 
+### Branding Updates (October 2025)
+- Rebranded platform from "Dashboard de Salud Mental" to **"Psyqui"**
+- Created professional logo component with Brain icon and brand typography
+- Updated all pages (login, password reset, home) with new branding
+- Dynamic user name display in dashboard header (instead of hardcoded "Dr. García")
+- Updated page title and meta description for SEO optimization
+
 ## System Architecture
 
 ### Frontend Architecture
@@ -82,3 +89,45 @@ The backend is built with Express.js and TypeScript, following a RESTful API des
 ### Production Database
 
 -   Supabase PostgreSQL (for production data persistence)
+
+### Payment Processing
+
+-   Stripe (for subscription management and payment processing)
+-   Resend (for transactional emails including password resets)
+
+## Business Model & Subscription Tiers
+
+Psyqui operates on a tiered subscription model designed to support therapists at different stages of their practice:
+
+### Tier 1: Free
+- Basic appointment management
+- Client tracking
+- Session notes
+- Manual payment tracking (cash, transfer, pro-bono)
+- Email support
+
+### Tier 2: Basic ($X/month)
+- All Free tier features
+- **Commission-based payment processing** (Psyqui handles Stripe integration, charges commission on payments)
+- Video call integration
+- WhatsApp integration
+- Access to client resource library (PDFs, meditation files)
+- Priority email support
+
+### Tier 3: Professional ($Y/month)
+- All Basic tier features
+- **Custom payment gateway keys** (therapists can use their own Stripe/PayPal accounts - no commission)
+- AI transcription for video sessions
+- Upload custom resources to library
+- Advanced analytics
+- Priority phone/video support
+
+### Tier 4: Enterprise (Custom pricing)
+- All Professional tier features
+- White-label branding options
+- Custom integrations
+- Dedicated account manager
+- HIPAA compliance certification assistance
+- Multi-location support
+
+**Key Strategic Decision**: Moving custom payment keys from Tier 2 to Tier 3 allows Psyqui to build sustainable revenue through commissions in the mid-tier, while offering premium features for advanced practitioners who want full control of their payment processing.
