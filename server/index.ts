@@ -5,6 +5,7 @@ import pg from "pg";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import passport from "./auth";
+import { ensureResourcesTable } from "./db-init";
 
 const app = express();
 
@@ -78,6 +79,9 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Ensure resources table exists (for production deployment)
+  await ensureResourcesTable();
+  
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
