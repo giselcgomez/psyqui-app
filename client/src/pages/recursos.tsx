@@ -1,22 +1,73 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FileText, Music, Search, Share2, Clock, Eye } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { FileText, Music, Search, Share2, Clock, Eye, Edit, Trash2 } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Resource } from "@shared/schema";
 
 export default function RecursosPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [previewResource, setPreviewResource] = useState<Resource | null>(null);
+  const [editResource, setEditResource] = useState<Resource | null>(null);
+  const [deleteResource, setDeleteResource] = useState<Resource | null>(null);
+  const { toast } = useToast();
 
   const { data: resources = [], isLoading } = useQuery<Resource[]>({
     queryKey: ["/api/resources"],
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: { id: string; updates: Partial<Resource> }) => {
+      return await apiRequest("PATCH", `/api/resources/${data.id}`, data.updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/resources"] });
+      toast({
+        title: "Recurso actualizado",
+        description: "El recurso se actualizó exitosamente",
+      });
+      setEditResource(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar el recurso",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/resources/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/resources"] });
+      toast({
+        title: "Recurso eliminado",
+        description: "El recurso se eliminó exitosamente",
+      });
+      setDeleteResource(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo eliminar el recurso",
+        variant: "destructive",
+      });
+    },
   });
 
   const filteredResources = resources.filter(resource => {
@@ -129,25 +180,47 @@ export default function RecursosPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex gap-2">
-                  <Button
-                    data-testid={`button-preview-${resource.id}`}
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => setPreviewResource(resource)}
-                  >
-                    <Eye className="h-4 w-4 mr-2" />
-                    Ver
-                  </Button>
-                  <Button
-                    data-testid={`button-share-${resource.id}`}
-                    variant="default"
-                    className="flex-1"
-                    onClick={() => handleShareWhatsApp(resource)}
-                  >
-                    <Share2 className="h-4 w-4 mr-2" />
-                    Compartir
-                  </Button>
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <Button
+                      data-testid={`button-preview-${resource.id}`}
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => setPreviewResource(resource)}
+                    >
+                      <Eye className="h-4 w-4 mr-2" />
+                      Ver
+                    </Button>
+                    <Button
+                      data-testid={`button-share-${resource.id}`}
+                      variant="default"
+                      className="flex-1"
+                      onClick={() => handleShareWhatsApp(resource)}
+                    >
+                      <Share2 className="h-4 w-4 mr-2" />
+                      Compartir
+                    </Button>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      data-testid={`button-edit-${resource.id}`}
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => setEditResource(resource)}
+                    >
+                      <Edit className="h-4 w-4 mr-2" />
+                      Editar
+                    </Button>
+                    <Button
+                      data-testid={`button-delete-${resource.id}`}
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => setDeleteResource(resource)}
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Eliminar
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -237,8 +310,181 @@ export default function RecursosPage() {
         </Dialog>
       )}
 
+      {/* Edit Dialog */}
+      {editResource && (
+        <EditResourceDialog
+          resource={editResource}
+          open={!!editResource}
+          onOpenChange={(open) => !open && setEditResource(null)}
+          onSave={(updates) => {
+            updateMutation.mutate({ id: editResource.id, updates });
+          }}
+          isPending={updateMutation.isPending}
+        />
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {deleteResource && (
+        <AlertDialog open={!!deleteResource} onOpenChange={(open) => !open && setDeleteResource(null)}>
+          <AlertDialogContent data-testid="dialog-delete-resource">
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Eliminar recurso?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Esta acción no se puede deshacer. El recurso "{deleteResource.title}" será eliminado permanentemente.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel data-testid="button-cancel-delete">Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                data-testid="button-confirm-delete"
+                onClick={() => deleteMutation.mutate(deleteResource.id)}
+                disabled={deleteMutation.isPending}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {deleteMutation.isPending ? "Eliminando..." : "Eliminar"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
       {/* Bottom Navigation */}
       <BottomNav />
     </div>
+  );
+}
+
+function EditResourceDialog({
+  resource,
+  open,
+  onOpenChange,
+  onSave,
+  isPending,
+}: {
+  resource: Resource;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSave: (updates: Partial<Resource>) => void;
+  isPending: boolean;
+}) {
+  const [formData, setFormData] = useState({
+    title: resource.title,
+    description: resource.description,
+    category: resource.category,
+    tier: resource.tier,
+    durationMinutes: resource.durationMinutes?.toString() || "",
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      title: formData.title,
+      description: formData.description,
+      category: formData.category,
+      tier: formData.tier,
+      durationMinutes: formData.durationMinutes ? parseInt(formData.durationMinutes) : null,
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg" data-testid="dialog-edit-resource">
+        <DialogHeader>
+          <DialogTitle>Editar Recurso</DialogTitle>
+          <DialogDescription>
+            Actualiza la información del recurso
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="edit-title">Título</Label>
+            <Input
+              id="edit-title"
+              data-testid="input-edit-title"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-description">Descripción</Label>
+            <Textarea
+              id="edit-description"
+              data-testid="input-edit-description"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              required
+              rows={3}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-category">Categoría</Label>
+              <Select
+                value={formData.category}
+                onValueChange={(value) => setFormData({ ...formData, category: value })}
+              >
+                <SelectTrigger id="edit-category" data-testid="select-edit-category">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="respiracion">Respiración</SelectItem>
+                  <SelectItem value="meditacion">Meditación</SelectItem>
+                  <SelectItem value="ejercicios">Ejercicios</SelectItem>
+                  <SelectItem value="psicoeducacion">Psicoeducación</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-tier">Nivel de Acceso</Label>
+              <Select
+                value={formData.tier}
+                onValueChange={(value) => setFormData({ ...formData, tier: value })}
+              >
+                <SelectTrigger id="edit-tier" data-testid="select-edit-tier">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="free">Gratis</SelectItem>
+                  <SelectItem value="basic">Básico</SelectItem>
+                  <SelectItem value="pro">Pro</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-duration">Duración (minutos)</Label>
+            <Input
+              id="edit-duration"
+              data-testid="input-edit-duration"
+              type="number"
+              value={formData.durationMinutes}
+              onChange={(e) => setFormData({ ...formData, durationMinutes: e.target.value })}
+              placeholder="Opcional"
+            />
+          </div>
+          <div className="flex gap-2 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={() => onOpenChange(false)}
+              disabled={isPending}
+              data-testid="button-cancel-edit"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              className="flex-1"
+              disabled={isPending}
+              data-testid="button-save-edit"
+            >
+              {isPending ? "Guardando..." : "Guardar Cambios"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

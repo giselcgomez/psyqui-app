@@ -32,6 +32,8 @@ export interface IStorage {
   getResources(tier?: string): Promise<Resource[]>;
   getResourceById(id: string): Promise<Resource | undefined>;
   createResource(resource: InsertResource): Promise<Resource>;
+  updateResource(id: string, resource: Partial<InsertResource>): Promise<Resource | undefined>;
+  deleteResource(id: string): Promise<void>;
   
   initializeSampleData(): Promise<void>;
 }
@@ -162,6 +164,15 @@ class DbStorage implements IStorage {
   async createResource(insertResource: InsertResource): Promise<Resource> {
     const result = await db.insert(resources).values(insertResource).returning();
     return result[0];
+  }
+
+  async updateResource(id: string, resourceData: Partial<InsertResource>): Promise<Resource | undefined> {
+    const result = await db.update(resources).set(resourceData).where(eq(resources.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteResource(id: string): Promise<void> {
+    await db.delete(resources).where(eq(resources.id, id));
   }
 
   async initializeSampleData(): Promise<void> {
@@ -644,6 +655,18 @@ class MemStorage implements IStorage {
     return resource;
   }
 
+  async updateResource(id: string, resourceData: Partial<InsertResource>): Promise<Resource | undefined> {
+    const existing = this.resources.get(id);
+    if (!existing) return undefined;
+    const updated = { ...existing, ...resourceData };
+    this.resources.set(id, updated);
+    return updated;
+  }
+
+  async deleteResource(id: string): Promise<void> {
+    this.resources.delete(id);
+  }
+
   async initializeSampleData(): Promise<void> {
     const today = new Date().toISOString().split('T')[0];
     
@@ -914,5 +937,7 @@ export const storage = {
   getResources: async (tier?: string) => (await storagePromise).getResources(tier),
   getResourceById: async (id: string) => (await storagePromise).getResourceById(id),
   createResource: async (resource: InsertResource) => (await storagePromise).createResource(resource),
+  updateResource: async (id: string, resource: Partial<InsertResource>) => (await storagePromise).updateResource(id, resource),
+  deleteResource: async (id: string) => (await storagePromise).deleteResource(id),
   initializeSampleData: async () => (await storagePromise).initializeSampleData(),
 };

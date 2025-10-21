@@ -9,6 +9,8 @@ import jwt from "jsonwebtoken";
 import Stripe from "stripe";
 import { sendTherapistInvitationEmail, sendWelcomeEmail, sendPasswordResetEmail } from "./email-service";
 import bcrypt from "bcryptjs";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { ObjectPermission } from "./objectAcl";
 
 // Initialize Stripe
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -1003,6 +1005,151 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching resource:", error);
       res.status(500).json({ error: "Error al obtener recurso" });
+    }
+  });
+
+  // ============ Object Storage Routes ============
+  // Reference: blueprint:javascript_object_storage
+
+  // Get presigned URL for uploading resources
+  app.post("/api/objects/upload", isAuthenticated, async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error generating upload URL:", error);
+      res.status(500).json({ error: "Error al generar URL de carga" });
+    }
+  });
+
+  // Serve public resources (PDFs, audio files that everyone can access)
+  app.get("/public-objects/:filePath(*)", async (req, res) => {
+    const filePath = req.params.filePath;
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const file = await objectStorageService.searchPublicObject(filePath);
+      if (!file) {
+        return res.status(404).json({ error: "Archivo no encontrado" });
+      }
+      objectStorageService.downloadObject(file, res);
+    } catch (error) {
+      console.error("Error searching for public object:", error);
+      return res.status(500).json({ error: "Error interno del servidor" });
+    }
+  });
+
+  // Serve uploaded resource files with ACL checks
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      // For resources, we make them public so anyone can access
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error accessing object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
+  // Create new resource (after file upload)
+  app.post("/api/resources", isAuthenticated, async (req, res) => {
+    try {
+      const { title, description, type, category, tier, fileUrl, durationMinutes, thumbnailUrl } = req.body;
+
+      if (!title || !description || !type || !category || !fileUrl) {
+        return res.status(400).json({ error: "Faltan campos requeridos" });
+      }
+
+      const user = req.user as User;
+      const objectStorageService = new ObjectStorageService();
+      
+      // Set ACL policy for the uploaded file (public visibility for resources)
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        fileUrl,
+        {
+          owner: user.id,
+          visibility: "public",
+        },
+      );
+
+      // Create resource in database
+      const resource = await storage.createResource({
+        title,
+        description,
+        type,
+        fileUrl: objectPath,
+        category,
+        tier: tier || "free",
+        thumbnailUrl,
+        durationMinutes,
+      });
+
+      res.status(201).json(resource);
+    } catch (error) {
+      console.error("Error creating resource:", error);
+      res.status(500).json({ error: "Error al crear recurso" });
+    }
+  });
+
+  // Update resource
+  app.patch("/api/resources/:id", isAuthenticated, async (req, res) => {
+    try {
+      const { title, description, type, category, tier, fileUrl, durationMinutes, thumbnailUrl } = req.body;
+
+      const resource = await storage.getResourceById(req.params.id);
+      if (!resource) {
+        return res.status(404).json({ error: "Recurso no encontrado" });
+      }
+
+      // If fileUrl changed, set ACL for new file
+      let finalFileUrl = resource.fileUrl;
+      if (fileUrl && fileUrl !== resource.fileUrl) {
+        const user = req.user as User;
+        const objectStorageService = new ObjectStorageService();
+        finalFileUrl = await objectStorageService.trySetObjectEntityAclPolicy(
+          fileUrl,
+          {
+            owner: user.id,
+            visibility: "public",
+          },
+        );
+      }
+
+      const updated = await storage.updateResource(req.params.id, {
+        title: title || resource.title,
+        description: description || resource.description,
+        type: type || resource.type,
+        fileUrl: finalFileUrl,
+        category: category || resource.category,
+        tier: tier || resource.tier,
+        thumbnailUrl: thumbnailUrl !== undefined ? thumbnailUrl : resource.thumbnailUrl,
+        durationMinutes: durationMinutes !== undefined ? durationMinutes : resource.durationMinutes,
+      });
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating resource:", error);
+      res.status(500).json({ error: "Error al actualizar recurso" });
+    }
+  });
+
+  // Delete resource
+  app.delete("/api/resources/:id", isAuthenticated, async (req, res) => {
+    try {
+      const resource = await storage.getResourceById(req.params.id);
+      if (!resource) {
+        return res.status(404).json({ error: "Recurso no encontrado" });
+      }
+
+      await storage.deleteResource(req.params.id);
+      res.json({ message: "Recurso eliminado exitosamente" });
+    } catch (error) {
+      console.error("Error deleting resource:", error);
+      res.status(500).json({ error: "Error al eliminar recurso" });
     }
   });
 

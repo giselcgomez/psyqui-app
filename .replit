@@ -27,6 +27,10 @@ localPort = 40875
 externalPort = 3002
 
 [[ports]]
+localPort = 45585
+externalPort = 4200
+
+[[ports]]
 localPort = 46689
 externalPort = 3001
 
@@ -55,4 +59,4 @@ args = "npm run dev"
 waitForPort = 5000
 
 [agent]
-integrations = ["javascript_supabase:1.0.0"]
+integrations = ["javascript_object_storage:1.0.0"]

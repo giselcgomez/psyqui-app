@@ -42,6 +42,17 @@ Preferred communication style: Simple, everyday language.
 - All future schema changes must be applied to BOTH databases (dev auto-updates, production requires manual SQL)
 - Production deployment now validates schema before connecting to Supabase
 
+### Resource Library Management (October 2025)
+- Implemented full CRUD operations for resource library
+- **Edit Resource**: Dialog with form to update title, description, category, tier, and duration
+- **Delete Resource**: Confirmation dialog with permanent deletion
+- Storage layer methods: `updateResource()` and `deleteResource()` in both DbStorage and MemStorage
+- Backend API routes: `PATCH /api/resources/:id` and `DELETE /api/resources/:id`
+- UI features: Edit and Delete buttons on each resource card with proper loading states
+- Success/error toast notifications for all operations
+- Automatic cache invalidation to refresh resource list after updates
+- All operations tested end-to-end with Playwright
+
 ## System Architecture
 
 ### Frontend Architecture
