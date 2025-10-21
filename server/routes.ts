@@ -1055,6 +1055,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get presigned URL for file upload
+  app.post("/api/object-storage/get-presigned-url", isAuthenticated, async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const url = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ url });
+    } catch (error) {
+      console.error("Error getting presigned URL:", error);
+      res.status(500).json({ error: "Error al obtener URL de subida" });
+    }
+  });
+
   // Create new resource (after file upload)
   app.post("/api/resources", isAuthenticated, async (req, res) => {
     try {
