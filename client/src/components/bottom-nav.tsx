@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Home, Users, Calendar, DollarSign, User, UserCog } from "lucide-react";
+import { Home, Users, Calendar, DollarSign, User, UserCog, Library } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 
 export function BottomNav() {
@@ -14,11 +14,12 @@ export function BottomNav() {
     { href: "/perfil", icon: User, label: "Perfil", testId: "button-nav-profile" },
   ];
 
-  // Therapists see: Dashboard, Clients, Calendar, Finances, Profile
+  // Therapists see: Dashboard, Clients, Calendar, Resources, Finances, Profile
   const therapistNavItems = [
     { href: "/", icon: Home, label: "Inicio", testId: "button-nav-home" },
     { href: "/clientes", icon: Users, label: "Clientes", testId: "button-nav-clients" },
-    { href: "/calendario", icon: Calendar, label: "Calendario", testId: "button-nav-calendar" },
+    { href: "/calendario", icon: Calendar, label: "Agenda", testId: "button-nav-calendar" },
+    { href: "/recursos", icon: Library, label: "Recursos", testId: "button-nav-recursos" },
     { href: "/finanzas", icon: DollarSign, label: "Finanzas", testId: "button-nav-finanzas" },
     { href: "/perfil", icon: User, label: "Perfil", testId: "button-nav-profile" },
   ];

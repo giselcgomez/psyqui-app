@@ -12,6 +12,7 @@ import ClientsPage from "@/pages/clients";
 import ClientDetailPage from "@/pages/client-detail";
 import CalendarPage from "@/pages/calendar";
 import FinanzasPage from "@/pages/finanzas";
+import RecursosPage from "@/pages/recursos";
 import TherapistsPage from "@/pages/therapists";
 import ProfilePage from "@/pages/profile";
 import SettingsPage from "@/pages/settings";
@@ -57,6 +58,11 @@ function Router() {
       <Route path="/finanzas">
         <ProtectedRoute>
           <FinanzasPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/recursos">
+        <ProtectedRoute>
+          <RecursosPage />
         </ProtectedRoute>
       </Route>
       <Route path="/terapeutas">
