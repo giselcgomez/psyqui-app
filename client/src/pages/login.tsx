@@ -73,10 +73,8 @@ export default function Login() {
           </form>
 
           <div className="mt-4 text-center">
-            <Link href="/reset-password-request">
-              <a className="text-sm text-muted-foreground hover:text-primary transition-colors" data-testid="link-forgot-password">
-                ¿Olvidaste tu contraseña?
-              </a>
+            <Link href="/reset-password-request" className="text-sm text-muted-foreground hover:text-primary transition-colors" data-testid="link-forgot-password">
+              ¿Olvidaste tu contraseña?
             </Link>
           </div>
           
