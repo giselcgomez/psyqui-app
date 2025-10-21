@@ -3,6 +3,11 @@
 -- ============================================
 -- Run this script in Supabase SQL Editor whenever you update the dev database schema
 -- This ensures production (Supabase) stays in sync with development (Replit PostgreSQL)
+--
+-- IMPORTANT: This script is safe to run multiple times
+-- - CREATE TABLE IF NOT EXISTS: Creates new tables only if they don't exist
+-- - ALTER TABLE with IF NOT EXISTS checks: Adds columns only if missing
+-- ============================================
 
 -- Enable UUID generation
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
@@ -19,28 +24,53 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT,
   phone TEXT,
   is_active INTEGER NOT NULL DEFAULT 1,
-  
-  -- Invitation system fields
-  invitation_token TEXT,
-  invitation_status TEXT DEFAULT 'pending',
-  invitation_expires_at TIMESTAMP,
-  
-  -- Subscription/tier fields
-  subscription_tier TEXT DEFAULT 'free',
-  subscription_status TEXT DEFAULT 'trial',
-  billing_date TEXT,
-  trial_ends_at TIMESTAMP,
-  
-  -- Stripe integration fields (per-therapist)
-  stripe_secret_key TEXT,
-  stripe_publishable_key TEXT,
-  
-  -- Password reset fields
-  reset_password_token TEXT,
-  reset_password_expires TIMESTAMP,
-  
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+-- Add columns to existing users table (safe if already present)
+DO $$ 
+BEGIN
+    -- Invitation system fields
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'invitation_token') THEN
+        ALTER TABLE users ADD COLUMN invitation_token TEXT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'invitation_status') THEN
+        ALTER TABLE users ADD COLUMN invitation_status TEXT DEFAULT 'pending';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'invitation_expires_at') THEN
+        ALTER TABLE users ADD COLUMN invitation_expires_at TIMESTAMP;
+    END IF;
+    
+    -- Subscription/tier fields
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'subscription_tier') THEN
+        ALTER TABLE users ADD COLUMN subscription_tier TEXT DEFAULT 'free';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'subscription_status') THEN
+        ALTER TABLE users ADD COLUMN subscription_status TEXT DEFAULT 'trial';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'billing_date') THEN
+        ALTER TABLE users ADD COLUMN billing_date TEXT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'trial_ends_at') THEN
+        ALTER TABLE users ADD COLUMN trial_ends_at TIMESTAMP;
+    END IF;
+    
+    -- Stripe integration fields (per-therapist)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'stripe_secret_key') THEN
+        ALTER TABLE users ADD COLUMN stripe_secret_key TEXT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'stripe_publishable_key') THEN
+        ALTER TABLE users ADD COLUMN stripe_publishable_key TEXT;
+    END IF;
+    
+    -- Password reset fields
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'reset_password_token') THEN
+        ALTER TABLE users ADD COLUMN reset_password_token TEXT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'reset_password_expires') THEN
+        ALTER TABLE users ADD COLUMN reset_password_expires TIMESTAMP;
+    END IF;
+END $$;
 
 -- ============================================
 -- CLIENTS TABLE
@@ -72,20 +102,27 @@ CREATE TABLE IF NOT EXISTS appointments (
   location_type TEXT NOT NULL DEFAULT 'presencial',
   status TEXT NOT NULL,
   date TEXT NOT NULL,
-  
-  -- Payment tracking fields
   payment_status TEXT NOT NULL DEFAULT 'Pendiente',
   payment_method TEXT,
   session_price INTEGER DEFAULT 0,
   amount_paid INTEGER DEFAULT 0,
   payment_date TEXT,
-  payment_notes TEXT,
-  
-  -- Stripe integration fields
-  stripe_payment_link TEXT,
-  stripe_payment_id TEXT,
-  stripe_paid_at TIMESTAMP
+  payment_notes TEXT
 );
+
+-- Add Stripe columns to existing appointments table
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'stripe_payment_link') THEN
+        ALTER TABLE appointments ADD COLUMN stripe_payment_link TEXT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'stripe_payment_id') THEN
+        ALTER TABLE appointments ADD COLUMN stripe_payment_id TEXT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'stripe_paid_at') THEN
+        ALTER TABLE appointments ADD COLUMN stripe_paid_at TIMESTAMP;
+    END IF;
+END $$;
 
 -- ============================================
 -- SESSION NOTES TABLE
@@ -163,12 +200,20 @@ COMMENT ON TABLE resources IS 'Shared resource library (PDFs, meditations) for c
 -- ============================================
 -- VERIFICATION QUERY
 -- ============================================
--- Run this to verify all tables were created successfully
+-- Run this to verify all tables and columns were created successfully
 SELECT 
   table_name, 
-  (SELECT COUNT(*) FROM information_schema.columns WHERE table_name = t.table_name) as column_count
+  (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = t.table_name) as column_count
 FROM information_schema.tables t
 WHERE table_schema = 'public' 
   AND table_type = 'BASE TABLE'
   AND table_name IN ('users', 'clients', 'appointments', 'session_notes', 'session_transcriptions', 'resources')
 ORDER BY table_name;
+
+-- Expected column counts:
+-- appointments: 19 columns
+-- clients: 10 columns  
+-- resources: 10 columns
+-- session_notes: 9 columns
+-- session_transcriptions: 13 columns
+-- users: 23 columns
