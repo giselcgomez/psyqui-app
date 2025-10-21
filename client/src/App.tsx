@@ -17,12 +17,16 @@ import ProfilePage from "@/pages/profile";
 import SettingsPage from "@/pages/settings";
 import AcceptInvitationPage from "@/pages/accept-invitation";
 import JoinCallPage from "@/pages/join-call";
+import ResetPasswordRequestPage from "@/pages/reset-password-request";
+import ResetPasswordPage from "@/pages/reset-password";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/login" component={LoginPage} />
+      <Route path="/reset-password-request" component={ResetPasswordRequestPage} />
+      <Route path="/reset-password/:token" component={ResetPasswordPage} />
       <Route path="/accept-invitation/:token" component={AcceptInvitationPage} />
       <Route path="/join/:roomId" component={JoinCallPage} />
       <Route path="/">

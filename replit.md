@@ -8,6 +8,25 @@ This project is a professional, mobile-first dashboard for mental health therapi
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (October 2025)
+
+### Password Reset System
+- Implemented complete password reset flow with email-based token verification
+- Added `/reset-password-request` page for users to request password reset
+- Added `/reset-password/:token` page for users to set new password with token validation
+- Backend API routes: `POST /api/auth/request-password-reset` and `POST /api/auth/reset-password`
+- Email service integration using Resend for sending reset instructions
+- Reset tokens expire after 1 hour for security
+- Added "¿Olvidaste tu contraseña?" link on login page
+
+### Client Management Enhancements
+- Added full CRUD operations for clients in therapist view
+- Edit client dialog with pre-populated form fields (name, phone, email, notes)
+- Delete client confirmation dialog with cascade deletion
+- CASCADE delete constraints on database level for appointments and session_notes when client is deleted
+- All client operations are properly isolated by therapist ID (multi-tenant security)
+- UI includes proper loading states and success/error toast notifications
+
 ## System Architecture
 
 ### Frontend Architecture
@@ -16,7 +35,7 @@ The frontend uses React with TypeScript, Vite for bundling, and Wouter for clien
 
 ### Backend Architecture
 
-The backend is built with Express.js and TypeScript, following a RESTful API design pattern. Data persistence is managed using Drizzle ORM with PostgreSQL (Neon serverless) as the database. Key API routes include authentication, admin dashboard for aggregated business metrics (excluding patient data), therapist management (invitations, subscriptions), and clinical data routes for appointments, clients, and session notes, with strict role-based access control to ensure HIPAA compliance and data isolation. The system integrates with VideoSDK for video calling, handling token generation and room creation. The database schema includes tables for Users (with roles, invitations, subscriptions), Appointments, Session Notes, Clients, and Session Transcriptions (for AI features in Pro/Enterprise tiers), all using UUID-based primary keys and `therapistId` for data segregation.
+The backend is built with Express.js and TypeScript, following a RESTful API design pattern. Data persistence is managed using Drizzle ORM with PostgreSQL (Neon serverless) as the database. Key API routes include authentication (with password reset via email), admin dashboard for aggregated business metrics (excluding patient data), therapist management (invitations, subscriptions), and clinical data routes for appointments, clients, and session notes, with strict role-based access control to ensure HIPAA compliance and data isolation. The system integrates with VideoSDK for video calling, handling token generation and room creation. The database schema includes tables for Users (with roles, invitations, subscriptions, password reset tokens), Appointments, Session Notes, Clients, and Session Transcriptions (for AI features in Pro/Enterprise tiers), all using UUID-based primary keys and `therapistId` for data segregation. Foreign key constraints include CASCADE delete for client-related data (appointments, session notes) to maintain referential integrity.
 
 ### Key Architectural Decisions
 

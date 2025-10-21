@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Link } from "wouter";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -70,6 +71,14 @@ export default function Login() {
               {isLoading ? "Iniciando sesión..." : "Iniciar Sesión"}
             </Button>
           </form>
+
+          <div className="mt-4 text-center">
+            <Link href="/reset-password-request">
+              <a className="text-sm text-muted-foreground hover:text-primary transition-colors" data-testid="link-forgot-password">
+                ¿Olvidaste tu contraseña?
+              </a>
+            </Link>
+          </div>
           
           <div className="mt-6 p-4 bg-muted rounded-md text-sm">
             <p className="font-semibold mb-2">Credenciales de prueba:</p>
