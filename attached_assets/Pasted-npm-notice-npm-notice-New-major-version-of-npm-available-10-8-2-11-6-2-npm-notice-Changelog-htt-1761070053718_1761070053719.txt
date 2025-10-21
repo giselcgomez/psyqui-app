@@ -1,0 +1,51 @@
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 11.6.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.2
+npm notice To update run: npm install -g npm@11.6.2
+npm notice
+
+2025-10-21T18:06:08Z info: Pushing pid1 binary layer...
+2025-10-21T18:06:09Z info: Pushing hosting layer...
+2025-10-21T18:06:09Z info: Pushing Repl layer...
+2025-10-21T18:06:10Z info: Created hosting layer
+2025-10-21T18:06:10Z info: Created pid1 binary layer
+2025-10-21T18:06:32Z info: Created Repl layer
+2025-10-21T18:06:34Z info: Pushed image manifest
+2025-10-21T18:06:36Z info: Pushed soci index manifest
+2025-10-21T18:06:36Z info: Pushed referrer manifest
+2025-10-21T18:06:39Z info: Creating Autoscale service
+2025-10-21T18:07:02Z info: Waiting for service to be ready
+  message: 'relation "resources" already exists, skipping',
+> NODE_ENV=production node dist/index.js
+  severity_local: 'NOTICE',
+  severity_local: 'ERROR',
+  severity: 'ERROR',
+    at TLSSocket.emit (node:events:524:28)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+> rest-express@1.0.0 start
+  file: 'parse_utilcmd.c',
+forwarding local port 5000 to external port 80 (mapped as 1104)
+  code: '42P07',
+    at TLSSocket.data (file:///home/runner/workspace/node_modules/postgres/src/connection.js:315:9)
+  severity: 'NOTICE',
+    at Readable.push (node:internal/streams/readable:392:5)
+    at handle (file:///home/runner/workspace/node_modules/postgres/src/connection.js:480:6)
+Error initializing sample data: PostgresError: column "reset_password_token" does not exist
+}
+✓ Connected to Supabase database
+✓ Resources table ready
+{
+starting up user application
+  routine: 'transformCreateStmt'
+  code: '42703',
+  line: '207',
+  position: '280',
+}
+    at TLSWrap.onStreamRead (node:internal/stream_base_commons:191:23) {
+  file: 'parse_relation.c',
+    at ErrorResponse (file:///home/runner/workspace/node_modules/postgres/src/connection.js:794:26)
+  line: '3716',
+    at addChunk (node:internal/streams/readable:561:12)
+  routine: 'errorMissingColumn'
+6:06:58 PM [express] serving on port 5000
+2025-10-21T18:07:04Z info: Deployment successful
