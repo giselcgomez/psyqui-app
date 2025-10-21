@@ -10,10 +10,11 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { FileText, Music, Search, Share2, Clock, Eye, Edit, Trash2 } from "lucide-react";
+import { FileText, Music, Search, Share2, Clock, Eye, Edit, Trash2, Plus, Upload } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
+import { ObjectUploader } from "@/components/ObjectUploader";
 import type { Resource } from "@shared/schema";
 
 export default function RecursosPage() {
@@ -22,6 +23,7 @@ export default function RecursosPage() {
   const [previewResource, setPreviewResource] = useState<Resource | null>(null);
   const [editResource, setEditResource] = useState<Resource | null>(null);
   const [deleteResource, setDeleteResource] = useState<Resource | null>(null);
+  const [showAddDialog, setShowAddDialog] = useState(false);
   const { toast } = useToast();
 
   const { data: resources = [], isLoading } = useQuery<Resource[]>({
@@ -65,6 +67,35 @@ export default function RecursosPage() {
       toast({
         title: "Error",
         description: "No se pudo eliminar el recurso",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: {
+      title: string;
+      description: string;
+      type: string;
+      category: string;
+      tier: string;
+      fileUrl: string;
+      durationMinutes?: number;
+    }) => {
+      return await apiRequest("POST", "/api/resources", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/resources"] });
+      toast({
+        title: "Recurso creado",
+        description: "El recurso se creó exitosamente",
+      });
+      setShowAddDialog(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo crear el recurso",
         variant: "destructive",
       });
     },
@@ -116,10 +147,22 @@ export default function RecursosPage() {
   return (
     <div className="container mx-auto p-4 max-w-6xl">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">Biblioteca de Recursos</h1>
-        <p className="text-muted-foreground">
-          Comparte ejercicios, meditaciones y material educativo con tus clientes
-        </p>
+        <div className="flex items-start justify-between mb-2">
+          <div>
+            <h1 className="text-3xl font-bold">Biblioteca de Recursos</h1>
+            <p className="text-muted-foreground mt-2">
+              Comparte ejercicios, meditaciones y material educativo con tus clientes
+            </p>
+          </div>
+          <Button
+            data-testid="button-add-resource"
+            onClick={() => setShowAddDialog(true)}
+            className="flex items-center gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Agregar Recurso
+          </Button>
+        </div>
       </div>
 
       <div className="mb-6 space-y-4">
@@ -348,6 +391,16 @@ export default function RecursosPage() {
         </AlertDialog>
       )}
 
+      {/* Add Resource Dialog */}
+      {showAddDialog && (
+        <AddResourceDialog
+          open={showAddDialog}
+          onOpenChange={setShowAddDialog}
+          onSave={(data) => createMutation.mutate(data)}
+          isPending={createMutation.isPending}
+        />
+      )}
+
       {/* Bottom Navigation */}
       <BottomNav />
     </div>
@@ -481,6 +534,223 @@ function EditResourceDialog({
               data-testid="button-save-edit"
             >
               {isPending ? "Guardando..." : "Guardar Cambios"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddResourceDialog({
+  open,
+  onOpenChange,
+  onSave,
+  isPending,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSave: (data: {
+    title: string;
+    description: string;
+    type: string;
+    category: string;
+    tier: string;
+    fileUrl: string;
+    durationMinutes?: number;
+  }) => void;
+  isPending: boolean;
+}) {
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    category: "respiracion",
+    tier: "free",
+    durationMinutes: "",
+    fileUrl: "",
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.fileUrl) {
+      alert("Por favor, sube un archivo primero");
+      return;
+    }
+
+    // Determine file type from extension
+    const extension = formData.fileUrl.split('.').pop()?.toLowerCase() || "";
+    let type = "pdf";
+    if (["mp3", "wav", "ogg"].includes(extension)) {
+      type = "audio";
+    } else if (["mp4", "webm", "mov"].includes(extension)) {
+      type = "video";
+    } else if (["jpg", "jpeg", "png", "gif", "webp"].includes(extension)) {
+      type = "image";
+    }
+
+    onSave({
+      title: formData.title,
+      description: formData.description,
+      category: formData.category,
+      tier: formData.tier,
+      type,
+      fileUrl: formData.fileUrl,
+      durationMinutes: formData.durationMinutes ? parseInt(formData.durationMinutes) : undefined,
+    });
+  };
+
+  const handleFileUpload = async () => {
+    const response = await fetch("/api/object-storage/get-presigned-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({}),
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to get upload URL");
+    }
+
+    const data = await response.json();
+    return {
+      method: "PUT" as const,
+      url: data.url,
+    };
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto" data-testid="dialog-add-resource">
+        <DialogHeader>
+          <DialogTitle>Agregar Recurso</DialogTitle>
+          <DialogDescription>
+            Sube un archivo (PDF, imagen, audio o video) y completa la información
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label>Archivo</Label>
+            <ObjectUploader
+              maxNumberOfFiles={1}
+              maxFileSize={104857600}
+              allowedFileTypes={[
+                ".pdf",
+                ".jpg", ".jpeg", ".png", ".gif", ".webp",
+                ".mp3", ".wav", ".ogg",
+                ".mp4", ".webm", ".mov"
+              ]}
+              onGetUploadParameters={handleFileUpload}
+              onComplete={(result) => {
+                if (result.successful && result.successful[0]) {
+                  const uploadedFile = result.successful[0];
+                  const objectPath = uploadedFile.response?.uploadURL?.split("?")[0] || "";
+                  setFormData({ ...formData, fileUrl: objectPath });
+                }
+              }}
+              buttonVariant="outline"
+            >
+              <Upload className="h-4 w-4 mr-2" />
+              {formData.fileUrl ? "Archivo cargado ✓" : "Seleccionar archivo"}
+            </ObjectUploader>
+            {formData.fileUrl && (
+              <p className="text-xs text-muted-foreground">
+                Archivo: {formData.fileUrl.split('/').pop()}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="add-title">Título *</Label>
+            <Input
+              id="add-title"
+              data-testid="input-add-title"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              required
+              placeholder="Ejercicio de respiración 4-7-8"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="add-description">Descripción *</Label>
+            <Textarea
+              id="add-description"
+              data-testid="input-add-description"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              required
+              rows={3}
+              placeholder="Técnica de respiración para reducir ansiedad..."
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="add-category">Categoría *</Label>
+              <Select
+                value={formData.category}
+                onValueChange={(value) => setFormData({ ...formData, category: value })}
+              >
+                <SelectTrigger id="add-category" data-testid="select-add-category">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="respiracion">Respiración</SelectItem>
+                  <SelectItem value="meditacion">Meditación</SelectItem>
+                  <SelectItem value="ejercicios">Ejercicios</SelectItem>
+                  <SelectItem value="psicoeducacion">Psicoeducación</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="add-tier">Nivel de Acceso *</Label>
+              <Select
+                value={formData.tier}
+                onValueChange={(value) => setFormData({ ...formData, tier: value })}
+              >
+                <SelectTrigger id="add-tier" data-testid="select-add-tier">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="free">Gratis</SelectItem>
+                  <SelectItem value="basic">Básico</SelectItem>
+                  <SelectItem value="pro">Pro</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="add-duration">Duración (minutos)</Label>
+            <Input
+              id="add-duration"
+              data-testid="input-add-duration"
+              type="number"
+              value={formData.durationMinutes}
+              onChange={(e) => setFormData({ ...formData, durationMinutes: e.target.value })}
+              placeholder="Opcional - ej: 10"
+            />
+          </div>
+
+          <div className="flex gap-2 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={() => onOpenChange(false)}
+              disabled={isPending}
+              data-testid="button-cancel-add"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              className="flex-1"
+              disabled={isPending || !formData.fileUrl}
+              data-testid="button-save-add"
+            >
+              {isPending ? "Creando..." : "Crear Recurso"}
             </Button>
           </div>
         </form>
