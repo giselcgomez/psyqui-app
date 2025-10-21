@@ -495,4 +495,112 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+/* Uppy File Upload Modal Styles */
+.uppy-Root {
+  font-family: inherit;
+}
+
+.uppy-DashboardModal {
+  z-index: 9999 !important;
+}
+
+.uppy-Dashboard-overlay {
+  z-index: 9998 !important;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.uppy-Dashboard-inner {
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  max-width: 750px;
+  max-height: 550px;
+}
+
+.uppy-Dashboard-innerWrap {
+  background: hsl(var(--card));
+  border-radius: 8px;
+}
+
+.uppy-Dashboard-AddFiles {
+  border: 2px dashed hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--card));
+}
+
+.uppy-Dashboard-AddFiles-title {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+
+.uppy-Dashboard-note {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+}
+
+.uppy-DashboardContent-bar {
+  background: hsl(var(--muted));
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.uppy-DashboardContent-title {
+  color: hsl(var(--foreground));
+  font-weight: 500;
+}
+
+.uppy-Dashboard-Item {
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.uppy-Dashboard-Item-name {
+  color: hsl(var(--foreground));
+}
+
+.uppy-Dashboard-Item-status {
+  color: hsl(var(--muted-foreground));
+}
+
+.uppy-size--md .uppy-Dashboard-Item-action--remove {
+  background: hsl(var(--destructive));
+  color: hsl(var(--destructive-foreground));
+}
+
+.uppy-size--md .uppy-Dashboard-Item-action--remove:hover {
+  background: hsl(var(--destructive));
+  opacity: 0.9;
+}
+
+.uppy-StatusBar {
+  background: hsl(var(--muted));
+  border-top: 1px solid hsl(var(--border));
+}
+
+.uppy-StatusBar-content {
+  color: hsl(var(--foreground));
+}
+
+.uppy-StatusBar-actionBtn--upload {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.uppy-StatusBar-actionBtn--upload:hover {
+  background: hsl(var(--primary));
+  opacity: 0.9;
+}
+
+button.uppy-u-reset.uppy-c-btn.uppy-Dashboard-browse {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+button.uppy-u-reset.uppy-c-btn.uppy-Dashboard-browse:hover {
+  opacity: 0.8;
+}
 }
