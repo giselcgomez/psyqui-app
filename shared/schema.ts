@@ -189,3 +189,30 @@ export const insertSessionTranscriptionSchema = createInsertSchema(sessionTransc
 
 export type InsertSessionTranscription = z.infer<typeof insertSessionTranscriptionSchema>;
 export type SessionTranscription = typeof sessionTranscriptions.$inferSelect;
+
+// Resources table - PDF guides and meditation files for client support
+export const resources = pgTable("resources", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  type: text("type").notNull(), // "pdf", "audio", "video"
+  fileUrl: text("file_url").notNull(), // URL to the resource file
+  category: text("category").notNull(), // "respiracion", "meditacion", "ejercicios", "psicoeducacion"
+  tier: text("tier").notNull().default("free"), // "free", "basic", "pro" - which tier has access
+  thumbnailUrl: text("thumbnail_url"), // Optional thumbnail image
+  durationMinutes: integer("duration_minutes"), // For audio/video resources
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertResourceSchema = createInsertSchema(resources).omit({
+  id: true,
+  createdAt: true,
+}).extend({
+  type: z.enum(["pdf", "audio", "video"]),
+  category: z.enum(["respiracion", "meditacion", "ejercicios", "psicoeducacion", "otros"]),
+  tier: z.enum(["free", "basic", "pro"]).default("free"),
+  durationMinutes: z.number().int().positive().optional(),
+});
+
+export type InsertResource = z.infer<typeof insertResourceSchema>;
+export type Resource = typeof resources.$inferSelect;

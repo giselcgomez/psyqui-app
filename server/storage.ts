@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, type SessionNote, type InsertSessionNote, appointments, users, clients, sessionNotes } from "@shared/schema";
+import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, type SessionNote, type InsertSessionNote, type Resource, type InsertResource, appointments, users, clients, sessionNotes, resources } from "@shared/schema";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -28,6 +28,10 @@ export interface IStorage {
   getSessionNoteByAppointmentId(appointmentId: string): Promise<SessionNote | undefined>;
   createSessionNote(note: InsertSessionNote): Promise<SessionNote>;
   updateSessionNote(id: string, note: Partial<InsertSessionNote>): Promise<SessionNote | undefined>;
+  
+  getResources(tier?: string): Promise<Resource[]>;
+  getResourceById(id: string): Promise<Resource | undefined>;
+  createResource(resource: InsertResource): Promise<Resource>;
   
   initializeSampleData(): Promise<void>;
 }
@@ -140,6 +144,23 @@ class DbStorage implements IStorage {
 
   async updateSessionNote(id: string, noteData: Partial<InsertSessionNote>): Promise<SessionNote | undefined> {
     const result = await db.update(sessionNotes).set(noteData).where(eq(sessionNotes.id, id)).returning();
+    return result[0];
+  }
+
+  async getResources(tier?: string): Promise<Resource[]> {
+    if (tier) {
+      return await db.select().from(resources).where(eq(resources.tier, tier));
+    }
+    return await db.select().from(resources);
+  }
+
+  async getResourceById(id: string): Promise<Resource | undefined> {
+    const result = await db.select().from(resources).where(eq(resources.id, id)).limit(1);
+    return result[0];
+  }
+
+  async createResource(insertResource: InsertResource): Promise<Resource> {
+    const result = await db.insert(resources).values(insertResource).returning();
     return result[0];
   }
 
@@ -292,6 +313,64 @@ class DbStorage implements IStorage {
       for (const appointment of sampleAppointments) {
         await this.createAppointment(appointment);
       }
+
+      // Create sample resources for the library
+      const sampleResources = [
+        {
+          title: "Ejercicio de Respiración 4-7-8",
+          description: "Técnica de respiración profunda para reducir ansiedad y promover la relajación. Ideal para usar antes de dormir o en momentos de estrés.",
+          type: "pdf" as const,
+          fileUrl: "https://example.com/resources/respiracion-4-7-8.pdf",
+          category: "respiracion" as const,
+          tier: "free" as const,
+        },
+        {
+          title: "Registro de Pensamientos Automáticos",
+          description: "Hoja de trabajo para identificar y cuestionar pensamientos automáticos negativos. Herramienta fundamental de la terapia cognitivo-conductual.",
+          type: "pdf" as const,
+          fileUrl: "https://example.com/resources/registro-pensamientos.pdf",
+          category: "ejercicios" as const,
+          tier: "free" as const,
+        },
+        {
+          title: "Meditación Guiada: Escaneo Corporal",
+          description: "Meditación de 10 minutos para conectar con el cuerpo y liberar tensiones. Narrada en español con música relajante de fondo.",
+          type: "audio" as const,
+          fileUrl: "https://example.com/resources/escaneo-corporal.mp3",
+          category: "meditacion" as const,
+          tier: "free" as const,
+          durationMinutes: 10,
+        },
+        {
+          title: "Entendiendo la Ansiedad",
+          description: "Guía psicoeducativa que explica qué es la ansiedad, sus síntomas y estrategias de manejo. Lenguaje claro y accesible.",
+          type: "pdf" as const,
+          fileUrl: "https://example.com/resources/entendiendo-ansiedad.pdf",
+          category: "psicoeducacion" as const,
+          tier: "basic" as const,
+        },
+        {
+          title: "Meditación para Dormir Mejor",
+          description: "Meditación de 15 minutos diseñada para facilitar el sueño. Incluye visualizaciones y ejercicios de relajación progresiva.",
+          type: "audio" as const,
+          fileUrl: "https://example.com/resources/dormir-mejor.mp3",
+          category: "meditacion" as const,
+          tier: "basic" as const,
+          durationMinutes: 15,
+        },
+        {
+          title: "Plan de Prevención de Recaídas",
+          description: "Herramienta para identificar señales de alarma y crear un plan de acción personalizado. Para uso en terapia avanzada.",
+          type: "pdf" as const,
+          fileUrl: "https://example.com/resources/prevencion-recaidas.pdf",
+          category: "ejercicios" as const,
+          tier: "pro" as const,
+        },
+      ];
+
+      for (const resource of sampleResources) {
+        await this.createResource(resource);
+      }
     }
   }
 }
@@ -301,12 +380,14 @@ class MemStorage implements IStorage {
   private clients: Map<string, Client>;
   private appointments: Map<string, Appointment>;
   private notes: Map<string, SessionNote>;
+  private resources: Map<string, Resource>;
 
   constructor() {
     this.users = new Map();
     this.clients = new Map();
     this.appointments = new Map();
     this.notes = new Map();
+    this.resources = new Map();
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -493,6 +574,31 @@ class MemStorage implements IStorage {
     return updated;
   }
 
+  async getResources(tier?: string): Promise<Resource[]> {
+    const allResources = Array.from(this.resources.values());
+    if (tier) {
+      return allResources.filter(resource => resource.tier === tier);
+    }
+    return allResources;
+  }
+
+  async getResourceById(id: string): Promise<Resource | undefined> {
+    return this.resources.get(id);
+  }
+
+  async createResource(insertResource: InsertResource): Promise<Resource> {
+    const id = randomUUID();
+    const resource: Resource = {
+      ...insertResource,
+      id,
+      thumbnailUrl: insertResource.thumbnailUrl ?? null,
+      durationMinutes: insertResource.durationMinutes ?? null,
+      createdAt: new Date(),
+    };
+    this.resources.set(id, resource);
+    return resource;
+  }
+
   async initializeSampleData(): Promise<void> {
     const today = new Date().toISOString().split('T')[0];
     
@@ -653,6 +759,60 @@ class MemStorage implements IStorage {
     sampleAppointments.forEach(apt => {
       this.appointments.set(apt.id, apt);
     });
+
+    // Create sample resources for the library
+    const sampleResources = [
+      await this.createResource({
+        title: "Ejercicio de Respiración 4-7-8",
+        description: "Técnica de respiración profunda para reducir ansiedad y promover la relajación. Ideal para usar antes de dormir o en momentos de estrés.",
+        type: "pdf",
+        fileUrl: "https://example.com/resources/respiracion-4-7-8.pdf",
+        category: "respiracion",
+        tier: "free",
+      }),
+      await this.createResource({
+        title: "Registro de Pensamientos Automáticos",
+        description: "Hoja de trabajo para identificar y cuestionar pensamientos automáticos negativos. Herramienta fundamental de la terapia cognitivo-conductual.",
+        type: "pdf",
+        fileUrl: "https://example.com/resources/registro-pensamientos.pdf",
+        category: "ejercicios",
+        tier: "free",
+      }),
+      await this.createResource({
+        title: "Meditación Guiada: Escaneo Corporal",
+        description: "Meditación de 10 minutos para conectar con el cuerpo y liberar tensiones. Narrada en español con música relajante de fondo.",
+        type: "audio",
+        fileUrl: "https://example.com/resources/escaneo-corporal.mp3",
+        category: "meditacion",
+        tier: "free",
+        durationMinutes: 10,
+      }),
+      await this.createResource({
+        title: "Entendiendo la Ansiedad",
+        description: "Guía psicoeducativa que explica qué es la ansiedad, sus síntomas y estrategias de manejo. Lenguaje claro y accesible.",
+        type: "pdf",
+        fileUrl: "https://example.com/resources/entendiendo-ansiedad.pdf",
+        category: "psicoeducacion",
+        tier: "basic",
+      }),
+      await this.createResource({
+        title: "Meditación para Dormir Mejor",
+        description: "Meditación de 15 minutos diseñada para facilitar el sueño. Incluye visualizaciones y ejercicios de relajación progresiva.",
+        type: "audio",
+        fileUrl: "https://example.com/resources/dormir-mejor.mp3",
+        category: "meditacion",
+        tier: "basic",
+        durationMinutes: 15,
+      }),
+      await this.createResource({
+        title: "Plan de Prevención de Recaídas",
+        description: "Herramienta para identificar señales de alarma y crear un plan de acción personalizado. Para uso en terapia avanzada.",
+        type: "pdf",
+        fileUrl: "https://example.com/resources/prevencion-recaidas.pdf",
+        category: "ejercicios",
+        tier: "pro",
+      }),
+    ];
   }
 }
 
@@ -706,5 +866,8 @@ export const storage = {
   getSessionNoteByAppointmentId: async (appointmentId: string) => (await storagePromise).getSessionNoteByAppointmentId(appointmentId),
   createSessionNote: async (note: InsertSessionNote) => (await storagePromise).createSessionNote(note),
   updateSessionNote: async (id: string, note: Partial<InsertSessionNote>) => (await storagePromise).updateSessionNote(id, note),
+  getResources: async (tier?: string) => (await storagePromise).getResources(tier),
+  getResourceById: async (id: string) => (await storagePromise).getResourceById(id),
+  createResource: async (resource: InsertResource) => (await storagePromise).createResource(resource),
   initializeSampleData: async () => (await storagePromise).initializeSampleData(),
 };

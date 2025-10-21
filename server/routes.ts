@@ -968,6 +968,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============ Resource Library Routes ============
+
+  // Get all resources (filtered by user's subscription tier)
+  app.get("/api/resources", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const allResources = await storage.getResources();
+      
+      // Filter resources based on user's subscription tier
+      const tierHierarchy = { free: 0, basic: 1, pro: 2 };
+      const userTierLevel = tierHierarchy[user.subscriptionTier as keyof typeof tierHierarchy] || 0;
+      
+      const accessibleResources = allResources.filter(resource => {
+        const resourceTierLevel = tierHierarchy[resource.tier as keyof typeof tierHierarchy] || 0;
+        return resourceTierLevel <= userTierLevel;
+      });
+      
+      res.json(accessibleResources);
+    } catch (error) {
+      console.error("Error fetching resources:", error);
+      res.status(500).json({ error: "Error al obtener recursos" });
+    }
+  });
+
+  // Get a single resource by ID
+  app.get("/api/resources/:id", isAuthenticated, async (req, res) => {
+    try {
+      const resource = await storage.getResourceById(req.params.id);
+      if (!resource) {
+        return res.status(404).json({ error: "Recurso no encontrado" });
+      }
+      res.json(resource);
+    } catch (error) {
+      console.error("Error fetching resource:", error);
+      res.status(500).json({ error: "Error al obtener recurso" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
