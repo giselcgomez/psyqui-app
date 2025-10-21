@@ -160,7 +160,6 @@ export default function RecursosPage() {
           Mostrando {filteredResources.length} de {resources.length} recursos
         </div>
       )}
-      </div>
 
       {/* Preview Dialog */}
       {previewResource && (

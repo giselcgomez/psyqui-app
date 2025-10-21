@@ -1,17 +1,31 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Mail, Phone, MapPin, AlertCircle, Calendar, Clock, CheckCircle2, DollarSign, FileText, User } from "lucide-react";
+import { ArrowLeft, Mail, Phone, MapPin, AlertCircle, Calendar, Clock, CheckCircle2, DollarSign, FileText, User, Video, Library } from "lucide-react";
 import { Link, useParams } from "wouter";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { BottomNav } from "@/components/bottom-nav";
-import type { Client, Appointment } from "@shared/schema";
+import { SessionNotesDialog } from "@/components/session-notes-dialog";
+import { PaymentDialog } from "@/components/payment-dialog";
+import { VideoCallRoom } from "@/components/video-call-room";
+import { useAuth } from "@/contexts/auth-context";
+import { useToast } from "@/hooks/use-toast";
+import type { Client, Appointment, SessionNote } from "@shared/schema";
 
 export default function ClientDetailPage() {
   const params = useParams<{ id: string }>();
   const clientId = params.id;
+  const [notesDialogOpen, setNotesDialogOpen] = useState(false);
+  const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [videoCallOpen, setVideoCallOpen] = useState(false);
+  const { user } = useAuth();
+  const { toast } = useToast();
+  
+  // Check if user has access to video calls (Basic tier or higher)
+  const hasVideoAccess = user?.subscriptionTier !== "free";
 
   const { data: client, isLoading: isLoadingClient, error: clientError } = useQuery<Client>({
     queryKey: ["/api/clients", clientId],
@@ -19,6 +33,10 @@ export default function ClientDetailPage() {
 
   const { data: allAppointments, isLoading: isLoadingAppointments } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
+  });
+  
+  const { data: sessionNotes } = useQuery<SessionNote[]>({
+    queryKey: ["/api/clients", clientId, "notes"],
   });
 
   const clientAppointments = allAppointments?.filter(apt => apt.clientId === clientId) || [];
@@ -72,6 +90,14 @@ export default function ClientDetailPage() {
       .join("")
       .toUpperCase()
       .slice(0, 2);
+  };
+
+  const getWhatsAppLink = (phone: string) => {
+    // Remove any non-digit characters and format for Mexican numbers
+    const cleanPhone = phone.replace(/\D/g, '');
+    // Add Mexico country code (52) if not present
+    const fullPhone = cleanPhone.length === 10 ? `52${cleanPhone}` : cleanPhone;
+    return `https://wa.me/${fullPhone}`;
   };
 
   if (clientError || (!isLoadingClient && !client)) {
@@ -156,6 +182,79 @@ export default function ClientDetailPage() {
 
       {/* Main content */}
       <div className="px-4 -mt-6 space-y-4">
+        {/* Action Buttons */}
+        <Card className="rounded-xl shadow-md p-4" data-testid="card-actions">
+          <div className="grid grid-cols-3 gap-2 mb-2">
+            {client.phone && (
+              <a
+                href={getWhatsAppLink(client.phone)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full"
+                data-testid="link-whatsapp-client"
+              >
+                <Button
+                  variant="outline"
+                  className="w-full text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
+                >
+                  <Phone className="h-4 w-4 mr-2" />
+                  WhatsApp
+                </Button>
+              </a>
+            )}
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => {
+                if (!hasVideoAccess) {
+                  toast({
+                    title: "Función Premium",
+                    description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                    variant: "destructive",
+                  });
+                } else {
+                  setVideoCallOpen(true);
+                }
+              }}
+              disabled={!hasVideoAccess}
+              data-testid="button-video-client"
+            >
+              <Video className="h-4 w-4 mr-2" />
+              Video
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => setPaymentDialogOpen(true)}
+              data-testid="button-payment-client"
+            >
+              <DollarSign className="h-4 w-4 mr-2" />
+              Pago
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Link href="/recursos">
+              <Button
+                variant="outline"
+                className="w-full"
+                data-testid="button-library-client"
+              >
+                <Library className="h-4 w-4 mr-2" />
+                Biblioteca
+              </Button>
+            </Link>
+            <Button
+              variant="default"
+              className="w-full"
+              onClick={() => setNotesDialogOpen(true)}
+              data-testid="button-notes-client"
+            >
+              <FileText className="h-4 w-4 mr-2" />
+              Ver Notas
+            </Button>
+          </div>
+        </Card>
+
         {/* Personal Information */}
         <Card className="rounded-xl shadow-md p-6" data-testid="card-personal-info">
           <h2 className="text-lg font-semibold text-foreground mb-4">Información Personal</h2>
@@ -256,9 +355,37 @@ export default function ClientDetailPage() {
           </Card>
         )}
 
+        {/* Session Notes */}
+        <Card className="rounded-xl shadow-md p-6" data-testid="card-session-notes">
+          <h2 className="text-lg font-semibold text-foreground mb-4">Notas de Sesión</h2>
+          {sessionNotes && sessionNotes.length > 0 ? (
+            <div className="space-y-3">
+              {sessionNotes.slice(0, 5).map((note) => (
+                <div
+                  key={note.id}
+                  className="bg-background rounded-lg p-4 border border-border"
+                  data-testid={`session-note-${note.id}`}
+                >
+                  <div className="flex items-start justify-between mb-2">
+                    <p className="text-xs text-muted-foreground">
+                      {note.date && format(new Date(note.date), "d 'de' MMMM 'de' yyyy", { locale: es })}
+                    </p>
+                  </div>
+                  <p className="text-sm text-foreground line-clamp-3">{note.notes}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+              <p className="text-muted-foreground text-sm">No hay notas de sesión registradas</p>
+            </div>
+          )}
+        </Card>
+
         {/* Appointment History */}
         <Card className="rounded-xl shadow-md p-6" data-testid="card-history">
-          <h2 className="text-lg font-semibold text-foreground mb-4">Historial de Sesiones</h2>
+          <h2 className="text-lg font-semibold text-foreground mb-4">Historial de Citas</h2>
           {pastAppointments.length > 0 ? (
             <div className="space-y-3">
               {pastAppointments.map((appointment) => (
@@ -293,11 +420,53 @@ export default function ClientDetailPage() {
           ) : (
             <div className="text-center py-8">
               <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground text-sm">No hay sesiones pasadas registradas</p>
+              <p className="text-muted-foreground text-sm">No hay citas pasadas registradas</p>
             </div>
           )}
         </Card>
       </div>
+
+      {/* Session Notes Dialog */}
+      {notesDialogOpen && (
+        <SessionNotesDialog
+          open={notesDialogOpen}
+          onOpenChange={setNotesDialogOpen}
+          appointmentId=""
+          clientId={clientId || ""}
+          clientName={client?.name || ""}
+        />
+      )}
+
+      {/* Payment Dialog */}
+      {paymentDialogOpen && client && (
+        <PaymentDialog
+          open={paymentDialogOpen}
+          onOpenChange={setPaymentDialogOpen}
+          appointment={{
+            id: "",
+            clientId: clientId || "",
+            clientName: client.name,
+            clientPhone: client.phone || "",
+            date: format(new Date(), "yyyy-MM-dd"),
+            time: "00:00",
+            sessionType: "Seguimiento",
+            status: "Confirmada",
+            paymentStatus: "Pendiente",
+            therapistId: user?.id || "",
+            locationType: "presencial",
+          }}
+        />
+      )}
+
+      {/* Video Call Room */}
+      {videoCallOpen && client && (
+        <VideoCallRoom
+          open={videoCallOpen}
+          onOpenChange={setVideoCallOpen}
+          appointmentId="adhoc-call"
+          clientName={client.name}
+        />
+      )}
 
       {/* Bottom Navigation */}
       <BottomNav />
