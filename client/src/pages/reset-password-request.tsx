@@ -108,11 +108,9 @@ export default function ResetPasswordRequest() {
           </form>
 
           <div className="mt-4 text-center">
-            <Link href="/login">
-              <a className="text-sm text-muted-foreground hover:text-primary transition-colors" data-testid="link-back-to-login">
-                <ArrowLeft className="w-3 h-3 inline mr-1" />
-                Volver al login
-              </a>
+            <Link href="/login" className="text-sm text-muted-foreground hover:text-primary transition-colors" data-testid="link-back-to-login">
+              <ArrowLeft className="w-3 h-3 inline mr-1" />
+              Volver al login
             </Link>
           </div>
         </CardContent>
