@@ -131,7 +131,8 @@ export default function RecursosPage() {
   };
 
   const handleShareWhatsApp = (resource: Resource) => {
-    const message = `Hola! Te comparto este recurso: *${resource.title}*\n\n${resource.description}\n\n${resource.fileUrl}`;
+    const fullUrl = `${window.location.origin}${resource.fileUrl}`;
+    const message = `Hola! Te comparto este recurso: *${resource.title}*\n\n${resource.description}\n\n${fullUrl}`;
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
   };

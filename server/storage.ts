@@ -1,6 +1,6 @@
 import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, type SessionNote, type InsertSessionNote, type Resource, type InsertResource, appointments, users, clients, sessionNotes, resources } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -151,9 +151,9 @@ class DbStorage implements IStorage {
 
   async getResources(tier?: string): Promise<Resource[]> {
     if (tier) {
-      return await db.select().from(resources).where(eq(resources.tier, tier));
+      return await db.select().from(resources).where(eq(resources.tier, tier)).orderBy(desc(resources.createdAt));
     }
-    return await db.select().from(resources);
+    return await db.select().from(resources).orderBy(desc(resources.createdAt));
   }
 
   async getResourceById(id: string): Promise<Resource | undefined> {
@@ -632,10 +632,8 @@ class MemStorage implements IStorage {
 
   async getResources(tier?: string): Promise<Resource[]> {
     const allResources = Array.from(this.resources.values());
-    if (tier) {
-      return allResources.filter(resource => resource.tier === tier);
-    }
-    return allResources;
+    const filtered = tier ? allResources.filter(resource => resource.tier === tier) : allResources;
+    return filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
   async getResourceById(id: string): Promise<Resource | undefined> {
