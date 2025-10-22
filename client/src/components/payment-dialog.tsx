@@ -113,6 +113,17 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
   });
 
   const generatePaymentLink = async () => {
+    // If payment link already exists, just copy it instead of generating a new one
+    if (appointment.stripePaymentLink) {
+      await navigator.clipboard.writeText(appointment.stripePaymentLink);
+      setGeneratedPaymentLink(appointment.stripePaymentLink);
+      toast({
+        title: "Link copiado",
+        description: "El link de pago ya existía y ha sido copiado al portapapeles",
+      });
+      return;
+    }
+
     setIsGeneratingLink(true);
     try {
       const response = await apiRequest("POST", `/api/appointments/${appointment.id}/create-payment-link`, {});
