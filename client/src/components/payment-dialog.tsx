@@ -293,7 +293,7 @@ Saludos!`;
             )}
             
             {/* Commission Info for Basic Tier */}
-            {hasStripeAccess && userTier === "basico" && (
+            {hasStripeAccess && userTier === "basic" && (
               <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800" data-testid="alert-commission-info">
                 <AlertCircle className="h-4 w-4 text-amber-600" />
                 <AlertDescription>
