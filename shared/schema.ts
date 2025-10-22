@@ -14,12 +14,15 @@ export const clients = pgTable("clients", {
   address: text("address"),
   emergencyContact: text("emergency_contact"),
   notes: text("notes"),
+  notificationPreferences: text("notification_preferences").notNull().default("both"), // "email" | "whatsapp" | "both"
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const insertClientSchema = createInsertSchema(clients).omit({
   id: true,
   createdAt: true,
+}).extend({
+  notificationPreferences: z.enum(["email", "whatsapp", "both"]).default("both").optional(),
 });
 
 export type InsertClient = z.infer<typeof insertClientSchema>;
@@ -52,6 +55,9 @@ export const appointments = pgTable("appointments", {
   stripeAccountType: text("stripe_account_type"), // "platform" (Psyqui account) | "custom" (therapist's own) | null
   commissionAmount: integer("commission_amount").default(0), // Psyqui's commission in cents (MXN)
   therapistNetAmount: integer("therapist_net_amount").default(0), // Therapist's earnings after commission in cents (MXN)
+  // Notification tracking fields
+  lastReminderSent: timestamp("last_reminder_sent"), // Last time any reminder was sent
+  paymentReminderCount: integer("payment_reminder_count").default(0), // Count of payment reminders sent (max 2: 24hrs + 1week)
 });
 
 // Backend validation schema (includes therapistId)
@@ -252,3 +258,31 @@ export const insertTherapistBalanceSchema = createInsertSchema(therapistBalances
 
 export type InsertTherapistBalance = z.infer<typeof insertTherapistBalanceSchema>;
 export type TherapistBalance = typeof therapistBalances.$inferSelect;
+
+// Notifications Log table - Track all sent notifications to avoid duplicates
+export const notificationsLog = pgTable("notifications_log", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
+  appointmentId: varchar("appointment_id").references(() => appointments.id).notNull(),
+  clientId: varchar("client_id").references(() => clients.id, { onDelete: 'cascade' }),
+  recipientType: text("recipient_type").notNull(), // "client" | "therapist"
+  notificationType: text("notification_type").notNull(), // "appointment_reminder_30min" | "appointment_reminder_15min" | "payment_reminder_24hrs" | "payment_reminder_1week" | "daily_summary"
+  channel: text("channel").notNull(), // "email" | "whatsapp"
+  recipientContact: text("recipient_contact").notNull(), // Email address or phone number
+  status: text("status").notNull().default("sent"), // "sent" | "failed" | "pending"
+  errorMessage: text("error_message"), // Error details if failed
+  sentAt: timestamp("sent_at").defaultNow().notNull(),
+});
+
+export const insertNotificationLogSchema = createInsertSchema(notificationsLog).omit({
+  id: true,
+  sentAt: true,
+}).extend({
+  recipientType: z.enum(["client", "therapist"]),
+  notificationType: z.enum(["appointment_reminder_30min", "appointment_reminder_15min", "payment_reminder_24hrs", "payment_reminder_1week", "daily_summary"]),
+  channel: z.enum(["email", "whatsapp"]),
+  status: z.enum(["sent", "failed", "pending"]).default("sent"),
+});
+
+export type InsertNotificationLog = z.infer<typeof insertNotificationLogSchema>;
+export type NotificationLog = typeof notificationsLog.$inferSelect;
