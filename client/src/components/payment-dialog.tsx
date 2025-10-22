@@ -148,18 +148,8 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
     }
   };
 
-  const sendViaWhatsApp = () => {
+  const sendViaWhatsApp = async () => {
     if (!paymentLink) return;
-    
-    const clientPhone = appointment.clientPhone?.replace(/\D/g, ''); // Remove non-digits
-    if (!clientPhone) {
-      toast({
-        title: "Teléfono no disponible",
-        description: "El cliente no tiene un número de teléfono registrado",
-        variant: "destructive",
-      });
-      return;
-    }
 
     const therapistName = user?.fullName || "tu terapeuta";
     const clientName = appointment.clientName;
@@ -186,10 +176,19 @@ Si tienes alguna pregunta o necesitas reprogramar, escríbeme por aquí.
 
 Saludos!`;
 
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/${clientPhone}?text=${encodedMessage}`;
-    
-    window.open(whatsappUrl, '_blank');
+    try {
+      await navigator.clipboard.writeText(message);
+      toast({
+        title: "¡Mensaje copiado!",
+        description: "Ahora puedes pegarlo en WhatsApp y enviarlo a " + clientName,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "No se pudo copiar el mensaje",
+        variant: "destructive",
+      });
+    }
   };
 
   const onSubmit = (data: PaymentFormData) => {
@@ -262,11 +261,10 @@ Saludos!`;
                 <Button
                   className="flex-1 justify-start bg-green-600 hover:bg-green-700 text-white"
                   onClick={sendViaWhatsApp}
-                  disabled={!appointment.clientPhone}
                   data-testid="button-send-whatsapp"
                 >
                   <MessageCircle className="h-4 w-4 mr-2" />
-                  Enviar WhatsApp
+                  Copiar para WhatsApp
                 </Button>
                 <Button
                   variant="outline"
