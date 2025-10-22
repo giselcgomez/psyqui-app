@@ -60,7 +60,7 @@ export const insertAppointmentSchema = createInsertSchema(appointments).omit({
 }).extend({
   therapistId: z.string().optional(), // Optional - backend will inject from session
   clientPhone: z.string().optional().refine(
-    (val) => !val || /^\+?[0-9]{10,15}$/.test(val),
+    (val) => !val || val.replace(/\D/g, '').length >= 10,
     { message: "Formato de teléfono inválido" }
   ),
   locationType: z.enum(["online", "presencial"]).default("presencial"),
