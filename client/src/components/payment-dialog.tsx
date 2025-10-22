@@ -297,9 +297,14 @@ Saludos!`;
               <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800" data-testid="alert-commission-info">
                 <AlertCircle className="h-4 w-4 text-amber-600" />
                 <AlertDescription>
-                  <p className="text-sm text-amber-900 dark:text-amber-100">
-                    <strong>Comisión del 3%</strong> - Psyqui procesa el pago por ti. Actualiza a Plan Profesional para usar tus propias claves de Stripe sin comisión.
-                  </p>
+                  <div className="space-y-1">
+                    <p className="text-sm text-amber-900 dark:text-amber-100">
+                      <strong>Comisión del 3%</strong> - Psyqui procesa el pago por ti (adicional a la tarifa de procesamiento de Stripe ~2.9%).
+                    </p>
+                    <p className="text-xs text-amber-700 dark:text-amber-300">
+                      Actualiza a Plan Profesional para usar tus propias claves de Stripe sin comisión de Psyqui.
+                    </p>
+                  </div>
                 </AlertDescription>
               </Alert>
             )}
