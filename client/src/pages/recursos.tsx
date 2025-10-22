@@ -164,9 +164,9 @@ export default function RecursosPage() {
       setSharedResource(resource);
       
       toast({
-        title: "¡Copiado!",
+        title: "¡Link copiado!",
         description: clientInfo 
-          ? "Link copiado. Ahora puedes enviarlo por WhatsApp."
+          ? "Clic en 'Copiar para WhatsApp' para mensaje personalizado"
           : "El enlace ha sido copiado al portapapeles.",
       });
     }).catch(() => {
@@ -178,18 +178,8 @@ export default function RecursosPage() {
     });
   };
 
-  const sendViaWhatsApp = () => {
+  const sendViaWhatsApp = async () => {
     if (!sharedResource || !clientInfo) return;
-    
-    const clientPhone = clientInfo.clientPhone?.replace(/\D/g, ''); // Remove non-digits
-    if (!clientPhone) {
-      toast({
-        title: "Teléfono no disponible",
-        description: "El cliente no tiene un número de teléfono registrado",
-        variant: "destructive",
-      });
-      return;
-    }
 
     const fullUrl = `${window.location.origin}${sharedResource.fileUrl}`;
     const clientName = clientInfo.clientName;
@@ -208,15 +198,24 @@ Cualquier duda, me escribes!
 
 Saludos!`;
 
-    const encodedMessage = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/${clientPhone}?text=${encodedMessage}`;
-    
-    window.open(whatsappUrl, '_blank');
-    
-    // Clear after sending
-    setTimeout(() => {
-      setSharedResource(null);
-    }, 1000);
+    try {
+      await navigator.clipboard.writeText(message);
+      toast({
+        title: "¡Mensaje copiado!",
+        description: "Ahora puedes pegarlo en WhatsApp y enviarlo a " + clientName,
+      });
+      
+      // Clear after copying
+      setTimeout(() => {
+        setSharedResource(null);
+      }, 2000);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "No se pudo copiar el mensaje",
+        variant: "destructive",
+      });
+    }
   };
 
   if (isLoading) {
@@ -252,48 +251,38 @@ Saludos!`;
       {clientInfo && (
         <Alert className="mb-6" data-testid="alert-sharing-with-client">
           <User className="h-4 w-4" />
-          <AlertDescription className="flex items-center justify-between">
-            <div>
+          <AlertDescription className="flex items-center justify-between gap-4">
+            <div className="flex-1 min-w-0">
               <span className="font-medium">Compartiendo con: {clientInfo.clientName}</span>
               <span className="text-muted-foreground ml-2 text-sm">
                 • Cita: {clientInfo.appointmentDate} a las {clientInfo.appointmentTime}
               </span>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearClientInfo}
-              data-testid="button-clear-client"
-            >
-              <X className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {sharedResource && (
+                <Button
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                  size="sm"
+                  onClick={sendViaWhatsApp}
+                  data-testid="button-send-whatsapp"
+                >
+                  <MessageCircle className="h-4 w-4 mr-2" />
+                  Copiar para WhatsApp
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearClientInfo}
+                data-testid="button-clear-client"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
           </AlertDescription>
         </Alert>
       )}
 
-      {/* Shared Resource - WhatsApp Action */}
-      {sharedResource && clientInfo && (
-        <Alert className="mb-6 bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800" data-testid="alert-resource-copied">
-          <Share2 className="h-4 w-4 text-green-600 dark:text-green-400" />
-          <AlertDescription className="flex items-center justify-between gap-2">
-            <div className="flex-1">
-              <span className="font-medium text-green-900 dark:text-green-100">
-                Link copiado: {sharedResource.title}
-              </span>
-            </div>
-            <Button
-              className="bg-green-600 hover:bg-green-700 text-white"
-              size="sm"
-              onClick={sendViaWhatsApp}
-              disabled={!clientInfo.clientPhone}
-              data-testid="button-send-whatsapp"
-            >
-              <MessageCircle className="h-4 w-4 mr-2" />
-              Enviar WhatsApp
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
 
       <div className="mb-6 space-y-4">
         <div className="relative">
