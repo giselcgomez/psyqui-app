@@ -46,6 +46,10 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
   const [isGeneratingLink, setIsGeneratingLink] = useState(false);
   const [generatedPaymentLink, setGeneratedPaymentLink] = useState<string | null>(null);
 
+  // Check subscription tier
+  const userTier = user?.subscriptionTier || "free";
+  const hasStripeAccess = userTier !== "free"; // Basic, Pro, Enterprise can use Stripe
+
   // Check if Stripe is configured
   const { data: stripeConfig } = useQuery<StripeConfig>({
     queryKey: ["/api/therapist/stripe-config"],
@@ -248,8 +252,30 @@ Saludos!`;
           <div className="space-y-3 mb-4">
             <p className="text-sm font-medium">Acciones Rápidas:</p>
             
-            {/* Stripe Not Configured Warning */}
-            {!stripeConfig?.hasStripeConfigured && (
+            {/* Free Tier Upgrade Prompt */}
+            {!hasStripeAccess && (
+              <Alert className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800" data-testid="alert-stripe-upgrade">
+                <AlertCircle className="h-4 w-4 text-blue-600" />
+                <AlertDescription>
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                      Mejora a Plan Básico para usar Stripe
+                    </p>
+                    <p className="text-sm text-blue-700 dark:text-blue-300">
+                      Los pagos con Stripe están disponibles desde el plan Básico ($299/mes)
+                    </p>
+                    <Link href="/perfil">
+                      <Button size="sm" variant="default" data-testid="button-upgrade-to-basic">
+                        Ver Planes
+                      </Button>
+                    </Link>
+                  </div>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {/* Stripe Not Configured Warning - Only for Basic+ users */}
+            {hasStripeAccess && !stripeConfig?.hasStripeConfigured && (
               <Alert variant="default" data-testid="alert-stripe-not-configured">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription className="flex items-center justify-between gap-2">
@@ -266,8 +292,8 @@ Saludos!`;
               </Alert>
             )}
             
-            {/* Stripe Payment Link */}
-            {!paymentLink ? (
+            {/* Stripe Payment Link - Only for Basic+ users */}
+            {hasStripeAccess && !paymentLink && (
               <Button
                 variant="outline"
                 className="w-full justify-start"
@@ -278,7 +304,9 @@ Saludos!`;
                 <CreditCard className="h-4 w-4 mr-2" />
                 {isGeneratingLink ? "Generando..." : "Generar Link de Pago (Stripe)"}
               </Button>
-            ) : (
+            )}
+            
+            {hasStripeAccess && paymentLink && (
               <div className="space-y-2">
                 <div className="flex gap-2">
                   <Button
