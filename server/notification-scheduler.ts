@@ -1,4 +1,5 @@
 import cron from 'node-cron';
+import { TZDate } from '@date-fns/tz';
 import { storage } from './storage';
 import { 
   sendClientAppointmentReminder,
@@ -8,36 +9,33 @@ import {
 } from './notification-dispatcher';
 import type { Appointment, Client } from '@shared/schema';
 
-// Mexico City timezone (UTC-6)
-const MEXICO_TIMEZONE = 'America/Mexico_City';
-
-// Helper: Get current time in Mexico City
-function getNowInMexico(): Date {
-  return new Date(new Date().toLocaleString('en-US', { timeZone: MEXICO_TIMEZONE }));
+// Helper: Get current time in a specific timezone
+function getNowInTimezone(timezone: string): Date {
+  return new TZDate(new Date(), timezone);
 }
 
-// Helper: Parse appointment date+time as Mexico City time
-function parseAppointmentDateTime(dateStr: string, timeStr: string): Date {
+// Helper: Parse appointment date+time in therapist's timezone
+function parseAppointmentDateTime(dateStr: string, timeStr: string, timezone: string): Date {
   // dateStr format: "2025-10-22"
   // timeStr format: "15:43"
   const [hours, minutes] = timeStr.split(':').map(Number);
-  const dateTime = `${dateStr}T${timeStr}:00`;
+  const [year, month, day] = dateStr.split('-').map(Number);
   
-  // Create date in Mexico timezone
-  return new Date(new Date(dateTime).toLocaleString('en-US', { timeZone: MEXICO_TIMEZONE }));
+  // Create date in therapist's timezone
+  return new TZDate(year, month - 1, day, hours, minutes, 0, 0, timezone);
 }
 
-// Helper: Check if a date is approximately N minutes from now (in Mexico time)
-function isApproximately(date: Date, minutesFromNow: number, tolerance: number = 5): boolean {
-  const now = getNowInMexico();
+// Helper: Check if a date is approximately N minutes from now (in specific timezone)
+function isApproximately(date: Date, minutesFromNow: number, timezone: string, tolerance: number = 5): boolean {
+  const now = getNowInTimezone(timezone);
   const targetTime = new Date(now.getTime() + minutesFromNow * 60 * 1000);
   const diff = Math.abs(date.getTime() - targetTime.getTime());
   return diff <= tolerance * 60 * 1000; // tolerance in minutes
 }
 
-// Helper: Check if a date is approximately N hours ago (in Mexico time)
-function isApproximatelyHoursAgo(date: Date, hoursAgo: number, tolerance: number = 1): boolean {
-  const now = getNowInMexico();
+// Helper: Check if a date is approximately N hours ago (in specific timezone)
+function isApproximatelyHoursAgo(date: Date, hoursAgo: number, timezone: string, tolerance: number = 1): boolean {
+  const now = getNowInTimezone(timezone);
   const targetTime = new Date(now.getTime() - hoursAgo * 60 * 60 * 1000);
   const diff = Math.abs(date.getTime() - targetTime.getTime());
   return diff <= tolerance * 60 * 60 * 1000; // tolerance in hours
@@ -46,7 +44,7 @@ function isApproximatelyHoursAgo(date: Date, hoursAgo: number, tolerance: number
 // Helper: Check if last reminder was sent within the last N hours
 function wasReminderSentRecently(lastSent: Date | null, hoursAgo: number): boolean {
   if (!lastSent) return false;
-  const now = getNowInMexico();
+  const now = new Date(); // Use UTC for comparison since lastSent is stored in UTC
   const diff = now.getTime() - new Date(lastSent).getTime();
   return diff < hoursAgo * 60 * 60 * 1000;
 }
@@ -57,10 +55,15 @@ async function sendClientReminders() {
     const appointments = await storage.getAppointments();
     
     for (const appointment of appointments) {
-      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time);
+      // Get therapist to access their timezone
+      const therapist = await storage.getUser(appointment.therapistId);
+      if (!therapist) continue;
+      
+      const timezone = therapist.timezone || 'America/Mexico_City';
+      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time, timezone);
       
       // Check if appointment is approximately 30 minutes from now
-      if (!isApproximately(appointmentDate, 30, 10)) continue;
+      if (!isApproximately(appointmentDate, 30, timezone, 10)) continue;
       
       // Skip if reminder already sent recently (within 2 hours)
       if (wasReminderSentRecently(appointment.lastReminderSent, 2)) continue;
@@ -72,11 +75,7 @@ async function sendClientReminders() {
       const client = await storage.getClientById(appointment.clientId);
       if (!client) continue;
       
-      // Get therapist info
-      const therapist = await storage.getUser(appointment.therapistId);
-      if (!therapist) continue;
-      
-      // Send notification using dispatcher
+      // Send notification using dispatcher (therapist already fetched above)
       await sendClientAppointmentReminder({
         appointment,
         client,
@@ -104,10 +103,15 @@ async function sendPaymentReminder24h() {
       // Skip if already paid
       if (appointment.paymentStatus === 'Pagado') continue;
       
-      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time);
+      // Get therapist to access their timezone
+      const therapist = await storage.getUser(appointment.therapistId);
+      if (!therapist) continue;
+      
+      const timezone = therapist.timezone || 'America/Mexico_City';
+      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time, timezone);
       
       // Check if appointment was approximately 24 hours ago
-      if (!isApproximatelyHoursAgo(appointmentDate, 24, 2)) continue;
+      if (!isApproximatelyHoursAgo(appointmentDate, 24, timezone, 2)) continue;
       
       // Skip if payment reminder already sent (count >= 1)
       if ((appointment.paymentReminderCount || 0) >= 1) continue;
@@ -119,11 +123,7 @@ async function sendPaymentReminder24h() {
       const client = await storage.getClientById(appointment.clientId);
       if (!client) continue;
       
-      // Get therapist info
-      const therapist = await storage.getUser(appointment.therapistId);
-      if (!therapist) continue;
-      
-      // Send notification using dispatcher
+      // Send notification using dispatcher (therapist already fetched above)
       await sendClientPaymentReminder({
         appointment,
         client,
@@ -152,10 +152,15 @@ async function sendPaymentReminder1Week() {
       // Skip if already paid
       if (appointment.paymentStatus === 'Pagado') continue;
       
-      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time);
+      // Get therapist to access their timezone
+      const therapist = await storage.getUser(appointment.therapistId);
+      if (!therapist) continue;
+      
+      const timezone = therapist.timezone || 'America/Mexico_City';
+      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time, timezone);
       
       // Check if appointment was approximately 1 week (168 hours) ago
-      if (!isApproximatelyHoursAgo(appointmentDate, 168, 12)) continue;
+      if (!isApproximatelyHoursAgo(appointmentDate, 168, timezone, 12)) continue;
       
       // Skip if payment reminder already sent twice (count >= 2)
       if ((appointment.paymentReminderCount || 0) >= 2) continue;
@@ -166,10 +171,6 @@ async function sendPaymentReminder1Week() {
       // Get client info
       const client = await storage.getClientById(appointment.clientId);
       if (!client) continue;
-      
-      // Get therapist info
-      const therapist = await storage.getUser(appointment.therapistId);
-      if (!therapist) continue;
       
       // Send notification using dispatcher
       await sendClientPaymentReminder({
@@ -197,10 +198,15 @@ async function sendTherapistReminders() {
     const appointments = await storage.getAppointments();
     
     for (const appointment of appointments) {
-      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time);
+      // Get therapist to access their timezone
+      const therapist = await storage.getUser(appointment.therapistId);
+      if (!therapist || !therapist.email) continue;
+      
+      const timezone = therapist.timezone || 'America/Mexico_City';
+      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time, timezone);
       
       // Check if appointment is approximately 15 minutes from now
-      if (!isApproximately(appointmentDate, 15, 10)) continue;
+      if (!isApproximately(appointmentDate, 15, timezone, 10)) continue;
       
       // Skip if therapist reminder already sent recently (within 1 hour)
       if (wasReminderSentRecently(appointment.lastReminderSent, 1)) continue;
@@ -212,11 +218,7 @@ async function sendTherapistReminders() {
       const client = await storage.getClientById(appointment.clientId);
       if (!client) continue;
       
-      // Get therapist info
-      const therapist = await storage.getUser(appointment.therapistId);
-      if (!therapist || !therapist.email) continue;
-      
-      // Send notification using dispatcher
+      // Send notification using dispatcher (therapist already fetched above)
       await sendTherapistAppointmentReminder({
         appointment,
         client,
@@ -233,16 +235,19 @@ async function sendTherapistReminders() {
 // Rule 5: Therapist 7am daily summary
 async function sendDailySummary() {
   try {
-    const now = getNowInMexico();
-    
-    // Only run at 7am Mexico time (with 5-minute tolerance since cron runs every 5 minutes)
-    if (now.getHours() !== 7 || now.getMinutes() > 5) return;
-    
     const therapists = await storage.getAllTherapists();
-    const today = now.toISOString().split('T')[0];
     
     for (const therapist of therapists) {
       if (!therapist.email) continue;
+      
+      // Get current time in therapist's timezone
+      const timezone = therapist.timezone || 'America/Mexico_City';
+      const now = getNowInTimezone(timezone);
+      
+      // Only send at 7am in therapist's timezone (with 5-minute tolerance)
+      if (now.getHours() !== 7 || now.getMinutes() > 5) continue;
+      
+      const today = now.toISOString().split('T')[0];
       
       // Get today's appointments for this therapist
       const allAppointments = await storage.getAppointments(therapist.id);
@@ -279,26 +284,37 @@ async function sendDailySummary() {
 // Main scheduler function
 async function runScheduledNotifications() {
   const nowUTC = new Date();
-  const nowMexico = getNowInMexico();
   console.log('🔔 Running notification scheduler...');
   console.log('   Server time (UTC):', nowUTC.toISOString());
-  console.log('   Mexico City time:', nowMexico.toString());
   
-  // Log upcoming appointments for debugging
+  // Log upcoming appointments for debugging (using Mexico City timezone as reference)
   const appointments = await storage.getAppointments();
-  const upcoming = appointments.filter(apt => {
-    const aptDate = parseAppointmentDateTime(apt.date, apt.time);
-    const diff = (aptDate.getTime() - nowMexico.getTime()) / (60 * 1000); // diff in minutes
-    return diff > 0 && diff < 60; // next hour
-  });
+  const sampleTimezone = 'America/Mexico_City';
+  const nowSample = getNowInTimezone(sampleTimezone);
   
-  if (upcoming.length > 0) {
-    console.log(`   📅 Found ${upcoming.length} appointments in next hour:`);
-    upcoming.forEach(apt => {
-      const aptDate = parseAppointmentDateTime(apt.date, apt.time);
-      const diff = Math.round((aptDate.getTime() - nowMexico.getTime()) / (60 * 1000));
-      console.log(`      - ${apt.id.substring(0,8)}: ${apt.date} ${apt.time} (${diff} min from now)`);
-    });
+  // Count appointments by how soon they are
+  let upcomingCount = 0;
+  for (const apt of appointments) {
+    try {
+      const therapist = await storage.getUser(apt.therapistId);
+      const tz = therapist?.timezone || sampleTimezone;
+      const aptDate = parseAppointmentDateTime(apt.date, apt.time, tz);
+      const now = getNowInTimezone(tz);
+      const diff = (aptDate.getTime() - now.getTime()) / (60 * 1000);
+      
+      if (diff > 0 && diff < 60) {
+        upcomingCount++;
+        if (upcomingCount <= 3) { // Only log first 3 to avoid spam
+          console.log(`   📅 Upcoming: ${apt.date} ${apt.time} (${Math.round(diff)} min, TZ: ${tz.split('/')[1]})`);
+        }
+      }
+    } catch (e) {
+      // Skip if error parsing
+    }
+  }
+  
+  if (upcomingCount > 3) {
+    console.log(`   ... and ${upcomingCount - 3} more upcoming appointments`);
   }
   
   await Promise.all([

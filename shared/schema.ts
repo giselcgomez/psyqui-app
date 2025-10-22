@@ -101,6 +101,7 @@ export const users = pgTable("users", {
   fullName: text("full_name").notNull(),
   email: text("email"),
   phone: text("phone"),
+  timezone: text("timezone").notNull().default("America/Mexico_City"), // IANA timezone
   isActive: integer("is_active").notNull().default(1), // 1 = active, 0 = inactive
   
   // Invitation system fields
@@ -131,6 +132,7 @@ export const insertUserSchema = createInsertSchema(users).omit({
 }).extend({
   password: z.string().min(6).optional(), // Optional for invitation system (set on first login)
   role: z.enum(["superadmin", "therapist"]).default("therapist"),
+  timezone: z.string().default("America/Mexico_City").optional(), // IANA timezone string
   isActive: z.number().int().min(0).max(1).default(1),
   invitationStatus: z.enum(["pending", "accepted", "expired"]).default("pending").optional(),
   subscriptionTier: z.enum(["free", "basic", "pro", "enterprise"]).default("free").optional(),
