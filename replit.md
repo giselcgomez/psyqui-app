@@ -58,6 +58,30 @@ Preferred communication style: Simple, everyday language.
 - Success/error toast notifications for all operations
 - Automatic cache invalidation to refresh resource list after updates
 
+### Subscription Tier Enforcement (October 2025)
+- **Comprehensive tier-based access control** implemented across all premium features
+- **Profile Page Enhancement**: Added "Gestión de Suscripción" section displaying:
+  - Current subscription plan with visual badge (Gratis, Básico, Profesional, Enterprise)
+  - Feature comparison table with checkmarks/crosses for each tier
+  - Pricing for all paid tiers ($299/mes Básico, $599/mes Profesional)
+  - Upgrade buttons linking to contact/upgrade flow
+- **Stripe Payment Restrictions** (Basic+ only):
+  - Free tier users see blue upgrade alert: "Mejora a Plan Básico para usar Stripe"
+  - "Generar Link de Pago (Stripe)" button hidden for free tier
+  - Link to `/perfil` to view upgrade options
+  - Manual payment methods (Efectivo, Transferencia, Pro-Bono) available to all tiers
+- **WhatsApp Integration Restrictions** (Basic+ only):
+  - Free tier: WhatsApp buttons appear dimmed (`opacity-60`, `text-muted-foreground`)
+  - Clicking shows toast: "WhatsApp está disponible en el plan Básico ($299/mes) o superior"
+  - No WhatsApp window opens for free tier users
+- **Video Call Restrictions** (Basic+ only):
+  - Free tier: Video call buttons appear dimmed for online appointments
+  - Clicking shows toast: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior"
+  - Video call room does not open for free tier users
+- **Testing**: Comprehensive e2e test suite validates all tier restrictions work correctly
+- **Implementation**: Client-side checks using `user?.subscriptionTier` with graceful UI degradation
+- Demo user (`terapeuta1`) configured as free tier for testing upgrade prompts
+
 ## System Architecture
 
 ### Frontend Architecture
