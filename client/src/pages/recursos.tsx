@@ -56,7 +56,7 @@ export default function RecursosPage() {
   });
 
   const { data: user } = useQuery<{ id: string; role: string; subscriptionTier: string }>({
-    queryKey: ["/api/auth/check"],
+    queryKey: ["/api/auth/me"],
   });
 
   const updateMutation = useMutation({
@@ -824,15 +824,25 @@ function AddResourceDialog({
   userRole: string;
 }) {
   // Therapists create exclusive resources with tier="basic" (grayed out)
+  // Make isAdmin reactive to userRole changes
   const isAdmin = userRole === "superadmin";
+  
   const [formData, setFormData] = useState({
     title: "",
     description: "",
     category: "respiracion",
-    tier: isAdmin ? "free" : "basic",
+    tier: "free", // Will be updated by useEffect
     durationMinutes: "",
     fileUrl: "",
   });
+
+  // Update tier when isAdmin changes
+  useEffect(() => {
+    setFormData(prev => ({
+      ...prev,
+      tier: isAdmin ? "free" : "basic"
+    }));
+  }, [isAdmin]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
