@@ -343,15 +343,23 @@ export default function HomePage() {
                       >
                         <FileText className="h-4 w-4" />
                       </Button>
-                      <Link href="/recursos">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          data-testid={`button-library-${appointment.id}`}
-                        >
-                          <Library className="h-4 w-4" />
-                        </Button>
-                      </Link>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => {
+                          // Store client info in sessionStorage for library page
+                          sessionStorage.setItem('shareWithClient', JSON.stringify({
+                            clientName: appointment.clientName,
+                            clientPhone: appointment.clientPhone,
+                            appointmentDate: appointment.date,
+                            appointmentTime: appointment.time,
+                          }));
+                          window.location.href = '/recursos';
+                        }}
+                        data-testid={`button-library-${appointment.id}`}
+                      >
+                        <Library className="h-4 w-4" />
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -480,15 +488,23 @@ export default function HomePage() {
                           >
                             <FileText className="h-4 w-4" />
                           </Button>
-                          <Link href="/recursos">
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              data-testid={`button-library-${appointment.id}`}
-                            >
-                              <Library className="h-4 w-4" />
-                            </Button>
-                          </Link>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => {
+                              // Store client info in sessionStorage for library page
+                              sessionStorage.setItem('shareWithClient', JSON.stringify({
+                                clientName: appointment.clientName,
+                                clientPhone: appointment.clientPhone,
+                                appointmentDate: appointment.date,
+                                appointmentTime: appointment.time,
+                              }));
+                              window.location.href = '/recursos';
+                            }}
+                            data-testid={`button-library-${appointment.id}`}
+                          >
+                            <Library className="h-4 w-4" />
+                          </Button>
                         </div>
                       </div>
                     </div>
