@@ -185,6 +185,7 @@ export default function ClientsPage() {
         phone: selectedClient.phone,
         email: selectedClient.email,
         notes: selectedClient.notes,
+        notificationPreferences: selectedClient.notificationPreferences,
       },
     });
   };
