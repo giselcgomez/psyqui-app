@@ -130,11 +130,22 @@ export default function RecursosPage() {
     return <Badge variant={config.variant}>{config.label}</Badge>;
   };
 
-  const handleShareWhatsApp = (resource: Resource) => {
+  const handleCopyLink = (resource: Resource) => {
     const fullUrl = `${window.location.origin}${resource.fileUrl}`;
     const message = `Hola! Te comparto este recurso: *${resource.title}*\n\n${resource.description}\n\n${fullUrl}`;
-    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
-    window.open(whatsappUrl, '_blank');
+    
+    navigator.clipboard.writeText(message).then(() => {
+      toast({
+        title: "¡Copiado!",
+        description: "El enlace ha sido copiado al portapapeles. Ahora puedes pegarlo en WhatsApp.",
+      });
+    }).catch(() => {
+      toast({
+        title: "Error",
+        description: "No se pudo copiar el enlace",
+        variant: "destructive",
+      });
+    });
   };
 
   if (isLoading) {
@@ -239,10 +250,10 @@ export default function RecursosPage() {
                       data-testid={`button-share-${resource.id}`}
                       variant="default"
                       className="flex-1"
-                      onClick={() => handleShareWhatsApp(resource)}
+                      onClick={() => handleCopyLink(resource)}
                     >
                       <Share2 className="h-4 w-4 mr-2" />
-                      Compartir
+                      Copiar Link
                     </Button>
                   </div>
                   <div className="flex gap-2">
