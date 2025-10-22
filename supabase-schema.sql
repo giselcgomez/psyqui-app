@@ -85,8 +85,17 @@ CREATE TABLE IF NOT EXISTS clients (
   address TEXT,
   emergency_contact TEXT,
   notes TEXT,
+  notification_preferences TEXT DEFAULT 'both',
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+-- Add notification preferences column (safe if already present)
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'clients' AND column_name = 'notification_preferences') THEN
+        ALTER TABLE clients ADD COLUMN notification_preferences TEXT DEFAULT 'both';
+    END IF;
+END $$;
 
 -- ============================================
 -- APPOINTMENTS TABLE
@@ -110,9 +119,10 @@ CREATE TABLE IF NOT EXISTS appointments (
   payment_notes TEXT
 );
 
--- Add Stripe columns to existing appointments table
+-- Add Stripe and notification tracking columns to existing appointments table
 DO $$ 
 BEGIN
+    -- Stripe payment columns
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'stripe_payment_link') THEN
         ALTER TABLE appointments ADD COLUMN stripe_payment_link TEXT;
     END IF;
@@ -132,6 +142,14 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'therapist_net_amount') THEN
         ALTER TABLE appointments ADD COLUMN therapist_net_amount NUMERIC(10,2);
+    END IF;
+    
+    -- Notification tracking columns
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'last_reminder_sent') THEN
+        ALTER TABLE appointments ADD COLUMN last_reminder_sent TIMESTAMP;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'payment_reminder_count') THEN
+        ALTER TABLE appointments ADD COLUMN payment_reminder_count INTEGER DEFAULT 0;
     END IF;
 END $$;
 
@@ -224,6 +242,23 @@ CREATE TABLE IF NOT EXISTS therapist_balances (
 );
 
 -- ============================================
+-- NOTIFICATIONS LOG TABLE (Automated Notifications)
+-- ============================================
+CREATE TABLE IF NOT EXISTS notifications_log (
+  id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  therapist_id VARCHAR NOT NULL REFERENCES users(id),
+  appointment_id VARCHAR NOT NULL,
+  client_id VARCHAR REFERENCES clients(id),
+  recipient_type VARCHAR(20) NOT NULL CHECK (recipient_type IN ('client', 'therapist')),
+  notification_type VARCHAR(50) NOT NULL,
+  channel VARCHAR(20) NOT NULL CHECK (channel IN ('email', 'whatsapp')),
+  recipient_contact VARCHAR NOT NULL,
+  status VARCHAR(20) NOT NULL CHECK (status IN ('sent', 'failed')),
+  error_message TEXT,
+  sent_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ============================================
 -- INDEXES (Optional but recommended for performance)
 -- ============================================
 CREATE INDEX IF NOT EXISTS idx_clients_therapist_id ON clients(therapist_id);
@@ -236,6 +271,9 @@ CREATE INDEX IF NOT EXISTS idx_session_transcriptions_therapist_id ON session_tr
 CREATE INDEX IF NOT EXISTS idx_resources_category ON resources(category);
 CREATE INDEX IF NOT EXISTS idx_resources_tier ON resources(tier);
 CREATE INDEX IF NOT EXISTS idx_therapist_balances_therapist_id ON therapist_balances(therapist_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_log_therapist_id ON notifications_log(therapist_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_log_appointment_id ON notifications_log(appointment_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_log_sent_at ON notifications_log(sent_at);
 
 -- ============================================
 -- COMMENTS (Documentation)
@@ -247,6 +285,7 @@ COMMENT ON TABLE session_notes IS 'Clinical session notes - HIPAA protected data
 COMMENT ON TABLE session_transcriptions IS 'AI transcription and analysis for Pro/Enterprise tiers';
 COMMENT ON TABLE resources IS 'Shared resource library (PDFs, meditations) for client support';
 COMMENT ON TABLE therapist_balances IS 'Platform Stripe balance tracking - commission earnings for Basic tier therapists';
+COMMENT ON TABLE notifications_log IS 'Automated notification log (email + WhatsApp) for appointment reminders and payment tracking';
 
 -- ============================================
 -- VERIFICATION QUERY
@@ -258,14 +297,15 @@ SELECT
 FROM information_schema.tables t
 WHERE table_schema = 'public' 
   AND table_type = 'BASE TABLE'
-  AND table_name IN ('users', 'clients', 'appointments', 'session_notes', 'session_transcriptions', 'resources', 'therapist_balances')
+  AND table_name IN ('users', 'clients', 'appointments', 'session_notes', 'session_transcriptions', 'resources', 'therapist_balances', 'notifications_log')
 ORDER BY table_name;
 
--- Expected column counts (October 2025 - Platform Stripe Update):
--- appointments: 22 columns (added stripe_account_type, commission_amount, therapist_net_amount)
--- clients: 10 columns  
+-- Expected column counts (October 2025 - Notification System Update):
+-- appointments: 24 columns (added last_reminder_sent, payment_reminder_count)
+-- clients: 11 columns (added notification_preferences)
+-- notifications_log: 11 columns (new table for automated notifications)
 -- resources: 10 columns
 -- session_notes: 9 columns
 -- session_transcriptions: 13 columns
--- therapist_balances: 8 columns (new table for Platform Stripe balance tracking)
+-- therapist_balances: 8 columns
 -- users: 23 columns
