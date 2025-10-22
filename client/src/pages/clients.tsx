@@ -27,6 +27,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -47,6 +54,7 @@ export default function ClientsPage() {
     phone: "",
     email: "",
     notes: "",
+    notificationPreferences: "both",
   });
   const { toast } = useToast();
   const { user } = useAuth();
@@ -78,7 +86,7 @@ export default function ClientsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       setDialogOpen(false);
-      setFormData({ name: "", phone: "", email: "", notes: "" });
+      setFormData({ name: "", phone: "", email: "", notes: "", notificationPreferences: "both" });
       toast({
         title: "Cliente agregado",
         description: "El cliente ha sido agregado exitosamente",
@@ -389,6 +397,26 @@ export default function ClientsPage() {
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="notificationPreferences">Preferencia de Notificaciones</Label>
+              <Select
+                value={formData.notificationPreferences || "both"}
+                onValueChange={(value) => setFormData({ ...formData, notificationPreferences: value })}
+              >
+                <SelectTrigger id="notificationPreferences" data-testid="select-notification-preferences">
+                  <SelectValue placeholder="Selecciona preferencia" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="both">Email + WhatsApp</SelectItem>
+                  <SelectItem value="email">Solo Email</SelectItem>
+                  <SelectItem value="whatsapp">Solo WhatsApp</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Cómo prefieres recibir recordatorios de citas
+              </p>
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="notes">Notas médicas</Label>
               <Textarea
                 id="notes"
@@ -465,6 +493,26 @@ export default function ClientsPage() {
                   placeholder="Ej: juan@example.com"
                   data-testid="input-edit-email"
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-notificationPreferences">Preferencia de Notificaciones</Label>
+                <Select
+                  value={selectedClient.notificationPreferences || "both"}
+                  onValueChange={(value) => setSelectedClient({ ...selectedClient, notificationPreferences: value })}
+                >
+                  <SelectTrigger id="edit-notificationPreferences" data-testid="select-edit-notification-preferences">
+                    <SelectValue placeholder="Selecciona preferencia" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="both">Email + WhatsApp</SelectItem>
+                    <SelectItem value="email">Solo Email</SelectItem>
+                    <SelectItem value="whatsapp">Solo WhatsApp</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  Cómo prefieres recibir recordatorios de citas
+                </p>
               </div>
 
               <div className="space-y-2">
