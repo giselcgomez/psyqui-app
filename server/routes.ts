@@ -1091,20 +1091,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ============ Resource Library Routes ============
 
-  // Get all resources (filtered by user's subscription tier)
+  // Get all resources (filtered by user's subscription tier and isSystemWide)
   app.get("/api/resources", isAuthenticated, async (req, res) => {
     try {
       const user = req.user as User;
-      const allResources = await storage.getResources();
       
-      // Filter resources based on user's subscription tier
-      const tierHierarchy = { free: 0, basic: 1, pro: 2 };
-      const userTierLevel = tierHierarchy[user.subscriptionTier as keyof typeof tierHierarchy] || 0;
-      
-      const accessibleResources = allResources.filter(resource => {
-        const resourceTierLevel = tierHierarchy[resource.tier as keyof typeof tierHierarchy] || 0;
-        return resourceTierLevel <= userTierLevel;
-      });
+      // Storage layer handles filtering by tier and isSystemWide
+      const accessibleResources = await storage.getResources(
+        user.id,
+        user.subscriptionTier || "free",
+        user.role
+      );
       
       res.json(accessibleResources);
     } catch (error) {
@@ -1237,15 +1234,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       // Create resource in database
+      // Admin creates system-wide resources, therapists create exclusive resources (tier="basic")
+      const isSystemWide = user.role === "superadmin" ? 1 : 0;
+      const finalTier = user.role === "superadmin" ? (tier || "free") : "basic";
+      
       const resource = await storage.createResource({
         title,
         description,
         type,
         fileUrl: objectPath,
         category,
-        tier: tier || "free",
+        tier: finalTier,
         thumbnailUrl,
         durationMinutes,
+        isSystemWide,
+        createdById: user.id,
       });
 
       res.status(201).json(resource);

@@ -208,6 +208,8 @@ export const resources = pgTable("resources", {
   tier: text("tier").notNull().default("free"), // "free", "basic", "pro" - which tier has access
   thumbnailUrl: text("thumbnail_url"), // Optional thumbnail image
   durationMinutes: integer("duration_minutes"), // For audio/video resources
+  isSystemWide: integer("is_system_wide").notNull().default(0), // 0 = therapist exclusive, 1 = system-wide (admin created)
+  createdById: varchar("created_by_id").references(() => users.id).notNull(), // Track who created this resource
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -219,6 +221,8 @@ export const insertResourceSchema = createInsertSchema(resources).omit({
   category: z.enum(["respiracion", "meditacion", "ejercicios", "psicoeducacion", "otros"]),
   tier: z.enum(["free", "basic", "pro"]).default("free"),
   durationMinutes: z.number().int().positive().optional(),
+  isSystemWide: z.number().int().min(0).max(1).default(0).optional(),
+  createdById: z.string().optional(), // Backend will inject from session
 });
 
 export type InsertResource = z.infer<typeof insertResourceSchema>;

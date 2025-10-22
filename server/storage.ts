@@ -1,6 +1,6 @@
 import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, type SessionNote, type InsertSessionNote, type Resource, type InsertResource, type TherapistBalance, type InsertTherapistBalance, appointments, users, clients, sessionNotes, resources, therapistBalances } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, or, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -29,7 +29,7 @@ export interface IStorage {
   createSessionNote(note: InsertSessionNote): Promise<SessionNote>;
   updateSessionNote(id: string, note: Partial<InsertSessionNote>): Promise<SessionNote | undefined>;
   
-  getResources(tier?: string): Promise<Resource[]>;
+  getResources(userId: string, userTier: string, userRole: string): Promise<Resource[]>;
   getResourceById(id: string): Promise<Resource | undefined>;
   createResource(resource: InsertResource): Promise<Resource>;
   updateResource(id: string, resource: Partial<InsertResource>): Promise<Resource | undefined>;
@@ -170,11 +170,39 @@ class DbStorage implements IStorage {
     return result[0];
   }
 
-  async getResources(tier?: string): Promise<Resource[]> {
-    if (tier) {
-      return await db.select().from(resources).where(eq(resources.tier, tier)).orderBy(desc(resources.createdAt));
+  async getResources(userId: string, userTier: string, userRole: string): Promise<Resource[]> {
+    // Super admin sees all resources
+    if (userRole === "superadmin") {
+      return await db.select().from(resources).orderBy(desc(resources.createdAt));
     }
-    return await db.select().from(resources).orderBy(desc(resources.createdAt));
+    
+    // Therapists see:
+    // 1. System-wide resources matching their tier (free <= basic <= pro)
+    // 2. Their own exclusive resources (isSystemWide = 0)
+    const tierHierarchy: { [key: string]: string[] } = {
+      free: ["free"],
+      basic: ["free", "basic"],
+      pro: ["free", "basic", "pro"],
+    };
+    
+    const accessibleTiers = tierHierarchy[userTier] || ["free"];
+    
+    const result = await db.select().from(resources).where(
+      or(
+        // System-wide resources matching tier
+        and(
+          eq(resources.isSystemWide, 1),
+          inArray(resources.tier, accessibleTiers)
+        ),
+        // User's own exclusive resources
+        and(
+          eq(resources.isSystemWide, 0),
+          eq(resources.createdById, userId)
+        )
+      )
+    ).orderBy(desc(resources.createdAt));
+    
+    return result;
   }
 
   async getResourceById(id: string): Promise<Resource | undefined> {
@@ -386,7 +414,8 @@ class DbStorage implements IStorage {
         await this.createAppointment(appointment);
       }
 
-      // Create sample resources for the library
+      // Create sample resources for the library (created by admin, so system-wide)
+      const adminUser = await this.getUserByUsername("admin");
       const sampleResources = [
         {
           title: "Ejercicio de Respiración 4-7-8",
@@ -395,6 +424,8 @@ class DbStorage implements IStorage {
           fileUrl: "https://example.com/resources/respiracion-4-7-8.pdf",
           category: "respiracion" as const,
           tier: "free" as const,
+          isSystemWide: 1,
+          createdById: adminUser!.id,
         },
         {
           title: "Registro de Pensamientos Automáticos",
@@ -403,6 +434,8 @@ class DbStorage implements IStorage {
           fileUrl: "https://example.com/resources/registro-pensamientos.pdf",
           category: "ejercicios" as const,
           tier: "free" as const,
+          isSystemWide: 1,
+          createdById: adminUser!.id,
         },
         {
           title: "Meditación Guiada: Escaneo Corporal",
@@ -412,6 +445,8 @@ class DbStorage implements IStorage {
           category: "meditacion" as const,
           tier: "free" as const,
           durationMinutes: 10,
+          isSystemWide: 1,
+          createdById: adminUser!.id,
         },
         {
           title: "Entendiendo la Ansiedad",
@@ -420,6 +455,8 @@ class DbStorage implements IStorage {
           fileUrl: "https://example.com/resources/entendiendo-ansiedad.pdf",
           category: "psicoeducacion" as const,
           tier: "basic" as const,
+          isSystemWide: 1,
+          createdById: adminUser!.id,
         },
         {
           title: "Meditación para Dormir Mejor",
@@ -429,6 +466,8 @@ class DbStorage implements IStorage {
           category: "meditacion" as const,
           tier: "basic" as const,
           durationMinutes: 15,
+          isSystemWide: 1,
+          createdById: adminUser!.id,
         },
         {
           title: "Plan de Prevención de Recaídas",
@@ -437,6 +476,8 @@ class DbStorage implements IStorage {
           fileUrl: "https://example.com/resources/prevencion-recaidas.pdf",
           category: "ejercicios" as const,
           tier: "pro" as const,
+          isSystemWide: 1,
+          createdById: adminUser!.id,
         },
       ];
 
@@ -677,9 +718,32 @@ class MemStorage implements IStorage {
     return updated;
   }
 
-  async getResources(tier?: string): Promise<Resource[]> {
+  async getResources(userId: string, userTier: string, userRole: string): Promise<Resource[]> {
     const allResources = Array.from(this.resources.values());
-    const filtered = tier ? allResources.filter(resource => resource.tier === tier) : allResources;
+    
+    // Super admin sees all resources
+    if (userRole === "superadmin") {
+      return allResources.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    }
+    
+    // Tier hierarchy
+    const tierHierarchy: { [key: string]: string[] } = {
+      free: ["free"],
+      basic: ["free", "basic"],
+      pro: ["free", "basic", "pro"],
+    };
+    
+    const accessibleTiers = tierHierarchy[userTier] || ["free"];
+    
+    // Filter: system-wide matching tier OR user's own exclusive resources
+    const filtered = allResources.filter(resource => {
+      const isSystemWide = resource.isSystemWide === 1;
+      const isOwnResource = resource.createdById === userId && resource.isSystemWide === 0;
+      const matchesTier = accessibleTiers.includes(resource.tier);
+      
+      return (isSystemWide && matchesTier) || isOwnResource;
+    });
+    
     return filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
@@ -694,6 +758,8 @@ class MemStorage implements IStorage {
       id,
       thumbnailUrl: insertResource.thumbnailUrl ?? null,
       durationMinutes: insertResource.durationMinutes ?? null,
+      isSystemWide: insertResource.isSystemWide ?? 0,
+      createdById: insertResource.createdById!,
       createdAt: new Date(),
     };
     this.resources.set(id, resource);
@@ -750,7 +816,7 @@ class MemStorage implements IStorage {
     const today = new Date().toISOString().split('T')[0];
     
     // Create default super admin
-    const superAdmin = await this.createUser({
+    const adminUser = await this.createUser({
       username: "admin",
       password: "admin123",
       role: "superadmin",
@@ -835,7 +901,7 @@ class MemStorage implements IStorage {
         clientId: "c1",
         clientName: "Ana López",
         clientPhone: "5512345678",
-        time: "10:00 AM",
+        time: "10:00",
         sessionType: "Primera Vez",
         locationType: "presencial",
         status: "Confirmada",
@@ -846,6 +912,12 @@ class MemStorage implements IStorage {
         amountPaid: 800,
         paymentDate: today,
         paymentNotes: null,
+        stripePaymentLink: null,
+        stripePaymentId: null,
+        stripePaidAt: null,
+        stripeAccountType: null,
+        commissionAmount: 0,
+        therapistNetAmount: 0,
       },
       {
         id: "2",
@@ -864,6 +936,12 @@ class MemStorage implements IStorage {
         amountPaid: 800,
         paymentDate: today,
         paymentNotes: null,
+        stripePaymentLink: null,
+        stripePaymentId: null,
+        stripePaidAt: null,
+        stripeAccountType: null,
+        commissionAmount: 0,
+        therapistNetAmount: 0,
       },
       {
         id: "3",
@@ -882,6 +960,12 @@ class MemStorage implements IStorage {
         amountPaid: 0,
         paymentDate: null,
         paymentNotes: null,
+        stripePaymentLink: null,
+        stripePaymentId: null,
+        stripePaidAt: null,
+        stripeAccountType: null,
+        commissionAmount: 0,
+        therapistNetAmount: 0,
       },
       {
         id: "4",
@@ -900,6 +984,12 @@ class MemStorage implements IStorage {
         amountPaid: 400,
         paymentDate: today,
         paymentNotes: null,
+        stripePaymentLink: null,
+        stripePaymentId: null,
+        stripePaidAt: null,
+        stripeAccountType: null,
+        commissionAmount: 0,
+        therapistNetAmount: 0,
       },
     ];
 
@@ -907,7 +997,7 @@ class MemStorage implements IStorage {
       this.appointments.set(apt.id, apt);
     });
 
-    // Create sample resources for the library
+    // Create sample resources for the library (created by admin, so system-wide)
     const sampleResources = [
       await this.createResource({
         title: "Ejercicio de Respiración 4-7-8",
@@ -916,6 +1006,8 @@ class MemStorage implements IStorage {
         fileUrl: "https://example.com/resources/respiracion-4-7-8.pdf",
         category: "respiracion",
         tier: "free",
+        isSystemWide: 1,
+        createdById: adminUser.id,  // adminUser is defined above in this function
       }),
       await this.createResource({
         title: "Registro de Pensamientos Automáticos",
@@ -924,6 +1016,8 @@ class MemStorage implements IStorage {
         fileUrl: "https://example.com/resources/registro-pensamientos.pdf",
         category: "ejercicios",
         tier: "free",
+        isSystemWide: 1,
+        createdById: adminUser.id,
       }),
       await this.createResource({
         title: "Meditación Guiada: Escaneo Corporal",
@@ -933,6 +1027,8 @@ class MemStorage implements IStorage {
         category: "meditacion",
         tier: "free",
         durationMinutes: 10,
+        isSystemWide: 1,
+        createdById: adminUser.id,
       }),
       await this.createResource({
         title: "Entendiendo la Ansiedad",
@@ -941,6 +1037,8 @@ class MemStorage implements IStorage {
         fileUrl: "https://example.com/resources/entendiendo-ansiedad.pdf",
         category: "psicoeducacion",
         tier: "basic",
+        isSystemWide: 1,
+        createdById: adminUser.id,
       }),
       await this.createResource({
         title: "Meditación para Dormir Mejor",
@@ -950,6 +1048,8 @@ class MemStorage implements IStorage {
         category: "meditacion",
         tier: "basic",
         durationMinutes: 15,
+        isSystemWide: 1,
+        createdById: adminUser.id,
       }),
       await this.createResource({
         title: "Plan de Prevención de Recaídas",
@@ -958,6 +1058,8 @@ class MemStorage implements IStorage {
         fileUrl: "https://example.com/resources/prevencion-recaidas.pdf",
         category: "ejercicios",
         tier: "pro",
+        isSystemWide: 1,
+        createdById: adminUser.id,
       }),
     ];
   }
@@ -1013,7 +1115,7 @@ export const storage = {
   getSessionNoteByAppointmentId: async (appointmentId: string) => (await storagePromise).getSessionNoteByAppointmentId(appointmentId),
   createSessionNote: async (note: InsertSessionNote) => (await storagePromise).createSessionNote(note),
   updateSessionNote: async (id: string, note: Partial<InsertSessionNote>) => (await storagePromise).updateSessionNote(id, note),
-  getResources: async (tier?: string) => (await storagePromise).getResources(tier),
+  getResources: async (userId: string, userTier: string, userRole: string) => (await storagePromise).getResources(userId, userTier, userRole),
   getResourceById: async (id: string) => (await storagePromise).getResourceById(id),
   createResource: async (resource: InsertResource) => (await storagePromise).createResource(resource),
   updateResource: async (id: string, resource: Partial<InsertResource>) => (await storagePromise).updateResource(id, resource),
