@@ -1,14 +1,84 @@
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { User, Settings, LogOut, Bell, Lock, HelpCircle, CreditCard } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { User, Settings, LogOut, Bell, Lock, HelpCircle, CreditCard, Crown, Zap, Star, Sparkles, Check, X } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
 import { useAuth } from "@/contexts/auth-context";
 import { Link } from "wouter";
 
+const tierInfo = {
+  free: {
+    name: "Gratis",
+    price: "Sin costo",
+    icon: User,
+    color: "text-gray-600",
+    bgColor: "bg-gray-100 dark:bg-gray-800",
+    features: [
+      { name: "5 clientes máximo", included: true },
+      { name: "Gestión básica de citas", included: true },
+      { name: "Notas de sesión", included: true },
+      { name: "Seguimiento de pagos manual", included: true },
+      { name: "Videollamadas", included: false },
+      { name: "Pagos con Stripe", included: false },
+      { name: "WhatsApp integración", included: false },
+      { name: "Biblioteca de recursos", included: false },
+    ],
+  },
+  basic: {
+    name: "Básico",
+    price: "$299/mes",
+    icon: Zap,
+    color: "text-blue-600",
+    bgColor: "bg-blue-50 dark:bg-blue-950/20",
+    features: [
+      { name: "Clientes ilimitados", included: true },
+      { name: "Todas las funciones gratuitas", included: true },
+      { name: "Videollamadas integradas", included: true },
+      { name: "Pagos con Stripe (comisión 3%)", included: true },
+      { name: "WhatsApp integración", included: true },
+      { name: "Biblioteca de recursos", included: true },
+      { name: "Tus propias llaves de Stripe", included: false },
+      { name: "Transcripción AI", included: false },
+    ],
+  },
+  pro: {
+    name: "Profesional",
+    price: "$599/mes",
+    icon: Crown,
+    color: "text-purple-600",
+    bgColor: "bg-purple-50 dark:bg-purple-950/20",
+    features: [
+      { name: "Todas las funciones básicas", included: true },
+      { name: "Tus propias llaves de Stripe (sin comisión)", included: true },
+      { name: "Transcripción AI de sesiones", included: true },
+      { name: "Subir recursos personalizados", included: true },
+      { name: "Análisis avanzados", included: true },
+      { name: "Soporte prioritario", included: true },
+    ],
+  },
+  enterprise: {
+    name: "Empresarial",
+    price: "Personalizado",
+    icon: Sparkles,
+    color: "text-amber-600",
+    bgColor: "bg-amber-50 dark:bg-amber-950/20",
+    features: [
+      { name: "Todas las funciones profesionales", included: true },
+      { name: "Marca personalizada", included: true },
+      { name: "Integraciones personalizadas", included: true },
+      { name: "Gestor de cuenta dedicado", included: true },
+      { name: "Certificación HIPAA", included: true },
+      { name: "Soporte multi-ubicación", included: true },
+    ],
+  },
+};
+
 export default function ProfilePage() {
-  const { user, logout } = useAuth();
+  const { user, logout, isSuperAdmin } = useAuth();
   const doctorName = user?.fullName || "Usuario";
   const email = user?.email || "Sin email";
+  const currentTier = (user?.subscriptionTier || "free") as keyof typeof tierInfo;
+  const subscriptionStatus = user?.subscriptionStatus || "trial";
 
   const settingsOptions = [
     { icon: CreditCard, label: "Configuración de Stripe", testId: "button-stripe-settings", href: "/configuracion" },
@@ -48,6 +118,72 @@ export default function ProfilePage() {
             </div>
           </div>
         </Card>
+
+        {/* Subscription Card - Only for therapists */}
+        {!isSuperAdmin && (
+          <Card className="rounded-xl shadow-md mb-6" data-testid="card-subscription">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    {(() => {
+                      const TierIcon = tierInfo[currentTier].icon;
+                      return <TierIcon className={`h-5 w-5 ${tierInfo[currentTier].color}`} />;
+                    })()}
+                    Plan {tierInfo[currentTier].name}
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    <span className="font-medium">{tierInfo[currentTier].price}</span>
+                    {subscriptionStatus === "trial" && (
+                      <Badge variant="outline" className="ml-2">
+                        Prueba Gratuita 30 días
+                      </Badge>
+                    )}
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">Funciones incluidas:</p>
+                <div className="space-y-1.5">
+                  {tierInfo[currentTier].features.map((feature, index) => (
+                    <div key={index} className="flex items-center gap-2 text-sm">
+                      {feature.included ? (
+                        <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                      ) : (
+                        <X className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                      )}
+                      <span className={feature.included ? "" : "text-muted-foreground"}>
+                        {feature.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              
+              {/* Upgrade CTA */}
+              {currentTier !== "enterprise" && (
+                <div className={`p-4 rounded-lg ${tierInfo[currentTier === "free" ? "basic" : currentTier === "basic" ? "pro" : "enterprise"].bgColor}`}>
+                  <p className="text-sm font-medium mb-2">
+                    ¿Necesitas más funciones?
+                  </p>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    {currentTier === "free" 
+                      ? "Mejora a Básico para videollamadas, Stripe y más"
+                      : currentTier === "basic"
+                      ? "Mejora a Profesional para usar tus llaves de Stripe sin comisión"
+                      : "Mejora a Empresarial para marca personalizada y soporte dedicado"
+                    }
+                  </p>
+                  <Button size="sm" className="w-full" data-testid="button-upgrade">
+                    Ver Planes
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Settings Options */}
         <Card className="rounded-xl shadow-md p-4 mb-6" data-testid="card-settings">
