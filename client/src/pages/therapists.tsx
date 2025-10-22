@@ -84,14 +84,14 @@ export default function TherapistsPage() {
       
       if (response.emailSent) {
         toast({
-          title: "Invitación enviada",
-          description: "Se ha enviado el email de invitación y generado el enlace",
+          title: "✅ Email enviado exitosamente",
+          description: `Invitación enviada a ${response.email}`,
         });
       } else {
         toast({
-          title: "Invitación creada",
-          description: "El email no pudo ser enviado. Comparte el enlace manualmente con el terapeuta.",
-          variant: "default",
+          title: "⚠️ Error al enviar email",
+          description: "El email no se pudo enviar. Comparte el enlace manualmente.",
+          variant: "destructive",
         });
       }
     },
