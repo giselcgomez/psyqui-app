@@ -179,3 +179,51 @@ Psyqui operates on a tiered subscription model designed to support therapists at
 - Multi-location support
 
 **Key Strategic Decision**: Moving custom payment keys from Tier 2 to Tier 3 allows Psyqui to build sustainable revenue through commissions in the mid-tier, while offering premium features for advanced practitioners who want full control of their payment processing.
+
+## Platform Stripe Implementation
+
+### Dual Stripe Architecture
+
+Psyqui implements a sophisticated dual-Stripe model to support both commission-based and direct payment processing:
+
+**Basic Tier (Platform Stripe with 3% Commission)**
+- Uses platform Stripe account credentials (`PLATFORM_STRIPE_SECRET_KEY`, `PLATFORM_STRIPE_PUBLISHABLE_KEY`)
+- Psyqui processes all payments through its Stripe account
+- 3% commission automatically calculated and tracked per transaction
+- Therapist receives 97% of payment amount
+- All commission and balance data stored in `therapist_balances` table (amounts in cents for precision)
+- Webhook endpoint (`/api/stripe/webhook`) processes payment confirmations and updates therapist balances
+
+**Professional/Enterprise Tier (Custom Stripe - 0% Commission)**
+- Therapists configure their own Stripe secret/publishable keys
+- Payments go directly to therapist's Stripe account
+- Psyqui facilitates payment link creation but doesn't touch funds
+- Zero commission - therapist keeps 100% of revenue
+
+### Technical Implementation
+
+**Database Schema:**
+- `appointments` table: Added `stripeAccountType` ('platform' | 'custom'), `commissionAmount`, `therapistNetAmount`
+- `therapist_balances` table: Tracks `availableBalance`, `totalEarned`, `totalCommission`, `totalPaidOut` (all in cents)
+
+**Payment Flow:**
+1. Therapist generates payment link via `/api/appointments/:id/create-payment-link`
+2. Backend checks `subscriptionTier` to determine which Stripe account to use
+3. For Basic tier: Calculate 3% commission, store metadata in payment link
+4. Create Stripe payment link with appropriate account credentials
+5. Update appointment with `stripeAccountType` and commission details
+
+**Webhook Processing:**
+1. Stripe sends `checkout.session.completed` event to `/api/stripe/webhook`
+2. Verify webhook signature using `PLATFORM_STRIPE_WEBHOOK_SECRET`
+3. Extract appointment ID and payment metadata
+4. Update appointment status to "Pagado"
+5. If platform payment: Update `therapist_balances` with net amount and commission (in cents)
+
+**Balance Tracking API:**
+- `GET /api/therapist/balance` - Returns current balance, earnings, and commission totals (converted from cents to pesos for display)
+
+**UI/UX:**
+- Payment dialog shows commission notice for Basic tier users
+- Profile page clearly differentiates: "Pagos con Stripe (comisión 3%)" vs "Tus propias llaves de Stripe (sin comisión)"
+- Upgrade prompts encourage Basic users to upgrade to Pro for commission-free payments
