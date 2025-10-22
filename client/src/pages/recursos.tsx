@@ -55,6 +55,10 @@ export default function RecursosPage() {
     queryKey: ["/api/resources"],
   });
 
+  const { data: user } = useQuery<{ id: string; role: string; subscriptionTier: string }>({
+    queryKey: ["/api/auth/check"],
+  });
+
   const updateMutation = useMutation({
     mutationFn: async (data: { id: string; updates: Partial<Resource> }) => {
       return await apiRequest("PATCH", `/api/resources/${data.id}`, data.updates);
@@ -127,8 +131,14 @@ export default function RecursosPage() {
   });
 
   const filteredResources = resources.filter(resource => {
-    const matchesSearch = resource.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         resource.description.toLowerCase().includes(searchTerm.toLowerCase());
+    const lowerSearchTerm = searchTerm.toLowerCase();
+    
+    // Check if searching for "exclusivo" and resource is exclusive (isSystemWide = 0)
+    const matchesExclusivo = lowerSearchTerm.includes("exclusivo") && resource.isSystemWide === 0;
+    
+    const matchesSearch = resource.title.toLowerCase().includes(lowerSearchTerm) ||
+                         resource.description.toLowerCase().includes(lowerSearchTerm) ||
+                         matchesExclusivo;
     const matchesCategory = selectedCategory === "all" || resource.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
@@ -145,7 +155,12 @@ export default function RecursosPage() {
     return type === "pdf" ? <FileText className="h-5 w-5" /> : <Music className="h-5 w-5" />;
   };
 
-  const getTierBadge = (tier: string) => {
+  const getTierBadge = (tier: string, isSystemWide?: number) => {
+    // Show "Exclusivo" badge for therapist-owned resources (isSystemWide = 0)
+    if (isSystemWide === 0) {
+      return <Badge variant="outline" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700">Exclusivo</Badge>;
+    }
+    
     const tierConfig = {
       free: { label: "Gratis", variant: "default" as const },
       basic: { label: "Básico", variant: "secondary" as const },
@@ -371,7 +386,7 @@ Saludos!`;
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex items-center gap-2">
                     {getResourceIcon(resource.type)}
-                    {getTierBadge(resource.tier)}
+                    {getTierBadge(resource.tier, resource.isSystemWide)}
                   </div>
                   {resource.durationMinutes && (
                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -453,7 +468,7 @@ Saludos!`;
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">{previewResource.description}</p>
               <div className="flex items-center gap-2 flex-wrap">
-                {getTierBadge(previewResource.tier)}
+                {getTierBadge(previewResource.tier, previewResource.isSystemWide)}
                 {previewResource.durationMinutes && (
                   <Badge variant="outline" className="flex items-center gap-1">
                     <Clock className="h-3 w-3" />
@@ -526,6 +541,7 @@ Saludos!`;
             updateMutation.mutate({ id: editResource.id, updates });
           }}
           isPending={updateMutation.isPending}
+          userRole={user?.role || "therapist"}
         />
       )}
 
@@ -561,6 +577,7 @@ Saludos!`;
           onOpenChange={setShowAddDialog}
           onSave={(data) => createMutation.mutate(data)}
           isPending={createMutation.isPending}
+          userRole={user?.role || "therapist"}
         />
       )}
 
@@ -576,13 +593,16 @@ function EditResourceDialog({
   onOpenChange,
   onSave,
   isPending,
+  userRole,
 }: {
   resource: Resource;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (updates: Partial<Resource>) => void;
   isPending: boolean;
+  userRole: string;
 }) {
+  const isAdmin = userRole === "superadmin";
   const [formData, setFormData] = useState({
     title: resource.title,
     description: resource.description,
@@ -727,8 +747,9 @@ function EditResourceDialog({
               <Select
                 value={formData.tier}
                 onValueChange={(value) => setFormData(prev => ({ ...prev, tier: value }))}
+                disabled={!isAdmin}
               >
-                <SelectTrigger id="edit-tier" data-testid="select-edit-tier">
+                <SelectTrigger id="edit-tier" data-testid="select-edit-tier" className={!isAdmin ? "opacity-60 cursor-not-allowed" : ""}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -737,6 +758,11 @@ function EditResourceDialog({
                   <SelectItem value="pro">Pro</SelectItem>
                 </SelectContent>
               </Select>
+              {!isAdmin && (
+                <p className="text-xs text-muted-foreground">
+                  Tus recursos son exclusivos y solo tú los puedes ver
+                </p>
+              )}
             </div>
           </div>
           <div className="space-y-2">
@@ -781,6 +807,7 @@ function AddResourceDialog({
   onOpenChange,
   onSave,
   isPending,
+  userRole,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -794,12 +821,15 @@ function AddResourceDialog({
     durationMinutes?: number;
   }) => void;
   isPending: boolean;
+  userRole: string;
 }) {
+  // Therapists create exclusive resources with tier="basic" (grayed out)
+  const isAdmin = userRole === "superadmin";
   const [formData, setFormData] = useState({
     title: "",
     description: "",
     category: "respiracion",
-    tier: "free",
+    tier: isAdmin ? "free" : "basic",
     durationMinutes: "",
     fileUrl: "",
   });
@@ -944,8 +974,9 @@ function AddResourceDialog({
               <Select
                 value={formData.tier}
                 onValueChange={(value) => setFormData(prev => ({ ...prev, tier: value }))}
+                disabled={!isAdmin}
               >
-                <SelectTrigger id="add-tier" data-testid="select-add-tier">
+                <SelectTrigger id="add-tier" data-testid="select-add-tier" className={!isAdmin ? "opacity-60 cursor-not-allowed" : ""}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -954,6 +985,11 @@ function AddResourceDialog({
                   <SelectItem value="pro">Pro</SelectItem>
                 </SelectContent>
               </Select>
+              {!isAdmin && (
+                <p className="text-xs text-muted-foreground">
+                  Tus recursos son exclusivos y solo tú los puedes ver
+                </p>
+              )}
             </div>
           </div>
 
