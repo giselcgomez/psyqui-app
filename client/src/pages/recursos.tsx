@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { FileText, Music, Search, Share2, Clock, Eye, Edit, Trash2, Plus, Upload, MessageCircle, User, X } from "lucide-react";
+import { FileText, Music, Search, Share2, Clock, Eye, Edit, Trash2, Plus, Upload, MessageCircle, User, X, Copy } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -178,13 +178,13 @@ export default function RecursosPage() {
     });
   };
 
-  const sendViaWhatsApp = async () => {
-    if (!sharedResource || !clientInfo) return;
+  const getWhatsAppMessage = () => {
+    if (!sharedResource || !clientInfo) return '';
 
     const fullUrl = `${window.location.origin}${sharedResource.fileUrl}`;
     const clientName = clientInfo.clientName;
     
-    const message = `Hola ${clientName}!
+    return `Hola ${clientName}!
 
 Te comparto este recurso que puede ser de ayuda para ti:
 
@@ -197,12 +197,45 @@ Puedes acceder aquí: ${fullUrl}
 Cualquier duda, me escribes!
 
 Saludos!`;
+  };
+
+  const sendViaWhatsApp = () => {
+    if (!sharedResource || !clientInfo) return;
+
+    const clientPhone = clientInfo.clientPhone?.replace(/\D/g, '');
+    if (!clientPhone) {
+      toast({
+        title: "Teléfono no disponible",
+        description: "El cliente no tiene un número de teléfono registrado",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const message = getWhatsAppMessage();
+    const encodedMessage = encodeURIComponent(message);
+    
+    // Use api.whatsapp.com (official WhatsApp Web API)
+    const whatsappUrl = `https://api.whatsapp.com/send?phone=${clientPhone}&text=${encodedMessage}`;
+    
+    window.open(whatsappUrl, '_blank');
+    
+    toast({
+      title: "Abriendo WhatsApp...",
+      description: "Si no abre, usa el botón 'Copiar Mensaje'",
+    });
+  };
+
+  const copyWhatsAppMessage = async () => {
+    if (!sharedResource || !clientInfo) return;
+
+    const message = getWhatsAppMessage();
 
     try {
       await navigator.clipboard.writeText(message);
       toast({
         title: "¡Mensaje copiado!",
-        description: "Ahora puedes pegarlo en WhatsApp y enviarlo a " + clientName,
+        description: "Ahora puedes pegarlo en WhatsApp y enviarlo a " + clientInfo.clientName,
       });
       
       // Clear after copying
@@ -260,15 +293,26 @@ Saludos!`;
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               {sharedResource && (
-                <Button
-                  className="bg-green-600 hover:bg-green-700 text-white"
-                  size="sm"
-                  onClick={sendViaWhatsApp}
-                  data-testid="button-send-whatsapp"
-                >
-                  <MessageCircle className="h-4 w-4 mr-2" />
-                  Copiar para WhatsApp
-                </Button>
+                <>
+                  <Button
+                    className="bg-green-600 hover:bg-green-700 text-white"
+                    size="sm"
+                    onClick={sendViaWhatsApp}
+                    data-testid="button-send-whatsapp"
+                  >
+                    <MessageCircle className="h-4 w-4 mr-2" />
+                    Enviar WhatsApp
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={copyWhatsAppMessage}
+                    data-testid="button-copy-whatsapp-message"
+                  >
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copiar Mensaje
+                  </Button>
+                </>
               )}
               <Button
                 variant="ghost"

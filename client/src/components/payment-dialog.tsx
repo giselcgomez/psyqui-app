@@ -148,9 +148,7 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
     }
   };
 
-  const sendViaWhatsApp = async () => {
-    if (!paymentLink) return;
-
+  const getWhatsAppMessage = () => {
     const therapistName = user?.fullName || "tu terapeuta";
     const clientName = appointment.clientName;
     
@@ -167,7 +165,7 @@ export function PaymentDialog({ open, onOpenChange, appointment }: PaymentDialog
     const formattedDate = formatDate(appointment.date);
     const formattedTime = `${appointment.time} hrs.`;
 
-    const message = `Hola ${clientName}!
+    return `Hola ${clientName}!
 
 Gracias por agendar tu sesión con ${therapistName}, para confirmar tu cita del día ${formattedDate} a las ${formattedTime}, por favor realiza tu pago electrónico aquí:
 ${paymentLink}
@@ -175,12 +173,45 @@ ${paymentLink}
 Si tienes alguna pregunta o necesitas reprogramar, escríbeme por aquí.
 
 Saludos!`;
+  };
+
+  const sendViaWhatsApp = () => {
+    if (!paymentLink) return;
+    
+    const clientPhone = appointment.clientPhone?.replace(/\D/g, '');
+    if (!clientPhone) {
+      toast({
+        title: "Teléfono no disponible",
+        description: "El cliente no tiene un número de teléfono registrado",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const message = getWhatsAppMessage();
+    const encodedMessage = encodeURIComponent(message);
+    
+    // Use api.whatsapp.com (official WhatsApp Web API) instead of wa.me
+    const whatsappUrl = `https://api.whatsapp.com/send?phone=${clientPhone}&text=${encodedMessage}`;
+    
+    window.open(whatsappUrl, '_blank');
+    
+    toast({
+      title: "Abriendo WhatsApp...",
+      description: "Si no abre, usa el botón 'Copiar Mensaje'",
+    });
+  };
+
+  const copyWhatsAppMessage = async () => {
+    if (!paymentLink) return;
+
+    const message = getWhatsAppMessage();
 
     try {
       await navigator.clipboard.writeText(message);
       toast({
         title: "¡Mensaje copiado!",
-        description: "Ahora puedes pegarlo en WhatsApp y enviarlo a " + clientName,
+        description: "Ahora puedes pegarlo en WhatsApp y enviarlo a " + appointment.clientName,
       });
     } catch (error) {
       toast({
@@ -248,32 +279,46 @@ Saludos!`;
                 {isGeneratingLink ? "Generando..." : "Generar Link de Pago (Stripe)"}
               </Button>
             ) : (
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-1 justify-start"
-                  onClick={copyPaymentLink}
-                  data-testid="button-copy-stripe-link"
-                >
-                  <Copy className="h-4 w-4 mr-2" />
-                  Copiar Link
-                </Button>
-                <Button
-                  className="flex-1 justify-start bg-green-600 hover:bg-green-700 text-white"
-                  onClick={sendViaWhatsApp}
-                  data-testid="button-send-whatsapp"
-                >
-                  <MessageCircle className="h-4 w-4 mr-2" />
-                  Copiar para WhatsApp
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => window.open(paymentLink, '_blank')}
-                  data-testid="button-open-stripe-link"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                </Button>
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    className="flex-1 justify-start"
+                    onClick={copyPaymentLink}
+                    data-testid="button-copy-stripe-link"
+                  >
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copiar Link
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => window.open(paymentLink, '_blank')}
+                    data-testid="button-open-stripe-link"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </Button>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    className="flex-1 justify-start bg-green-600 hover:bg-green-700 text-white"
+                    onClick={sendViaWhatsApp}
+                    disabled={!appointment.clientPhone}
+                    data-testid="button-send-whatsapp"
+                  >
+                    <MessageCircle className="h-4 w-4 mr-2" />
+                    Enviar WhatsApp
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="flex-1 justify-start"
+                    onClick={copyWhatsAppMessage}
+                    data-testid="button-copy-whatsapp-message"
+                  >
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copiar Mensaje
+                  </Button>
+                </div>
               </div>
             )}
 
