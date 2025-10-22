@@ -48,6 +48,10 @@ export const appointments = pgTable("appointments", {
   stripePaymentLink: text("stripe_payment_link"), // Stripe Payment Link URL
   stripePaymentId: text("stripe_payment_id"), // Stripe Payment Intent ID
   stripePaidAt: timestamp("stripe_paid_at"), // When payment was completed via Stripe
+  // Platform Stripe fields (for Basic tier with commission)
+  stripeAccountType: text("stripe_account_type"), // "platform" (Psyqui account) | "custom" (therapist's own) | null
+  commissionAmount: integer("commission_amount").default(0), // Psyqui's commission in cents (MXN)
+  therapistNetAmount: integer("therapist_net_amount").default(0), // Therapist's earnings after commission in cents (MXN)
 });
 
 // Backend validation schema (includes therapistId)
@@ -68,6 +72,9 @@ export const insertAppointmentSchema = createInsertSchema(appointments).omit({
   paymentNotes: z.string().optional(),
   stripePaymentLink: z.string().optional(),
   stripePaymentId: z.string().optional(),
+  stripeAccountType: z.enum(["platform", "custom"]).optional(),
+  commissionAmount: z.number().int().min(0).default(0),
+  therapistNetAmount: z.number().int().min(0).default(0),
 });
 
 // Frontend form schema (without therapistId for react-hook-form)
@@ -216,3 +223,28 @@ export const insertResourceSchema = createInsertSchema(resources).omit({
 
 export type InsertResource = z.infer<typeof insertResourceSchema>;
 export type Resource = typeof resources.$inferSelect;
+
+// Therapist Balances table - Track earnings for Platform Stripe model
+export const therapistBalances = pgTable("therapist_balances", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  therapistId: varchar("therapist_id").references(() => users.id).notNull().unique(), // Multi-tenant isolation, one row per therapist
+  totalEarned: integer("total_earned").default(0).notNull(), // Total gross earnings in cents (MXN)
+  totalCommission: integer("total_commission").default(0).notNull(), // Total Psyqui commission in cents (MXN)
+  availableBalance: integer("available_balance").default(0).notNull(), // Available for payout in cents (MXN)
+  totalPaidOut: integer("total_paid_out").default(0).notNull(), // Total amount already paid out in cents (MXN)
+  lastPayoutDate: timestamp("last_payout_date"), // Date of last payout
+  updatedAt: timestamp("updated_at").defaultNow().notNull(), // Last balance update
+});
+
+export const insertTherapistBalanceSchema = createInsertSchema(therapistBalances).omit({
+  id: true,
+  updatedAt: true,
+}).extend({
+  totalEarned: z.number().int().min(0).default(0),
+  totalCommission: z.number().int().min(0).default(0),
+  availableBalance: z.number().int().min(0).default(0),
+  totalPaidOut: z.number().int().min(0).default(0),
+});
+
+export type InsertTherapistBalance = z.infer<typeof insertTherapistBalanceSchema>;
+export type TherapistBalance = typeof therapistBalances.$inferSelect;
