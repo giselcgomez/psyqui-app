@@ -17,7 +17,11 @@ try {
   console.error('❌ Failed to initialize Twilio:', error);
 }
 
-const TWILIO_WHATSAPP_NUMBER = process.env.TWILIO_WHATSAPP_NUMBER || 'whatsapp:+14155238886'; // Default sandbox number
+// Get WhatsApp number from env and ensure proper format (no duplicate prefix)
+const rawWhatsAppNumber = process.env.TWILIO_WHATSAPP_NUMBER || 'whatsapp:+14155238886';
+const TWILIO_WHATSAPP_NUMBER = rawWhatsAppNumber.startsWith('whatsapp:') 
+  ? rawWhatsAppNumber 
+  : `whatsapp:${rawWhatsAppNumber}`;
 
 interface WhatsAppMessage {
   to: string; // Phone number with country code, e.g., "+521234567890"
@@ -31,8 +35,11 @@ export async function sendWhatsAppMessage({ to, message }: WhatsAppMessage) {
   }
 
   try {
-    // Ensure phone number has whatsapp: prefix
-    const whatsappNumber = to.startsWith('whatsapp:') ? to : `whatsapp:${to}`;
+    // Ensure phone number has whatsapp: prefix (remove duplicate if exists)
+    const cleanTo = to.replace(/^whatsapp:/g, ''); // Remove any existing prefix
+    const whatsappNumber = `whatsapp:${cleanTo}`;
+    
+    console.log(`📱 Sending WhatsApp from ${TWILIO_WHATSAPP_NUMBER} to ${whatsappNumber}`);
     
     const result = await twilioClient.messages.create({
       from: TWILIO_WHATSAPP_NUMBER,
