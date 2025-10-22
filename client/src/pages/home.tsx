@@ -49,8 +49,9 @@ export default function HomePage() {
     queryKey: ["/api/therapist/stripe-config"],
   });
   
-  // Check if user has access to video calls (Basic tier or higher)
+  // Check if user has access to video calls and WhatsApp (Basic tier or higher)
   const hasVideoAccess = user?.subscriptionTier !== "free";
+  const hasWhatsAppAccess = user?.subscriptionTier !== "free";
 
   const today = new Date();
   const greeting = "Buenos días";
@@ -291,20 +292,25 @@ export default function HomePage() {
                         </span>
                       </div>
                       {appointment.clientPhone && (
-                        <a
-                          href={getWhatsAppLink(appointment.clientPhone)}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => {
+                            if (!hasWhatsAppAccess) {
+                              toast({
+                                title: "Función Premium",
+                                description: "WhatsApp está disponible en el plan Básico ($299/mes) o superior.",
+                                variant: "destructive",
+                              });
+                            } else if (appointment.clientPhone) {
+                              window.open(getWhatsAppLink(appointment.clientPhone), '_blank');
+                            }
+                          }}
+                          className={hasWhatsAppAccess ? "text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400" : "text-muted-foreground opacity-60"}
                           data-testid={`link-whatsapp-${appointment.id}`}
                         >
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
-                          >
-                            <Phone className="h-4 w-4" />
-                          </Button>
-                        </a>
+                          <Phone className="h-4 w-4" />
+                        </Button>
                       )}
                       {appointment.locationType === 'online' && (
                         <Button
@@ -436,20 +442,25 @@ export default function HomePage() {
                             </span>
                           </div>
                           {appointment.clientPhone && (
-                            <a
-                              href={getWhatsAppLink(appointment.clientPhone)}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => {
+                                if (!hasWhatsAppAccess) {
+                                  toast({
+                                    title: "Función Premium",
+                                    description: "WhatsApp está disponible en el plan Básico ($299/mes) o superior.",
+                                    variant: "destructive",
+                                  });
+                                } else if (appointment.clientPhone) {
+                                  window.open(getWhatsAppLink(appointment.clientPhone), '_blank');
+                                }
+                              }}
+                              className={hasWhatsAppAccess ? "text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400" : "text-muted-foreground opacity-60"}
                               data-testid={`link-whatsapp-${appointment.id}`}
                             >
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                className="text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
-                              >
-                                <Phone className="h-4 w-4" />
-                              </Button>
-                            </a>
+                              <Phone className="h-4 w-4" />
+                            </Button>
                           )}
                           {appointment.locationType === 'online' && (
                             <Button
