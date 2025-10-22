@@ -7,10 +7,11 @@ export function BottomNav() {
   const [location] = useLocation();
   const { isSuperAdmin } = useAuth();
 
-  // Super admin sees: Admin Dashboard, Therapists, Profile
+  // Super admin sees: Admin Dashboard, Therapists, Resources, Profile
   const adminNavItems = [
     { href: "/admin", icon: Home, label: "Dashboard", testId: "button-nav-admin" },
     { href: "/terapeutas", icon: UserCog, label: "Terapeutas", testId: "button-nav-therapists" },
+    { href: "/recursos", icon: Library, label: "Recursos", testId: "button-nav-recursos-admin" },
     { href: "/perfil", icon: User, label: "Perfil", testId: "button-nav-profile" },
   ];
 
