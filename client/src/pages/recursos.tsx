@@ -351,13 +351,13 @@ export default function RecursosPage() {
                   variant="default"
                   className="flex-1"
                   onClick={() => {
-                    handleShareWhatsApp(previewResource);
+                    handleCopyLink(previewResource);
                     setPreviewResource(null);
                   }}
                   data-testid="button-share-from-preview"
                 >
                   <Share2 className="h-4 w-4 mr-2" />
-                  Compartir por WhatsApp
+                  Copiar Link
                 </Button>
               </div>
             </div>
