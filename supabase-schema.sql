@@ -185,6 +185,30 @@ CREATE TABLE IF NOT EXISTS resources (
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+-- Add two-tiered resource library columns (safe if already present)
+DO $$ 
+DECLARE
+  admin_user_id VARCHAR;
+BEGIN
+    -- Get admin user ID for default value
+    SELECT id INTO admin_user_id FROM users WHERE username = 'admin' LIMIT 1;
+    
+    -- Add is_system_wide column (0=therapist exclusive, 1=system-wide admin resource)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'resources' AND column_name = 'is_system_wide') THEN
+        ALTER TABLE resources ADD COLUMN is_system_wide INTEGER NOT NULL DEFAULT 1;
+    END IF;
+    
+    -- Add created_by_id column (tracks which user created the resource)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'resources' AND column_name = 'created_by_id') THEN
+        IF admin_user_id IS NOT NULL THEN
+            EXECUTE format('ALTER TABLE resources ADD COLUMN created_by_id VARCHAR NOT NULL DEFAULT %L REFERENCES users(id)', admin_user_id);
+        ELSE
+            -- If no admin exists yet, add column without default (will fail if there are existing rows)
+            ALTER TABLE resources ADD COLUMN created_by_id VARCHAR NOT NULL REFERENCES users(id);
+        END IF;
+    END IF;
+END $$;
+
 -- ============================================
 -- THERAPIST BALANCES TABLE (Platform Stripe)
 -- ============================================
