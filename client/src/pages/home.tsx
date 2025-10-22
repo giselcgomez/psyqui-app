@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard, Settings } from "lucide-react";
+import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard, Settings, Library } from "lucide-react";
 import { format, addDays, isAfter, isBefore, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { Link } from "wouter";
@@ -58,13 +58,14 @@ export default function HomePage() {
   const formattedDate = format(today, "EEEE, d 'de' MMMM", { locale: es });
   const capitalizedDate = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
   
-  const todayString = today.toISOString().split('T')[0];
-  const next7Days = addDays(today, 7).toISOString().split('T')[0];
+  // Use local timezone for date comparison (not UTC)
+  const todayString = format(today, 'yyyy-MM-dd');
+  const next2Days = format(addDays(today, 2), 'yyyy-MM-dd');
 
   const todayAppointments = appointments?.filter(apt => apt.date === todayString) || [];
   const upcomingAppointments = appointments?.filter(apt => {
     const aptDate = apt.date;
-    return aptDate > todayString && aptDate <= next7Days;
+    return aptDate > todayString && aptDate <= next2Days;
   }).sort((a, b) => {
     // Sort by date first, then by time
     if (a.date !== b.date) return a.date.localeCompare(b.date);
@@ -246,7 +247,7 @@ export default function HomePage() {
               ))}
             </div>
           ) : todayAppointments.length > 0 ? (
-            <div className="space-y-3">
+            <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
               {todayAppointments.map((appointment) => (
                 <div
                   key={appointment.id}
@@ -342,6 +343,15 @@ export default function HomePage() {
                       >
                         <FileText className="h-4 w-4" />
                       </Button>
+                      <Link href="/recursos">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          data-testid={`button-library-${appointment.id}`}
+                        >
+                          <Library className="h-4 w-4" />
+                        </Button>
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -371,7 +381,7 @@ export default function HomePage() {
                   ))}
                 </div>
               ) : upcomingAppointments.length > 0 ? (
-                <div className="space-y-3">
+                <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2">
                   {upcomingAppointments.map((appointment) => (
                     <div
                       key={appointment.id}
@@ -470,6 +480,15 @@ export default function HomePage() {
                           >
                             <FileText className="h-4 w-4" />
                           </Button>
+                          <Link href="/recursos">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              data-testid={`button-library-${appointment.id}`}
+                            >
+                              <Library className="h-4 w-4" />
+                            </Button>
+                          </Link>
                         </div>
                       </div>
                     </div>
@@ -478,7 +497,7 @@ export default function HomePage() {
               ) : (
                 <div className="text-center py-8">
                   <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-                  <p className="text-muted-foreground">No hay próximas citas en los próximos 7 días</p>
+                  <p className="text-muted-foreground">No hay próximas citas en los próximos 2 días</p>
                 </div>
               )}
             </TabsContent>
