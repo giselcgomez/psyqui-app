@@ -8,17 +8,36 @@ import {
 } from './notification-dispatcher';
 import type { Appointment, Client } from '@shared/schema';
 
-// Helper: Check if a date is approximately N minutes from now
+// Mexico City timezone (UTC-6)
+const MEXICO_TIMEZONE = 'America/Mexico_City';
+
+// Helper: Get current time in Mexico City
+function getNowInMexico(): Date {
+  return new Date(new Date().toLocaleString('en-US', { timeZone: MEXICO_TIMEZONE }));
+}
+
+// Helper: Parse appointment date+time as Mexico City time
+function parseAppointmentDateTime(dateStr: string, timeStr: string): Date {
+  // dateStr format: "2025-10-22"
+  // timeStr format: "15:43"
+  const [hours, minutes] = timeStr.split(':').map(Number);
+  const dateTime = `${dateStr}T${timeStr}:00`;
+  
+  // Create date in Mexico timezone
+  return new Date(new Date(dateTime).toLocaleString('en-US', { timeZone: MEXICO_TIMEZONE }));
+}
+
+// Helper: Check if a date is approximately N minutes from now (in Mexico time)
 function isApproximately(date: Date, minutesFromNow: number, tolerance: number = 5): boolean {
-  const now = new Date();
+  const now = getNowInMexico();
   const targetTime = new Date(now.getTime() + minutesFromNow * 60 * 1000);
   const diff = Math.abs(date.getTime() - targetTime.getTime());
   return diff <= tolerance * 60 * 1000; // tolerance in minutes
 }
 
-// Helper: Check if a date is approximately N hours ago
+// Helper: Check if a date is approximately N hours ago (in Mexico time)
 function isApproximatelyHoursAgo(date: Date, hoursAgo: number, tolerance: number = 1): boolean {
-  const now = new Date();
+  const now = getNowInMexico();
   const targetTime = new Date(now.getTime() - hoursAgo * 60 * 60 * 1000);
   const diff = Math.abs(date.getTime() - targetTime.getTime());
   return diff <= tolerance * 60 * 60 * 1000; // tolerance in hours
@@ -27,7 +46,7 @@ function isApproximatelyHoursAgo(date: Date, hoursAgo: number, tolerance: number
 // Helper: Check if last reminder was sent within the last N hours
 function wasReminderSentRecently(lastSent: Date | null, hoursAgo: number): boolean {
   if (!lastSent) return false;
-  const now = new Date();
+  const now = getNowInMexico();
   const diff = now.getTime() - new Date(lastSent).getTime();
   return diff < hoursAgo * 60 * 60 * 1000;
 }
@@ -38,7 +57,7 @@ async function sendClientReminders() {
     const appointments = await storage.getAppointments();
     
     for (const appointment of appointments) {
-      const appointmentDate = new Date(appointment.date);
+      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time);
       
       // Check if appointment is approximately 30 minutes from now
       if (!isApproximately(appointmentDate, 30, 10)) continue;
@@ -85,7 +104,7 @@ async function sendPaymentReminder24h() {
       // Skip if already paid
       if (appointment.paymentStatus === 'Pagado') continue;
       
-      const appointmentDate = new Date(appointment.date);
+      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time);
       
       // Check if appointment was approximately 24 hours ago
       if (!isApproximatelyHoursAgo(appointmentDate, 24, 2)) continue;
@@ -133,7 +152,7 @@ async function sendPaymentReminder1Week() {
       // Skip if already paid
       if (appointment.paymentStatus === 'Pagado') continue;
       
-      const appointmentDate = new Date(appointment.date);
+      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time);
       
       // Check if appointment was approximately 1 week (168 hours) ago
       if (!isApproximatelyHoursAgo(appointmentDate, 168, 12)) continue;
@@ -178,7 +197,7 @@ async function sendTherapistReminders() {
     const appointments = await storage.getAppointments();
     
     for (const appointment of appointments) {
-      const appointmentDate = new Date(appointment.date);
+      const appointmentDate = parseAppointmentDateTime(appointment.date, appointment.time);
       
       // Check if appointment is approximately 15 minutes from now
       if (!isApproximately(appointmentDate, 15, 10)) continue;
@@ -214,9 +233,9 @@ async function sendTherapistReminders() {
 // Rule 5: Therapist 7am daily summary
 async function sendDailySummary() {
   try {
-    const now = new Date();
+    const now = getNowInMexico();
     
-    // Only run at 7am (with 5-minute tolerance since cron runs every 5 minutes)
+    // Only run at 7am Mexico time (with 5-minute tolerance since cron runs every 5 minutes)
     if (now.getHours() !== 7 || now.getMinutes() > 5) return;
     
     const therapists = await storage.getAllTherapists();
@@ -259,7 +278,28 @@ async function sendDailySummary() {
 
 // Main scheduler function
 async function runScheduledNotifications() {
+  const nowUTC = new Date();
+  const nowMexico = getNowInMexico();
   console.log('🔔 Running notification scheduler...');
+  console.log('   Server time (UTC):', nowUTC.toISOString());
+  console.log('   Mexico City time:', nowMexico.toString());
+  
+  // Log upcoming appointments for debugging
+  const appointments = await storage.getAppointments();
+  const upcoming = appointments.filter(apt => {
+    const aptDate = parseAppointmentDateTime(apt.date, apt.time);
+    const diff = (aptDate.getTime() - nowMexico.getTime()) / (60 * 1000); // diff in minutes
+    return diff > 0 && diff < 60; // next hour
+  });
+  
+  if (upcoming.length > 0) {
+    console.log(`   📅 Found ${upcoming.length} appointments in next hour:`);
+    upcoming.forEach(apt => {
+      const aptDate = parseAppointmentDateTime(apt.date, apt.time);
+      const diff = Math.round((aptDate.getTime() - nowMexico.getTime()) / (60 * 1000));
+      console.log(`      - ${apt.id.substring(0,8)}: ${apt.date} ${apt.time} (${diff} min from now)`);
+    });
+  }
   
   await Promise.all([
     sendClientReminders(),
