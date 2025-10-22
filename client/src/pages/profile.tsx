@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { User, Settings, LogOut, Bell, Lock, HelpCircle, CreditCard, Crown, Zap, Star, Sparkles, Check, X, Globe } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
 import { useAuth } from "@/contexts/auth-context";
@@ -179,13 +179,14 @@ export default function ProfilePage() {
               </SelectTrigger>
               <SelectContent>
                 {TIMEZONE_OPTIONS.map((group) => (
-                  <optgroup key={group.label} label={group.label}>
+                  <SelectGroup key={group.label}>
+                    <SelectLabel>{group.label}</SelectLabel>
                     {group.options.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
                     ))}
-                  </optgroup>
+                  </SelectGroup>
                 ))}
               </SelectContent>
             </Select>
