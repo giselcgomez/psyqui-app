@@ -507,6 +507,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create Stripe Payment Link for an appointment
   app.post("/api/appointments/:id/create-payment-link", isAuthenticated, async (req, res) => {
     try {
+      console.log(`🔗 Creating payment link for appointment ${req.params.id}`);
+      
       const appointment = await storage.getAppointmentById(req.params.id);
       if (!appointment) {
         return res.status(404).json({ error: "Cita no encontrada" });
@@ -527,6 +529,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Terapeuta no encontrado" });
       }
 
+      console.log(`💼 Therapist tier: ${therapist.subscriptionTier}`);
+
       let stripeInstance: Stripe;
       let stripeAccountType: 'platform' | 'custom';
       let commissionAmount = 0;
@@ -540,10 +544,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
             error: "Stripe no configurado. Por favor configura tus credenciales de Stripe en Configuración." 
           });
         }
-        stripeInstance = new Stripe(therapist.stripeSecretKey, {
-          apiVersion: "2025-09-30.clover",
-        });
-        stripeAccountType = 'custom';
+        
+        console.log(`🔑 Using custom Stripe keys (${therapist.stripeSecretKey.substring(0, 7)}...)`);
+        
+        try {
+          stripeInstance = new Stripe(therapist.stripeSecretKey, {
+            apiVersion: "2025-09-30.clover",
+          });
+          stripeAccountType = 'custom';
+        } catch (stripeError: any) {
+          console.error("❌ Error initializing custom Stripe instance:", stripeError.message);
+          return res.status(400).json({ 
+            error: "Credenciales de Stripe inválidas. Verifica tus keys en Configuración." 
+          });
+        }
       } else {
         // Basic tier: Use platform Stripe with commission
         if (!process.env.PLATFORM_STRIPE_SECRET_KEY) {
@@ -551,6 +565,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             error: "Configuración de Stripe de la plataforma no disponible" 
           });
         }
+        
+        console.log(`🏢 Using platform Stripe with 3% commission`);
+        
         stripeInstance = new Stripe(process.env.PLATFORM_STRIPE_SECRET_KEY, {
           apiVersion: "2025-09-30.clover",
         });
@@ -567,6 +584,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         commissionAmount = commissionInCents / 100;
         therapistNetAmount = therapistNetInCents / 100;
       }
+
+      console.log(`💳 Creating payment link with Stripe (${stripeAccountType})...`);
 
       // Create Stripe Payment Link
       const paymentLink = await stripeInstance.paymentLinks.create({
@@ -599,6 +618,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
       });
 
+      console.log(`✅ Payment link created: ${paymentLink.url}`);
+
       // Update appointment with payment link and commission details
       const updatedAppointment = await storage.updateAppointment(appointment.id, {
         stripePaymentLink: paymentLink.url,
@@ -615,8 +636,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         therapistNetAmount,
       });
     } catch (error: any) {
-      console.error("Error creating payment link:", error);
-      res.status(500).json({ error: "Error al crear link de pago: " + error.message });
+      console.error("❌ Error creating payment link:", error);
+      console.error("Error details:", {
+        message: error.message,
+        type: error.type,
+        code: error.code,
+        raw: error.raw
+      });
+      
+      // Provide more user-friendly error messages
+      let errorMessage = "Error al crear link de pago";
+      if (error.type === 'StripeAuthenticationError') {
+        errorMessage = "Credenciales de Stripe inválidas. Verifica tus keys en Configuración.";
+      } else if (error.type === 'StripePermissionError') {
+        errorMessage = "Tus credenciales de Stripe no tienen permisos suficientes.";
+      } else if (error.message) {
+        errorMessage += ": " + error.message;
+      }
+      
+      res.status(500).json({ error: errorMessage });
     }
   });
 
