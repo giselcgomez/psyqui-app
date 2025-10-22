@@ -2,13 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift, Library } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift, Library, CalendarClock } from "lucide-react";
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
 import { es } from "date-fns/locale";
 import { NewAppointmentDialog } from "@/components/new-appointment-dialog";
 import { SessionNotesDialog } from "@/components/session-notes-dialog";
 import { PaymentDialog } from "@/components/payment-dialog";
+import { RescheduleDialog } from "@/components/reschedule-dialog";
 import { VideoCallRoom } from "@/components/video-call-room";
 import { BottomNav } from "@/components/bottom-nav";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,6 +23,7 @@ export default function CalendarPage() {
   const [notesAppointment, setNotesAppointment] = useState<Appointment | null>(null);
   const [paymentAppointment, setPaymentAppointment] = useState<Appointment | null>(null);
   const [videoCallAppointment, setVideoCallAppointment] = useState<Appointment | null>(null);
+  const [rescheduleAppointment, setRescheduleAppointment] = useState<Appointment | null>(null);
   const [selectedDayAppointments, setSelectedDayAppointments] = useState<{ date: Date; appointments: Appointment[] } | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
@@ -510,16 +512,18 @@ export default function CalendarPage() {
                         </Button>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <Link href="/recursos">
-                          <Button
-                            variant="outline"
-                            className="w-full"
-                            data-testid={`button-library-${appointment.id}`}
-                          >
-                            <Library className="h-4 w-4 mr-2" />
-                            Biblioteca
-                          </Button>
-                        </Link>
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => {
+                            setSelectedDayAppointments(null);
+                            setRescheduleAppointment(appointment);
+                          }}
+                          data-testid={`button-reschedule-${appointment.id}`}
+                        >
+                          <CalendarClock className="h-4 w-4 mr-2" />
+                          Reprogramar
+                        </Button>
                         <Button
                           variant="default"
                           className="w-full"
@@ -569,6 +573,15 @@ export default function CalendarPage() {
           onOpenChange={(open) => !open && setVideoCallAppointment(null)}
           appointmentId={videoCallAppointment.id}
           clientName={videoCallAppointment.clientName}
+        />
+      )}
+
+      {/* Reschedule Dialog */}
+      {rescheduleAppointment && (
+        <RescheduleDialog
+          open={!!rescheduleAppointment}
+          onOpenChange={(open) => !open && setRescheduleAppointment(null)}
+          appointment={rescheduleAppointment}
         />
       )}
 
