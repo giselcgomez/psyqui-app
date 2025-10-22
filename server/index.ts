@@ -6,6 +6,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import passport from "./auth";
 import { ensureResourcesTable } from "./db-init";
+import { initializeNotificationScheduler } from "./notification-scheduler";
 
 const app = express();
 
@@ -81,6 +82,9 @@ app.use((req, res, next) => {
 (async () => {
   // Ensure resources table exists (for production deployment)
   await ensureResourcesTable();
+  
+  // Initialize notification scheduler
+  initializeNotificationScheduler();
   
   const server = await registerRoutes(app);
 
