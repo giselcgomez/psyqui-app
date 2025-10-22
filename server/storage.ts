@@ -1,6 +1,6 @@
 import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, type SessionNote, type InsertSessionNote, type Resource, type InsertResource, type TherapistBalance, type InsertTherapistBalance, appointments, users, clients, sessionNotes, resources, therapistBalances } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -105,6 +105,24 @@ class DbStorage implements IStorage {
   }
 
   async deleteClient(id: string): Promise<void> {
+    // First, get the client to find their name
+    const client = await this.getClientById(id);
+    
+    if (client) {
+      // Delete appointments by clientName (for old appointments without clientId)
+      // Note: Appointments with clientId will be cascade-deleted automatically by DB
+      await db.delete(appointments).where(
+        and(
+          eq(appointments.clientName, client.name),
+          eq(appointments.therapistId, client.therapistId)
+        )
+      );
+      
+      // Delete session notes for this client
+      await db.delete(sessionNotes).where(eq(sessionNotes.clientId, id));
+    }
+    
+    // Finally, delete the client (cascade will handle appointments with clientId)
     await db.delete(clients).where(eq(clients.id, id));
   }
 

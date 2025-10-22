@@ -123,6 +123,7 @@ export default function ClientsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] }); // Also invalidate appointments cache for cascade delete
       setDeleteDialogOpen(false);
       setSelectedClient(null);
       toast({
