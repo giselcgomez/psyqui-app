@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,20 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { FileText, Music, Search, Share2, Clock, Eye, Edit, Trash2, Plus, Upload } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FileText, Music, Search, Share2, Clock, Eye, Edit, Trash2, Plus, Upload, MessageCircle, User, X } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import type { Resource } from "@shared/schema";
+
+interface ClientInfo {
+  clientName: string;
+  clientPhone: string;
+  appointmentDate: string;
+  appointmentTime: string;
+}
 
 export default function RecursosPage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -24,7 +32,24 @@ export default function RecursosPage() {
   const [editResource, setEditResource] = useState<Resource | null>(null);
   const [deleteResource, setDeleteResource] = useState<Resource | null>(null);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [clientInfo, setClientInfo] = useState<ClientInfo | null>(null);
+  const [sharedResource, setSharedResource] = useState<Resource | null>(null);
   const { toast } = useToast();
+
+  // Load client info from sessionStorage on mount
+  useEffect(() => {
+    const storedClient = sessionStorage.getItem('shareWithClient');
+    if (storedClient) {
+      setClientInfo(JSON.parse(storedClient));
+    }
+  }, []);
+
+  // Clear client info
+  const clearClientInfo = () => {
+    setClientInfo(null);
+    setSharedResource(null);
+    sessionStorage.removeItem('shareWithClient');
+  };
 
   const { data: resources = [], isLoading } = useQuery<Resource[]>({
     queryKey: ["/api/resources"],
@@ -135,9 +160,14 @@ export default function RecursosPage() {
     const message = `Hola! Te comparto este recurso: *${resource.title}*\n\n${resource.description}\n\n${fullUrl}`;
     
     navigator.clipboard.writeText(message).then(() => {
+      // Store shared resource to show WhatsApp button
+      setSharedResource(resource);
+      
       toast({
         title: "¡Copiado!",
-        description: "El enlace ha sido copiado al portapapeles. Ahora puedes pegarlo en WhatsApp.",
+        description: clientInfo 
+          ? "Link copiado. Ahora puedes enviarlo por WhatsApp."
+          : "El enlace ha sido copiado al portapapeles.",
       });
     }).catch(() => {
       toast({
@@ -146,6 +176,47 @@ export default function RecursosPage() {
         variant: "destructive",
       });
     });
+  };
+
+  const sendViaWhatsApp = () => {
+    if (!sharedResource || !clientInfo) return;
+    
+    const clientPhone = clientInfo.clientPhone?.replace(/\D/g, ''); // Remove non-digits
+    if (!clientPhone) {
+      toast({
+        title: "Teléfono no disponible",
+        description: "El cliente no tiene un número de teléfono registrado",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const fullUrl = `${window.location.origin}${sharedResource.fileUrl}`;
+    const clientName = clientInfo.clientName;
+    
+    const message = `Hola ${clientName}!
+
+Te comparto este recurso que puede ser de ayuda para ti:
+
+*${sharedResource.title}*
+
+${sharedResource.description}
+
+Puedes acceder aquí: ${fullUrl}
+
+Cualquier duda, me escribes!
+
+Saludos!`;
+
+    const encodedMessage = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/${clientPhone}?text=${encodedMessage}`;
+    
+    window.open(whatsappUrl, '_blank');
+    
+    // Clear after sending
+    setTimeout(() => {
+      setSharedResource(null);
+    }, 1000);
   };
 
   if (isLoading) {
@@ -176,6 +247,53 @@ export default function RecursosPage() {
           </Button>
         </div>
       </div>
+
+      {/* Client Info Banner */}
+      {clientInfo && (
+        <Alert className="mb-6" data-testid="alert-sharing-with-client">
+          <User className="h-4 w-4" />
+          <AlertDescription className="flex items-center justify-between">
+            <div>
+              <span className="font-medium">Compartiendo con: {clientInfo.clientName}</span>
+              <span className="text-muted-foreground ml-2 text-sm">
+                • Cita: {clientInfo.appointmentDate} a las {clientInfo.appointmentTime}
+              </span>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearClientInfo}
+              data-testid="button-clear-client"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Shared Resource - WhatsApp Action */}
+      {sharedResource && clientInfo && (
+        <Alert className="mb-6 bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800" data-testid="alert-resource-copied">
+          <Share2 className="h-4 w-4 text-green-600 dark:text-green-400" />
+          <AlertDescription className="flex items-center justify-between gap-2">
+            <div className="flex-1">
+              <span className="font-medium text-green-900 dark:text-green-100">
+                Link copiado: {sharedResource.title}
+              </span>
+            </div>
+            <Button
+              className="bg-green-600 hover:bg-green-700 text-white"
+              size="sm"
+              onClick={sendViaWhatsApp}
+              disabled={!clientInfo.clientPhone}
+              data-testid="button-send-whatsapp"
+            >
+              <MessageCircle className="h-4 w-4 mr-2" />
+              Enviar WhatsApp
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="mb-6 space-y-4">
         <div className="relative">
