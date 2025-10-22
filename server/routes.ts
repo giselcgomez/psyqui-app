@@ -521,21 +521,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "La cita ya está pagada" });
       }
 
-      // Get therapist's Stripe keys
+      // Get therapist info to determine which Stripe account to use
       const therapist = await storage.getUser(appointment.therapistId);
-      if (!therapist || !therapist.stripeSecretKey) {
-        return res.status(400).json({ 
-          error: "Stripe no configurado. Por favor configura tus credenciales de Stripe en Configuración." 
-        });
+      if (!therapist) {
+        return res.status(404).json({ error: "Terapeuta no encontrado" });
       }
 
-      // Create Stripe instance with therapist's keys
-      const therapistStripe = new Stripe(therapist.stripeSecretKey, {
-        apiVersion: "2025-09-30.clover",
-      });
+      let stripeInstance: Stripe;
+      let stripeAccountType: 'platform' | 'custom';
+      let commissionAmount = 0;
+      let therapistNetAmount = appointment.sessionPrice;
+
+      // Determine which Stripe account to use based on subscription tier
+      if (therapist.subscriptionTier === 'profesional' || therapist.subscriptionTier === 'enterprise') {
+        // Pro/Enterprise: Use therapist's custom Stripe keys (0% commission)
+        if (!therapist.stripeSecretKey) {
+          return res.status(400).json({ 
+            error: "Stripe no configurado. Por favor configura tus credenciales de Stripe en Configuración." 
+          });
+        }
+        stripeInstance = new Stripe(therapist.stripeSecretKey, {
+          apiVersion: "2025-09-30.clover",
+        });
+        stripeAccountType = 'custom';
+      } else {
+        // Basic tier: Use platform Stripe with commission
+        if (!process.env.PLATFORM_STRIPE_SECRET_KEY) {
+          return res.status(500).json({ 
+            error: "Configuración de Stripe de la plataforma no disponible" 
+          });
+        }
+        stripeInstance = new Stripe(process.env.PLATFORM_STRIPE_SECRET_KEY, {
+          apiVersion: "2025-09-30.clover",
+        });
+        stripeAccountType = 'platform';
+        
+        // Calculate 3% commission (configurable in the future)
+        // Store amounts in cents (integers) for precision
+        const commissionPercentage = 0.03; // 3%
+        const priceInCents = appointment.sessionPrice * 100;
+        const commissionInCents = Math.round(priceInCents * commissionPercentage);
+        const therapistNetInCents = priceInCents - commissionInCents;
+        
+        // Convert back to pesos for display
+        commissionAmount = commissionInCents / 100;
+        therapistNetAmount = therapistNetInCents / 100;
+      }
 
       // Create Stripe Payment Link
-      const paymentLink = await therapistStripe.paymentLinks.create({
+      const paymentLink = await stripeInstance.paymentLinks.create({
         line_items: [
           {
             price_data: {
@@ -553,6 +587,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           appointmentId: appointment.id,
           therapistId: appointment.therapistId,
           clientName: appointment.clientName,
+          stripeAccountType,
+          commissionAmount: commissionAmount.toString(),
+          therapistNetAmount: therapistNetAmount.toString(),
         },
         after_completion: {
           type: 'hosted_confirmation',
@@ -562,18 +599,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
       });
 
-      // Update appointment with payment link
+      // Update appointment with payment link and commission details
       const updatedAppointment = await storage.updateAppointment(appointment.id, {
         stripePaymentLink: paymentLink.url,
+        stripeAccountType,
+        commissionAmount,
+        therapistNetAmount,
       });
 
       res.json({
         paymentLink: paymentLink.url,
         appointment: updatedAppointment,
+        accountType: stripeAccountType,
+        commissionAmount,
+        therapistNetAmount,
       });
     } catch (error: any) {
       console.error("Error creating payment link:", error);
       res.status(500).json({ error: "Error al crear link de pago: " + error.message });
+    }
+  });
+
+  // Stripe Webhook Handler (for platform payments)
+  app.post("/api/stripe/webhook", async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    
+    if (!sig || !process.env.PLATFORM_STRIPE_WEBHOOK_SECRET) {
+      return res.status(400).json({ error: 'Webhook signature or secret missing' });
+    }
+
+    let event: Stripe.Event;
+
+    try {
+      // Verify webhook signature
+      const platformStripe = new Stripe(process.env.PLATFORM_STRIPE_SECRET_KEY!, {
+        apiVersion: "2025-09-30.clover",
+      });
+      
+      event = platformStripe.webhooks.constructEvent(
+        req.body,
+        sig,
+        process.env.PLATFORM_STRIPE_WEBHOOK_SECRET
+      );
+    } catch (err: any) {
+      console.error('Webhook signature verification failed:', err.message);
+      return res.status(400).json({ error: `Webhook Error: ${err.message}` });
+    }
+
+    // Handle the event
+    try {
+      if (event.type === 'checkout.session.completed') {
+        const session = event.data.object as Stripe.Checkout.Session;
+        
+        // Get metadata from the payment link
+        const metadata = session.metadata;
+        if (!metadata || !metadata.appointmentId) {
+          console.error('No metadata found in checkout session');
+          return res.json({ received: true });
+        }
+
+        const appointmentId = metadata.appointmentId;
+        const stripeAccountType = metadata.stripeAccountType as 'platform' | 'custom';
+        const commissionAmountPesos = parseFloat(metadata.commissionAmount || '0');
+        const therapistNetAmountPesos = parseFloat(metadata.therapistNetAmount || '0');
+
+        // Update appointment to paid status
+        const appointment = await storage.updateAppointment(appointmentId, {
+          paymentStatus: "Pagado",
+          paymentMethod: "Stripe",
+          paymentDate: new Date().toISOString(),
+          amountPaid: session.amount_total! / 100, // Convert from cents
+        });
+
+        // If platform payment, update therapist balance (amounts in cents)
+        if (stripeAccountType === 'platform' && appointment) {
+          const balance = await storage.getTherapistBalance(appointment.therapistId);
+          
+          // Convert pesos to cents for storage
+          const therapistNetInCents = Math.round(therapistNetAmountPesos * 100);
+          const commissionInCents = Math.round(commissionAmountPesos * 100);
+          
+          await storage.updateTherapistBalance(appointment.therapistId, {
+            availableBalance: balance.availableBalance + therapistNetInCents,
+            totalEarned: balance.totalEarned + therapistNetInCents,
+            totalCommission: balance.totalCommission + commissionInCents,
+          });
+
+          console.log(`Platform payment processed: Appointment ${appointmentId}, Net: $${therapistNetAmountPesos} MXN, Commission: $${commissionAmountPesos} MXN`);
+        }
+      }
+      
+      res.json({ received: true });
+    } catch (error) {
+      console.error('Error processing webhook:', error);
+      res.status(500).json({ error: 'Webhook processing failed' });
     }
   });
 
@@ -1005,6 +1124,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching resource:", error);
       res.status(500).json({ error: "Error al obtener recurso" });
+    }
+  });
+
+  // ============ Therapist Balance Routes ============
+  
+  // Get therapist's current balance
+  app.get("/api/therapist/balance", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      if (user.role !== 'therapist') {
+        return res.status(403).json({ error: "Solo terapeutas pueden acceder a esta información" });
+      }
+      
+      const balance = await storage.getTherapistBalance(user.id);
+      
+      // Convert cents to pesos for frontend display
+      const balanceInPesos = {
+        ...balance,
+        availableBalance: balance.availableBalance / 100,
+        totalEarned: balance.totalEarned / 100,
+        totalCommission: balance.totalCommission / 100,
+        totalPaidOut: balance.totalPaidOut / 100,
+      };
+      
+      res.json(balanceInPesos);
+    } catch (error) {
+      console.error("Error fetching therapist balance:", error);
+      res.status(500).json({ error: "Error al obtener balance" });
     }
   });
 

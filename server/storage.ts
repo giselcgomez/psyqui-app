@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, type SessionNote, type InsertSessionNote, type Resource, type InsertResource, appointments, users, clients, sessionNotes, resources } from "@shared/schema";
+import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, type SessionNote, type InsertSessionNote, type Resource, type InsertResource, type TherapistBalance, type InsertTherapistBalance, appointments, users, clients, sessionNotes, resources, therapistBalances } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -34,6 +34,9 @@ export interface IStorage {
   createResource(resource: InsertResource): Promise<Resource>;
   updateResource(id: string, resource: Partial<InsertResource>): Promise<Resource | undefined>;
   deleteResource(id: string): Promise<void>;
+  
+  getTherapistBalance(therapistId: string): Promise<TherapistBalance>;
+  updateTherapistBalance(therapistId: string, balance: Partial<InsertTherapistBalance>): Promise<TherapistBalance>;
   
   initializeSampleData(): Promise<void>;
 }
@@ -173,6 +176,32 @@ class DbStorage implements IStorage {
 
   async deleteResource(id: string): Promise<void> {
     await db.delete(resources).where(eq(resources.id, id));
+  }
+
+  async getTherapistBalance(therapistId: string): Promise<TherapistBalance> {
+    const result = await db.select().from(therapistBalances).where(eq(therapistBalances.therapistId, therapistId)).limit(1);
+    
+    // If balance doesn't exist, create one with zeros
+    if (!result[0]) {
+      const newBalance = await db.insert(therapistBalances).values({
+        therapistId,
+        availableBalance: 0,
+        totalEarned: 0,
+        totalCommission: 0,
+        totalWithdrawn: 0,
+      }).returning();
+      return newBalance[0];
+    }
+    
+    return result[0];
+  }
+
+  async updateTherapistBalance(therapistId: string, balanceData: Partial<InsertTherapistBalance>): Promise<TherapistBalance> {
+    const result = await db.update(therapistBalances)
+      .set(balanceData)
+      .where(eq(therapistBalances.therapistId, therapistId))
+      .returning();
+    return result[0];
   }
 
   async initializeSampleData(): Promise<void> {
@@ -663,6 +692,40 @@ class MemStorage implements IStorage {
 
   async deleteResource(id: string): Promise<void> {
     this.resources.delete(id);
+  }
+
+  private balances = new Map<string, TherapistBalance>();
+
+  async getTherapistBalance(therapistId: string): Promise<TherapistBalance> {
+    let balance = this.balances.get(therapistId);
+    
+    // If balance doesn't exist, create one with zeros
+    if (!balance) {
+      balance = {
+        id: randomUUID(),
+        therapistId,
+        availableBalance: 0,
+        totalEarned: 0,
+        totalCommission: 0,
+        totalPaidOut: 0,
+        lastPayoutDate: null,
+        updatedAt: new Date(),
+      };
+      this.balances.set(therapistId, balance);
+    }
+    
+    return balance;
+  }
+
+  async updateTherapistBalance(therapistId: string, balanceData: Partial<InsertTherapistBalance>): Promise<TherapistBalance> {
+    const balance = await this.getTherapistBalance(therapistId);
+    const updated = {
+      ...balance,
+      ...balanceData,
+      updatedAt: new Date(),
+    };
+    this.balances.set(therapistId, updated);
+    return updated;
   }
 
   async initializeSampleData(): Promise<void> {
