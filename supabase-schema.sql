@@ -70,6 +70,11 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'reset_password_expires') THEN
         ALTER TABLE users ADD COLUMN reset_password_expires TIMESTAMP;
     END IF;
+    
+    -- Timezone field (for international support)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'timezone') THEN
+        ALTER TABLE users ADD COLUMN timezone TEXT NOT NULL DEFAULT 'America/Mexico_City';
+    END IF;
 END $$;
 
 -- ============================================
