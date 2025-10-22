@@ -122,6 +122,17 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'stripe_paid_at') THEN
         ALTER TABLE appointments ADD COLUMN stripe_paid_at TIMESTAMP;
     END IF;
+    
+    -- Platform Stripe commission tracking columns
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'stripe_account_type') THEN
+        ALTER TABLE appointments ADD COLUMN stripe_account_type TEXT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'commission_amount') THEN
+        ALTER TABLE appointments ADD COLUMN commission_amount NUMERIC(10,2);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'appointments' AND column_name = 'therapist_net_amount') THEN
+        ALTER TABLE appointments ADD COLUMN therapist_net_amount NUMERIC(10,2);
+    END IF;
 END $$;
 
 -- ============================================
@@ -175,6 +186,20 @@ CREATE TABLE IF NOT EXISTS resources (
 );
 
 -- ============================================
+-- THERAPIST BALANCES TABLE (Platform Stripe)
+-- ============================================
+CREATE TABLE IF NOT EXISTS therapist_balances (
+  id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  therapist_id VARCHAR NOT NULL UNIQUE REFERENCES users(id),
+  total_earned INTEGER NOT NULL DEFAULT 0,
+  total_commission INTEGER NOT NULL DEFAULT 0,
+  available_balance INTEGER NOT NULL DEFAULT 0,
+  total_paid_out INTEGER NOT NULL DEFAULT 0,
+  last_payout_date TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- ============================================
 -- INDEXES (Optional but recommended for performance)
 -- ============================================
 CREATE INDEX IF NOT EXISTS idx_clients_therapist_id ON clients(therapist_id);
@@ -186,6 +211,7 @@ CREATE INDEX IF NOT EXISTS idx_session_notes_client_id ON session_notes(client_i
 CREATE INDEX IF NOT EXISTS idx_session_transcriptions_therapist_id ON session_transcriptions(therapist_id);
 CREATE INDEX IF NOT EXISTS idx_resources_category ON resources(category);
 CREATE INDEX IF NOT EXISTS idx_resources_tier ON resources(tier);
+CREATE INDEX IF NOT EXISTS idx_therapist_balances_therapist_id ON therapist_balances(therapist_id);
 
 -- ============================================
 -- COMMENTS (Documentation)
@@ -196,6 +222,7 @@ COMMENT ON TABLE appointments IS 'Appointments with payment tracking and Stripe 
 COMMENT ON TABLE session_notes IS 'Clinical session notes - HIPAA protected data';
 COMMENT ON TABLE session_transcriptions IS 'AI transcription and analysis for Pro/Enterprise tiers';
 COMMENT ON TABLE resources IS 'Shared resource library (PDFs, meditations) for client support';
+COMMENT ON TABLE therapist_balances IS 'Platform Stripe balance tracking - commission earnings for Basic tier therapists';
 
 -- ============================================
 -- VERIFICATION QUERY
@@ -207,13 +234,14 @@ SELECT
 FROM information_schema.tables t
 WHERE table_schema = 'public' 
   AND table_type = 'BASE TABLE'
-  AND table_name IN ('users', 'clients', 'appointments', 'session_notes', 'session_transcriptions', 'resources')
+  AND table_name IN ('users', 'clients', 'appointments', 'session_notes', 'session_transcriptions', 'resources', 'therapist_balances')
 ORDER BY table_name;
 
--- Expected column counts:
--- appointments: 19 columns
+-- Expected column counts (October 2025 - Platform Stripe Update):
+-- appointments: 22 columns (added stripe_account_type, commission_amount, therapist_net_amount)
 -- clients: 10 columns  
 -- resources: 10 columns
 -- session_notes: 9 columns
 -- session_transcriptions: 13 columns
+-- therapist_balances: 8 columns (new table for Platform Stripe balance tracking)
 -- users: 23 columns
