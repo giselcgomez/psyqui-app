@@ -9,6 +9,7 @@ export type User = {
   fullName: string;
   email: string | null;
   phone: string | null;
+  timezone: string | null;
   isActive: number;
   subscriptionTier: string | null;
   subscriptionStatus: string | null;

@@ -1,10 +1,16 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { User, Settings, LogOut, Bell, Lock, HelpCircle, CreditCard, Crown, Zap, Star, Sparkles, Check, X } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { User, Settings, LogOut, Bell, Lock, HelpCircle, CreditCard, Crown, Zap, Star, Sparkles, Check, X, Globe } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
 import { useAuth } from "@/contexts/auth-context";
 import { Link } from "wouter";
+import { TIMEZONE_OPTIONS } from "@shared/timezones";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 const tierInfo = {
   free: {
@@ -75,10 +81,46 @@ const tierInfo = {
 
 export default function ProfilePage() {
   const { user, logout, isSuperAdmin } = useAuth();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const doctorName = user?.fullName || "Usuario";
   const email = user?.email || "Sin email";
   const currentTier = (user?.subscriptionTier || "free") as keyof typeof tierInfo;
   const subscriptionStatus = user?.subscriptionStatus || "trial";
+  const [selectedTimezone, setSelectedTimezone] = useState(user?.timezone || "America/Mexico_City");
+
+  // Mutation to update timezone
+  const updateTimezoneMutation = useMutation({
+    mutationFn: async (timezone: string) => {
+      const response = await fetch("/api/user/timezone", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ timezone }),
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to update timezone");
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      toast({
+        title: "Zona horaria actualizada",
+        description: "Tu zona horaria se ha actualizado correctamente",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo actualizar la zona horaria",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleTimezoneChange = (timezone: string) => {
+    setSelectedTimezone(timezone);
+    updateTimezoneMutation.mutate(timezone);
+  };
 
   const settingsOptions = [
     { icon: CreditCard, label: "Configuración de Stripe", testId: "button-stripe-settings", href: "/configuracion" },
@@ -117,6 +159,40 @@ export default function ProfilePage() {
               </p>
             </div>
           </div>
+        </Card>
+
+        {/* Timezone Card */}
+        <Card className="rounded-xl shadow-md mb-6" data-testid="card-timezone">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Globe className="h-5 w-5 text-primary" />
+              Zona Horaria
+            </CardTitle>
+            <CardDescription>
+              Configura tu zona horaria para recibir notificaciones en tu hora local
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Select value={selectedTimezone} onValueChange={handleTimezoneChange}>
+              <SelectTrigger className="w-full" data-testid="select-timezone">
+                <SelectValue placeholder="Selecciona tu zona horaria" />
+              </SelectTrigger>
+              <SelectContent>
+                {TIMEZONE_OPTIONS.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.options.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </optgroup>
+                ))}
+              </SelectContent>
+            </Select>
+            {updateTimezoneMutation.isPending && (
+              <p className="text-sm text-muted-foreground mt-2">Actualizando...</p>
+            )}
+          </CardContent>
         </Card>
 
         {/* Subscription Card - Only for therapists */}

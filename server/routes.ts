@@ -852,6 +852,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update user timezone
+  app.patch("/api/user/timezone", isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const { timezone } = req.body;
+      
+      // Validate timezone is a string
+      if (typeof timezone !== "string" || !timezone) {
+        return res.status(400).json({ error: "Zona horaria inválida" });
+      }
+      
+      // Update user timezone
+      const updatedUser = await storage.updateUser(user.id, { timezone });
+      if (!updatedUser) {
+        return res.status(404).json({ error: "Usuario no encontrado" });
+      }
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating timezone:", error);
+      res.status(500).json({ error: "Error al actualizar zona horaria" });
+    }
+  });
+
   // Get all session notes (therapists only - super admins cannot access patient data)
   app.get("/api/notes", isAuthenticated, async (req, res) => {
     try {
