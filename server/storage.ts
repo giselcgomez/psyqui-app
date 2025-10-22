@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, type SessionNote, type InsertSessionNote, type Resource, type InsertResource, type TherapistBalance, type InsertTherapistBalance, appointments, users, clients, sessionNotes, resources, therapistBalances } from "@shared/schema";
+import { type User, type InsertUser, type Appointment, type InsertAppointment, type Client, type InsertClient, type SessionNote, type InsertSessionNote, type Resource, type InsertResource, type TherapistBalance, type InsertTherapistBalance, type NotificationLog, type InsertNotificationLog, appointments, users, clients, sessionNotes, resources, therapistBalances, notificationsLog } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, or, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
@@ -37,6 +37,8 @@ export interface IStorage {
   
   getTherapistBalance(therapistId: string): Promise<TherapistBalance>;
   updateTherapistBalance(therapistId: string, balance: Partial<InsertTherapistBalance>): Promise<TherapistBalance>;
+  
+  createNotificationLog(log: InsertNotificationLog): Promise<NotificationLog>;
   
   initializeSampleData(): Promise<void>;
 }
@@ -247,6 +249,11 @@ class DbStorage implements IStorage {
       .set(balanceData)
       .where(eq(therapistBalances.therapistId, therapistId))
       .returning();
+    return result[0];
+  }
+
+  async createNotificationLog(insertLog: InsertNotificationLog): Promise<NotificationLog> {
+    const result = await db.insert(notificationsLog).values(insertLog).returning();
     return result[0];
   }
 
@@ -812,6 +819,18 @@ class MemStorage implements IStorage {
     return updated;
   }
 
+  private notificationLogs = new Map<string, NotificationLog>();
+
+  async createNotificationLog(insertLog: InsertNotificationLog): Promise<NotificationLog> {
+    const log: NotificationLog = {
+      id: randomUUID(),
+      ...insertLog,
+      sentAt: new Date(),
+    };
+    this.notificationLogs.set(log.id, log);
+    return log;
+  }
+
   async initializeSampleData(): Promise<void> {
     const today = new Date().toISOString().split('T')[0];
     
@@ -1120,5 +1139,8 @@ export const storage = {
   createResource: async (resource: InsertResource) => (await storagePromise).createResource(resource),
   updateResource: async (id: string, resource: Partial<InsertResource>) => (await storagePromise).updateResource(id, resource),
   deleteResource: async (id: string) => (await storagePromise).deleteResource(id),
+  getTherapistBalance: async (therapistId: string) => (await storagePromise).getTherapistBalance(therapistId),
+  updateTherapistBalance: async (therapistId: string, balance: Partial<InsertTherapistBalance>) => (await storagePromise).updateTherapistBalance(therapistId, balance),
+  createNotificationLog: async (log: InsertNotificationLog) => (await storagePromise).createNotificationLog(log),
   initializeSampleData: async () => (await storagePromise).initializeSampleData(),
 };
