@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { es } from "date-fns/locale";
 import { Calendar } from "lucide-react";
 import type { Appointment } from "@shared/schema";
 
@@ -33,7 +34,7 @@ export function RescheduleDialog({ open, onOpenChange, appointment }: Reschedule
       queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
       toast({
         title: "Cita reprogramada",
-        description: `Nueva fecha: ${format(new Date(newDate + 'T00:00:00'), "d 'de' MMMM", { locale: require("date-fns/locale/es") })} a las ${newTime}`,
+        description: `Nueva fecha: ${format(new Date(newDate + 'T00:00:00'), "d 'de' MMMM", { locale: es })} a las ${newTime}`,
       });
       onOpenChange(false);
     },
@@ -78,7 +79,7 @@ export function RescheduleDialog({ open, onOpenChange, appointment }: Reschedule
                 {appointment.clientName}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Fecha actual: {format(new Date(appointment.date + 'T00:00:00'), "d 'de' MMMM, yyyy", { locale: require("date-fns/locale/es") })} a las {appointment.time}
+                Fecha actual: {format(new Date(appointment.date + 'T00:00:00'), "d 'de' MMMM, yyyy", { locale: es })} a las {appointment.time}
               </p>
             </div>
           </div>
