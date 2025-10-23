@@ -1140,6 +1140,7 @@ export const storage = {
   getAppointmentById: async (id: string) => (await storagePromise).getAppointmentById(id),
   createAppointment: async (appointment: InsertAppointment) => (await storagePromise).createAppointment(appointment),
   updateAppointment: async (id: string, appointment: Partial<InsertAppointment>) => (await storagePromise).updateAppointment(id, appointment),
+  deleteAppointment: async (id: string) => (await storagePromise).deleteAppointment(id),
   getSessionNotes: async (therapistId?: string) => (await storagePromise).getSessionNotes(therapistId),
   getSessionNoteByAppointmentId: async (appointmentId: string) => (await storagePromise).getSessionNoteByAppointmentId(appointmentId),
   createSessionNote: async (note: InsertSessionNote) => (await storagePromise).createSessionNote(note),
