@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { FileText, Music, Search, Share2, Clock, Eye, Edit, Trash2, Plus, Upload, MessageCircle, User, X, Copy } from "lucide-react";
+import { FileText, Music, Search, Share2, Clock, Eye, Edit, Trash2, Plus, Upload, MessageCircle, User, X, Copy, MoreVertical } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { BottomNav } from "@/components/bottom-nav";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -401,47 +402,54 @@ Saludos!`;
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <Button
-                      data-testid={`button-preview-${resource.id}`}
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() => setPreviewResource(resource)}
-                    >
-                      <Eye className="h-4 w-4 mr-2" />
-                      Ver
-                    </Button>
-                    <Button
-                      data-testid={`button-share-${resource.id}`}
-                      variant="default"
-                      className="flex-1"
-                      onClick={() => handleCopyLink(resource)}
-                    >
-                      <Share2 className="h-4 w-4 mr-2" />
-                      Copiar Link
-                    </Button>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      data-testid={`button-edit-${resource.id}`}
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() => setEditResource(resource)}
-                    >
-                      <Edit className="h-4 w-4 mr-2" />
-                      Editar
-                    </Button>
-                    <Button
-                      data-testid={`button-delete-${resource.id}`}
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() => setDeleteResource(resource)}
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Eliminar
-                    </Button>
-                  </div>
+                <div className="flex gap-2">
+                  {/* Primary Action - Compartir */}
+                  <Button
+                    data-testid={`button-share-${resource.id}`}
+                    variant="default"
+                    className="flex-1"
+                    onClick={() => handleCopyLink(resource)}
+                  >
+                    <Share2 className="h-4 w-4 mr-2" />
+                    Compartir
+                  </Button>
+                  
+                  {/* Overflow Menu */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        data-testid={`button-menu-${resource.id}`}
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuItem
+                        onClick={() => setPreviewResource(resource)}
+                        data-testid={`button-preview-${resource.id}`}
+                      >
+                        <Eye className="h-4 w-4 mr-2" />
+                        Ver
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => setEditResource(resource)}
+                        data-testid={`button-edit-${resource.id}`}
+                      >
+                        <Edit className="h-4 w-4 mr-2" />
+                        Editar
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => setDeleteResource(resource)}
+                        data-testid={`button-delete-${resource.id}`}
+                        className="text-red-600 focus:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Eliminar
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </CardContent>
             </Card>
