@@ -13,7 +13,7 @@ import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
-import { Copy, ExternalLink, CreditCard, DollarSign, AlertCircle, Settings, MessageCircle } from "lucide-react";
+import { Copy, ExternalLink, CreditCard, DollarSign, AlertCircle, Settings, MessageCircle, Info } from "lucide-react";
 import type { Appointment } from "@shared/schema";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/auth-context";
@@ -245,7 +245,7 @@ Saludos!`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]" data-testid="dialog-payment">
+      <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto" data-testid="dialog-payment">
         <DialogHeader>
           <DialogTitle>Información de Pago</DialogTitle>
         </DialogHeader>
@@ -287,10 +287,10 @@ Saludos!`;
 
             {/* Stripe Not Configured Warning - Only for Basic+ users */}
             {hasStripeAccess && !stripeConfig?.hasStripeConfigured && (
-              <Alert variant="default" data-testid="alert-stripe-not-configured">
-                <AlertCircle className="h-4 w-4" />
+              <Alert className="bg-orange-50 dark:bg-orange-950/20 border-orange-200 dark:border-orange-800" data-testid="alert-stripe-not-configured">
+                <Settings className="h-4 w-4 text-orange-600 dark:text-orange-500" />
                 <AlertDescription className="flex items-center justify-between gap-2">
-                  <span className="text-sm">
+                  <span className="text-sm text-orange-900 dark:text-orange-100">
                     Configura Stripe para generar links de pago
                   </span>
                   <Link href="/configuracion">
@@ -306,7 +306,7 @@ Saludos!`;
             {/* Commission Info for Basic Tier */}
             {hasStripeAccess && userTier === "basic" && (
               <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800" data-testid="alert-commission-info">
-                <AlertCircle className="h-4 w-4 text-amber-600" />
+                <Info className="h-4 w-4 text-amber-600 dark:text-amber-500" />
                 <AlertDescription>
                   <div className="space-y-1">
                     <p className="text-sm text-amber-900 dark:text-amber-100">
