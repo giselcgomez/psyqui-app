@@ -379,8 +379,8 @@ export default function CalendarPage() {
             <div className="overflow-x-auto">
               <div className="min-w-[700px]">
                 {/* Week Header */}
-                <div className="grid grid-cols-8 gap-1 mb-2">
-                  <div className="text-center text-xs font-semibold text-muted-foreground py-2">
+                <div className="grid grid-cols-[60px_repeat(7,1fr)] border-b-2 border-border">
+                  <div className="text-xs font-medium text-muted-foreground py-2 px-2">
                     Hora
                   </div>
                   {Array.from({ length: 7 }).map((_, index) => {
@@ -390,12 +390,14 @@ export default function CalendarPage() {
                     return (
                       <div 
                         key={index} 
-                        className={`text-center text-xs font-semibold py-2 ${
-                          isCurrentDay ? "text-primary" : "text-muted-foreground"
+                        className={`text-center py-2 border-l border-border ${
+                          isCurrentDay ? "bg-primary/5" : ""
                         }`}
                       >
-                        <div>{format(day, "EEE", { locale: es })}</div>
-                        <div className={`text-lg ${isCurrentDay ? "font-bold" : ""}`}>
+                        <div className="text-xs text-muted-foreground">
+                          {format(day, "EEE", { locale: es })}
+                        </div>
+                        <div className={`text-base font-medium ${isCurrentDay ? "text-primary" : "text-foreground"}`}>
                           {format(day, "d")}
                         </div>
                       </div>
@@ -404,13 +406,13 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Time Grid */}
-                <div className="grid grid-cols-8 gap-1 relative">
+                <div className="grid grid-cols-[60px_repeat(7,1fr)] relative">
                   {/* Time Labels Column */}
-                  <div className="flex flex-col">
+                  <div className="flex flex-col border-r border-border">
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8; // 8 AM to 8 PM
                       return (
-                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-2">
+                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-2 pt-1">
                           <span className="text-xs text-muted-foreground">
                             {hour}:00
                           </span>
@@ -429,13 +431,13 @@ export default function CalendarPage() {
                     return (
                       <div 
                         key={dayIndex} 
-                        className={`relative ${isCurrentDay ? "bg-primary/5" : ""}`}
+                        className={`relative border-l border-border ${isCurrentDay ? "bg-primary/5" : ""}`}
                       >
                         {/* Hour Lines */}
                         {Array.from({ length: 13 }).map((_, hourIndex) => (
                           <div 
                             key={hourIndex} 
-                            className="h-[60px] border-t border-border/50"
+                            className="h-[60px] border-t border-border/30"
                           />
                         ))}
 
@@ -452,7 +454,7 @@ export default function CalendarPage() {
                             return (
                               <div
                                 key={appointment.id}
-                                className={`absolute left-1 right-1 rounded-md border-l-4 px-2 py-1 text-xs pointer-events-auto cursor-pointer hover-elevate active-elevate-2 ${colorClass}`}
+                                className={`absolute left-0.5 right-0.5 rounded-md border-l-3 px-1.5 py-1 text-xs pointer-events-auto cursor-pointer hover-elevate active-elevate-2 ${colorClass}`}
                                 style={{
                                   top: `${style.top}px`,
                                   height: `${Math.max(style.height, 40)}px`,
@@ -474,23 +476,25 @@ export default function CalendarPage() {
                                 }}
                                 data-testid={`appointment-block-${appointment.id}`}
                               >
-                                <div className="font-semibold truncate">
+                                <div className="font-medium text-[11px] truncate leading-tight">
                                   {appointment.clientName}
                                 </div>
-                                <div className="text-[10px] opacity-80">
+                                <div className="text-[10px] opacity-70 leading-tight">
                                   {appointment.time}
                                 </div>
-                                <div className="flex gap-1 mt-1">
-                                  {appointment.locationType === 'online' && (
-                                    <Video className="h-3 w-3" />
-                                  )}
-                                  {appointment.locationType === 'presencial' && (
-                                    <MapPin className="h-3 w-3" />
-                                  )}
-                                  {appointment.paymentStatus === 'Pendiente' && (
-                                    <DollarSign className="h-3 w-3" />
-                                  )}
-                                </div>
+                                {style.height >= 50 && (
+                                  <div className="flex gap-1 mt-0.5">
+                                    {appointment.locationType === 'online' && (
+                                      <Video className="h-2.5 w-2.5" />
+                                    )}
+                                    {appointment.locationType === 'presencial' && (
+                                      <MapPin className="h-2.5 w-2.5" />
+                                    )}
+                                    {appointment.paymentStatus === 'Pendiente' && (
+                                      <DollarSign className="h-2.5 w-2.5" />
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
