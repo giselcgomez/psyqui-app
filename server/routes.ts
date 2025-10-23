@@ -504,6 +504,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete appointment
+  app.delete("/api/appointments/:id", isAuthenticated, async (req, res) => {
+    try {
+      const deleted = await storage.deleteAppointment(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Cita no encontrada" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting appointment:", error);
+      res.status(500).json({ error: "Error al cancelar la cita" });
+    }
+  });
+
   // Create Stripe Payment Link for an appointment
   app.post("/api/appointments/:id/create-payment-link", isAuthenticated, async (req, res) => {
     try {

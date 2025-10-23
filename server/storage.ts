@@ -23,6 +23,7 @@ export interface IStorage {
   getAppointmentById(id: string): Promise<Appointment | undefined>;
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   updateAppointment(id: string, appointment: Partial<InsertAppointment>): Promise<Appointment | undefined>;
+  deleteAppointment(id: string): Promise<boolean>;
   
   getSessionNotes(therapistId?: string): Promise<SessionNote[]>;
   getSessionNoteByAppointmentId(appointmentId: string): Promise<SessionNote | undefined>;
@@ -148,6 +149,11 @@ class DbStorage implements IStorage {
   async updateAppointment(id: string, appointmentData: Partial<InsertAppointment>): Promise<Appointment | undefined> {
     const result = await db.update(appointments).set(appointmentData).where(eq(appointments.id, id)).returning();
     return result[0];
+  }
+
+  async deleteAppointment(id: string): Promise<boolean> {
+    const result = await db.delete(appointments).where(eq(appointments.id, id)).returning();
+    return result.length > 0;
   }
 
   async getSessionNotes(therapistId?: string): Promise<SessionNote[]> {
@@ -688,6 +694,10 @@ class MemStorage implements IStorage {
     const updated = { ...existing, ...appointmentData };
     this.appointments.set(id, updated);
     return updated;
+  }
+
+  async deleteAppointment(id: string): Promise<boolean> {
+    return this.appointments.delete(id);
   }
 
   async getSessionNotes(therapistId?: string): Promise<SessionNote[]> {
