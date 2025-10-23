@@ -3,7 +3,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift, Library, CalendarClock, MoreVertical, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift, Library, CalendarClock, MoreVertical, X, CheckCircle2, Clock as ClockIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useState } from "react";
@@ -36,8 +36,9 @@ export default function CalendarPage() {
     queryKey: ["/api/appointments"],
   });
   
-  // Check if user has access to video calls (Basic tier or higher)
+  // Check if user has access to video calls and WhatsApp (Basic tier or higher)
   const hasVideoAccess = user?.subscriptionTier !== "free";
+  const hasWhatsAppAccess = user?.subscriptionTier !== "free";
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -75,6 +76,32 @@ export default function CalendarPage() {
 
   const getLocationClass = (locationType: string) => {
     return locationType === "online" ? "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400" : "bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400";
+  };
+
+  const getPaymentStatusClass = (paymentStatus: string) => {
+    switch (paymentStatus) {
+      case "Pagado":
+        return "bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400";
+      case "Pendiente":
+        return "bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400";
+      case "Por Pagar":
+        return "bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400";
+      default:
+        return "bg-gray-500/10 text-gray-600 dark:bg-gray-500/20 dark:text-gray-400";
+    }
+  };
+
+  const getPaymentStatusIcon = (paymentStatus: string) => {
+    switch (paymentStatus) {
+      case "Pagado":
+        return <CheckCircle2 className="h-3 w-3" />;
+      case "Pendiente":
+        return <ClockIcon className="h-3 w-3" />;
+      case "Por Pagar":
+        return <X className="h-3 w-3" />;
+      default:
+        return <DollarSign className="h-3 w-3" />;
+    }
   };
 
   const getWhatsAppLink = (phone: string) => {
@@ -428,59 +455,40 @@ export default function CalendarPage() {
                   data-testid={`modal-appointment-${appointment.id}`}
                 >
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-base text-foreground">
-                          {appointment.clientName}
-                        </h3>
-                        <div className="text-lg font-bold text-primary mt-1">
-                          {appointment.time}
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Badge variant="secondary" className="text-xs">
-                        {appointment.sessionType}
-                      </Badge>
-                      <Badge 
-                        className={`text-xs ${
-                          appointment.status === "Confirmada" ? "bg-green-500 text-white" :
-                          appointment.status === "Pendiente" ? "bg-amber-500 text-white" :
-                          "bg-orange-500 text-white"
-                        }`}
-                      >
-                        {appointment.status}
-                      </Badge>
-                      <Badge 
-                        className={`text-xs flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
-                        data-testid={`badge-location-${appointment.id}`}
-                      >
-                        {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                        {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
-                      </Badge>
-                      {appointment.paymentStatus === "Pagado" && appointment.paymentMethod && (
+                    {/* Line 1: Client name (left) + Tags (right) */}
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-semibold text-lg text-foreground">
+                        {appointment.clientName}
+                      </h3>
+                      <div className="flex items-center gap-2 flex-shrink-0">
                         <Badge 
-                          className="text-xs flex items-center gap-1 bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
+                          className={`text-xs px-3 py-1 rounded-full border flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                          data-testid={`badge-location-${appointment.id}`}
+                        >
+                          {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : null}
+                          {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                        </Badge>
+                        <Badge 
+                          className={`text-xs px-3 py-1 rounded-full border flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
                           data-testid={`badge-payment-${appointment.id}`}
                         >
-                          {appointment.paymentMethod === "Stripe" ? <CreditCard className="h-3 w-3" /> :
-                           appointment.paymentMethod === "Efectivo" ? <DollarSign className="h-3 w-3" /> :
-                           appointment.paymentMethod === "Transferencia" ? <Banknote className="h-3 w-3" /> :
-                           appointment.paymentMethod === "Pro-Bono" ? <Gift className="h-3 w-3" /> :
-                           <DollarSign className="h-3 w-3" />}
-                          {appointment.paymentMethod}
+                          {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
+                          {appointment.paymentStatus || 'Pendiente'}
                         </Badge>
-                      )}
-                      {appointment.paymentStatus === "Pendiente" && (
-                        <Badge 
-                          variant="outline"
-                          className="text-xs border-orange-300 text-orange-600 dark:border-orange-700 dark:text-orange-400"
-                          data-testid={`badge-payment-pending-${appointment.id}`}
-                        >
-                          Sin Pagar
-                        </Badge>
-                      )}
+                      </div>
+                    </div>
+
+                    {/* Line 2: Time (bigger) + Session Type (plain text) */}
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 text-foreground">
+                        <CalendarIcon className="h-5 w-5" />
+                        <span className="text-xl font-bold">
+                          {appointment.time}
+                        </span>
+                      </div>
+                      <span className="text-sm text-muted-foreground">
+                        · {appointment.sessionType}
+                      </span>
                     </div>
 
                     <div className="space-y-2 pt-2">
@@ -525,31 +533,38 @@ export default function CalendarPage() {
                       )}
                       
                       {/* Secondary Actions */}
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="flex gap-2">
                         {appointment.clientPhone && (
-                          <a
-                            href={getWhatsAppLink(appointment.clientPhone)}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!hasWhatsAppAccess) {
+                                toast({
+                                  title: "Función Premium",
+                                  description: "WhatsApp está disponible en el plan Básico ($299/mes) o superior.",
+                                  variant: "destructive",
+                                });
+                              } else if (appointment.clientPhone) {
+                                window.open(getWhatsAppLink(appointment.clientPhone), '_blank');
+                              }
+                            }}
+                            className={`flex-1 ${hasWhatsAppAccess ? "text-green-600 border-green-600/20" : "opacity-60"}`}
                             data-testid={`link-whatsapp-${appointment.id}`}
-                            className="w-full"
                           >
-                            <Button
-                              variant="outline"
-                              className="w-full text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400"
-                            >
-                              <Phone className="h-4 w-4 mr-2" />
-                              WhatsApp
-                            </Button>
-                          </a>
+                            <Phone className="h-4 w-4 mr-2" />
+                            WhatsApp
+                          </Button>
                         )}
                         <Button
                           variant="outline"
-                          className="w-full"
+                          size="sm"
                           onClick={() => {
                             setSelectedDayAppointments(null);
                             setPaymentAppointment(appointment);
                           }}
+                          className="flex-1 text-emerald-600 border-emerald-600/20"
                           data-testid={`button-payment-${appointment.id}`}
                         >
                           <DollarSign className="h-4 w-4 mr-2" />
@@ -561,7 +576,7 @@ export default function CalendarPage() {
                           <DropdownMenuTrigger asChild>
                             <Button
                               variant="outline"
-                              size="icon"
+                              size="sm"
                               data-testid={`button-menu-${appointment.id}`}
                             >
                               <MoreVertical className="h-4 w-4" />
