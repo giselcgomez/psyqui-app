@@ -376,10 +376,10 @@ export default function CalendarPage() {
           {/* WEEK VIEW */}
           {calendarView === "week" && (
             <div className="overflow-x-auto -mx-4 px-4">
-              <div className="min-w-[800px] bg-background rounded-lg overflow-hidden">
+              <div className="min-w-[800px]">
                 {/* Week Header */}
-                <div className="grid grid-cols-[70px_repeat(7,1fr)] gap-px bg-border">
-                  <div className="text-xs font-medium text-muted-foreground py-3 px-3 bg-muted/30">
+                <div className="grid grid-cols-[70px_repeat(7,1fr)] gap-1 mb-2">
+                  <div className="text-xs font-semibold text-muted-foreground py-2 px-2">
                     Hora
                   </div>
                   {Array.from({ length: 7 }).map((_, index) => {
@@ -389,14 +389,12 @@ export default function CalendarPage() {
                     return (
                       <div 
                         key={index} 
-                        className={`text-center py-2 px-1 ${
-                          isCurrentDay ? "bg-primary/10" : "bg-muted/30"
-                        }`}
+                        className="text-center py-2"
                       >
-                        <div className="text-[10px] uppercase text-muted-foreground font-medium">
+                        <div className="text-xs font-semibold text-muted-foreground">
                           {format(day, "EEE", { locale: es })}
                         </div>
-                        <div className={`text-lg font-semibold mt-0.5 ${isCurrentDay ? "text-primary" : "text-foreground"}`}>
+                        <div className={`text-lg font-medium mt-0.5 ${isCurrentDay ? "text-primary" : "text-foreground"}`}>
                           {format(day, "d")}
                         </div>
                       </div>
@@ -405,13 +403,13 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Time Grid */}
-                <div className="grid grid-cols-[70px_repeat(7,1fr)] gap-px bg-border">
+                <div className="grid grid-cols-[70px_repeat(7,1fr)] gap-1">
                   {/* Time Labels Column */}
-                  <div className="flex flex-col gap-px bg-border">
+                  <div className="flex flex-col">
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8;
                       return (
-                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1 bg-muted/10">
+                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1">
                           <span className="text-[11px] text-muted-foreground font-medium">
                             {hour}:00
                           </span>
@@ -433,11 +431,11 @@ export default function CalendarPage() {
                         className="relative"
                       >
                         {/* Hour Cells */}
-                        <div className="flex flex-col gap-px bg-border">
+                        <div className="flex flex-col">
                           {Array.from({ length: 13 }).map((_, hourIndex) => (
                             <div 
                               key={hourIndex} 
-                              className={`h-[60px] ${isCurrentDay ? "bg-primary/5" : "bg-background"}`}
+                              className={`h-[60px] border-t border-border/30 ${isCurrentDay ? "bg-primary/5" : ""}`}
                             />
                           ))}
                         </div>
@@ -542,119 +540,119 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Time Grid */}
-                <div className="bg-background rounded-lg overflow-hidden">
-                  <div className="grid grid-cols-[70px_1fr] gap-px bg-border">
-                    {/* Time Labels Column */}
-                    <div className="flex flex-col gap-px bg-border">
-                      {Array.from({ length: 13 }).map((_, hourIndex) => {
-                        const hour = hourIndex + 8;
-                        return (
-                          <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1 bg-muted/10">
-                            <span className="text-[11px] text-muted-foreground font-medium">
-                              {hour}:00
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
+                <div className="grid grid-cols-[70px_1fr] gap-1">
+                  {/* Time Labels Column */}
+                  <div className="flex flex-col">
+                    {Array.from({ length: 13 }).map((_, hourIndex) => {
+                      const hour = hourIndex + 8;
+                      return (
+                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1">
+                          <span className="text-[11px] text-muted-foreground font-medium">
+                            {hour}:00
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
 
-                    {/* Schedule Column */}
-                    <div className="relative flex flex-col gap-px bg-border">
-                      {/* Hour Cells */}
+                  {/* Schedule Column */}
+                  <div className="relative">
+                    {/* Hour Cells */}
+                    <div className="flex flex-col">
                       {Array.from({ length: 13 }).map((_, hourIndex) => (
                         <div 
                           key={hourIndex} 
-                          className="h-[60px] bg-background"
+                          className="h-[60px] border-t border-border/30"
                         />
                       ))}
+                    </div>
 
-                      {/* Current Time Indicator (if today) */}
-                      {isToday(currentDate) && (() => {
-                        const now = new Date();
-                        const currentHour = now.getHours();
-                        const currentMinutes = now.getMinutes();
+                    {/* Current Time Indicator (if today) */}
+                    {isToday(currentDate) && (() => {
+                      const now = new Date();
+                      const currentHour = now.getHours();
+                      const currentMinutes = now.getMinutes();
+                      
+                      if (currentHour >= 8 && currentHour <= 20) {
+                        const minutesFromStart = ((currentHour - 8) * 60) + currentMinutes;
+                        const topPosition = minutesFromStart;
                         
-                        if (currentHour >= 8 && currentHour <= 20) {
-                          const minutesFromStart = ((currentHour - 8) * 60) + currentMinutes;
-                          const topPosition = minutesFromStart;
-                          
-                          return (
-                            <div
-                              className="absolute left-0 right-0 flex items-center z-10"
-                              style={{ top: `${topPosition}px` }}
-                            >
-                              <div className="w-2 h-2 rounded-full bg-red-500" />
-                              <div className="flex-1 h-px bg-red-500" />
-                            </div>
-                          );
-                        }
-                        return null;
-                      })()}
+                        return (
+                          <div
+                            className="absolute left-0 right-0 flex items-center z-10"
+                            style={{ top: `${topPosition}px` }}
+                          >
+                            <div className="w-2 h-2 rounded-full bg-red-500" />
+                            <div className="flex-1 h-px bg-red-500" />
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
 
-                      {/* Appointments */}
-                      <div className="absolute inset-0 p-1">
-                        {getAppointmentsForDay(currentDate).map((appointment) => {
-                          const duration = 60;
-                          const style = getAppointmentBlockStyle(appointment.time, duration);
-                          const colorClass = getAppointmentBlockColor(appointment.status);
+                    {/* Appointments */}
+                    <div className="absolute inset-0 p-1">
+                      {getAppointmentsForDay(currentDate).map((appointment) => {
+                        const duration = 60;
+                        const style = getAppointmentBlockStyle(appointment.time, duration);
+                        const colorClass = getAppointmentBlockColor(appointment.status);
 
-                          return (
-                            <div
-                              key={appointment.id}
-                              className={`absolute left-2 right-2 rounded shadow-sm px-2.5 py-1.5 cursor-pointer transition-all hover:shadow-md ${colorClass}`}
-                              style={{
-                                top: `${style.top}px`,
-                                height: `${Math.max(style.height, 48)}px`,
-                              }}
-                              onClick={() => {
-                                if (appointment.locationType === 'online') {
-                                  if (!hasVideoAccess) {
-                                    toast({
-                                      title: "Función Premium",
-                                      description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
-                                      variant: "destructive",
-                                    });
-                                  } else {
-                                    setVideoCallAppointment(appointment);
-                                  }
+                        return (
+                          <div
+                            key={appointment.id}
+                            className={`absolute left-2 right-2 rounded shadow-sm px-2.5 py-1.5 cursor-pointer transition-all hover:shadow-md ${colorClass}`}
+                            style={{
+                              top: `${style.top}px`,
+                              height: `${Math.max(style.height, 48)}px`,
+                            }}
+                            onClick={() => {
+                              if (appointment.locationType === 'online') {
+                                if (!hasVideoAccess) {
+                                  toast({
+                                    title: "Función Premium",
+                                    description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                                    variant: "destructive",
+                                  });
                                 } else {
-                                  setNotesAppointment(appointment);
+                                  setVideoCallAppointment(appointment);
                                 }
-                              }}
-                              data-testid={`appointment-day-${appointment.id}`}
-                            >
-                              <div className="font-semibold text-[11px] truncate leading-tight">
-                                {appointment.time} - {appointment.clientName}
-                              </div>
-                              <div className="flex items-center gap-1.5 mt-1 text-[10px]">
-                                {appointment.locationType === 'online' && (
-                                  <span className="inline-flex items-center gap-0.5 opacity-75">
-                                    <Phone className="h-2.5 w-2.5" />
-                                    Virtual
-                                  </span>
-                                )}
-                                {appointment.locationType === 'presencial' && (
-                                  <span className="inline-flex items-center gap-0.5 opacity-75">
-                                    <MapPin className="h-2.5 w-2.5" />
-                                    Presencial
-                                  </span>
-                                )}
-                                {appointment.paymentStatus === 'Pendiente' && (
-                                  <span className="inline-flex items-center gap-0.5 opacity-75">
-                                    <DollarSign className="h-2.5 w-2.5" />
-                                    Por Pagar
-                                  </span>
-                                )}
-                              </div>
-                              {appointment.sessionType && style.height >= 55 && (
-                                <div className="text-[10px] mt-1 opacity-70">
-                                  {appointment.sessionType}
-                                </div>
+                              } else {
+                                setNotesAppointment(appointment);
+                              }
+                            }}
+                            data-testid={`appointment-day-${appointment.id}`}
+                          >
+                            <div className="font-semibold text-[11px] truncate leading-tight">
+                              {appointment.time} - {appointment.clientName}
+                            </div>
+                            <div className="flex items-center gap-1.5 mt-1 text-[10px]">
+                              {appointment.locationType === 'online' && (
+                                <span className="inline-flex items-center gap-0.5 opacity-75">
+                                  <Phone className="h-2.5 w-2.5" />
+                                  Virtual
+                                </span>
+                              )}
+                              {appointment.locationType === 'presencial' && (
+                                <span className="inline-flex items-center gap-0.5 opacity-75">
+                                  <MapPin className="h-2.5 w-2.5" />
+                                  Presencial
+                                </span>
+                              )}
+                              {appointment.paymentStatus === 'Pendiente' && (
+                                <span className="inline-flex items-center gap-0.5 opacity-75">
+                                  <DollarSign className="h-2.5 w-2.5" />
+                                  Por Pagar
+                                </span>
                               )}
                             </div>
-                          );
-                        })}
-                      </div>
+                            {appointment.sessionType && style.height >= 55 && (
+                              <div className="text-[10px] mt-1 opacity-70">
+                                {appointment.sessionType}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
