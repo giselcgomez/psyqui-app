@@ -762,6 +762,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Cita no encontrada" });
       }
 
+      // Validate that sessionPrice is set (except for Pro-Bono)
+      if (paymentMethod !== "Pro-Bono" && (!appointment.sessionPrice || appointment.sessionPrice <= 0)) {
+        return res.status(400).json({ error: "El precio de la sesión debe ser mayor a cero" });
+      }
+
       const now = new Date().toISOString();
       const updatedAppointment = await storage.updateAppointment(req.params.id, {
         paymentStatus: "Pagado",
