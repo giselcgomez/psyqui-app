@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard, Settings, Library, X, CalendarClock } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard, Settings, Library, X, CalendarClock, MoreVertical } from "lucide-react";
 import { format, addDays, isAfter, isBefore, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { Link, useLocation } from "wouter";
@@ -303,22 +304,20 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    {/* Badges */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
-                        {appointment.sessionType}
-                      </Badge>
-                      <Badge className={`text-xs px-2 py-1 flex items-center gap-1 ${getStatusClass(appointment.status)}`}>
-                        {getStatusIcon(appointment.status)}
-                        {appointment.status}
-                      </Badge>
-                      <Badge 
-                        className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
-                        data-testid={`badge-location-${appointment.id}`}
-                      >
-                        {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                        {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
-                      </Badge>
+                    {/* Badges - mostrar solo 1 badge de estado de pago y location/session */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
+                          {appointment.sessionType}
+                        </Badge>
+                        <Badge 
+                          className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                          data-testid={`badge-location-${appointment.id}`}
+                        >
+                          {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
+                          {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                        </Badge>
+                      </div>
                       <Badge 
                         className={`text-xs px-2 py-1 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
                         data-testid={`badge-payment-${appointment.id}`}
@@ -328,7 +327,31 @@ export default function HomePage() {
                       </Badge>
                     </div>
 
-                    {/* Action buttons - Row 1 */}
+                    {/* Primary Action - Iniciar Cita (solo para citas online) */}
+                    {appointment.locationType === 'online' && (
+                      <Button
+                        size="lg"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!hasVideoAccess) {
+                            toast({
+                              title: "Función Premium",
+                              description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                              variant: "destructive",
+                            });
+                          } else {
+                            setVideoCallAppointment(appointment);
+                          }
+                        }}
+                        className="w-full"
+                        data-testid={`button-video-${appointment.id}`}
+                      >
+                        <Video className="h-5 w-5 mr-2" />
+                        Iniciar Cita
+                      </Button>
+                    )}
+
+                    {/* Secondary Actions - WhatsApp, Pago, Menu */}
                     <div className="grid grid-cols-3 gap-2">
                       {appointment.clientPhone && (
                         <Button
@@ -346,34 +369,11 @@ export default function HomePage() {
                               window.open(getWhatsAppLink(appointment.clientPhone), '_blank');
                             }
                           }}
-                          className={hasWhatsAppAccess ? "text-green-600 border-green-600/20 hover:bg-green-50 hover:text-green-700 dark:hover:bg-green-950 dark:text-green-500 dark:border-green-500/20" : "opacity-60"}
+                          className={hasWhatsAppAccess ? "text-green-600 border-green-600/20" : "opacity-60"}
                           data-testid={`link-whatsapp-${appointment.id}`}
                         >
                           <Phone className="h-4 w-4 mr-2" />
                           WhatsApp
-                        </Button>
-                      )}
-                      {appointment.locationType === 'online' && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (!hasVideoAccess) {
-                              toast({
-                                title: "Función Premium",
-                                description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
-                                variant: "destructive",
-                              });
-                            } else {
-                              setVideoCallAppointment(appointment);
-                            }
-                          }}
-                          className={hasVideoAccess ? "text-blue-600 border-blue-600/20 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950 dark:text-blue-500 dark:border-blue-500/20" : "opacity-60"}
-                          data-testid={`button-video-${appointment.id}`}
-                        >
-                          <Video className="h-4 w-4 mr-2" />
-                          Video
                         </Button>
                       )}
                       <Button
@@ -384,53 +384,59 @@ export default function HomePage() {
                           setPaymentAppointment(appointment);
                         }}
                         data-testid={`button-payment-${appointment.id}`}
-                        className="text-emerald-600 border-emerald-600/20 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950 dark:text-emerald-500 dark:border-emerald-500/20"
+                        className="text-emerald-600 border-emerald-600/20"
                       >
                         <DollarSign className="h-4 w-4 mr-2" />
                         Pago
                       </Button>
-                    </div>
-
-                    {/* Action buttons - Row 2 */}
-                    <div className="grid grid-cols-3 gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setRescheduleAppointment(appointment);
-                        }}
-                        data-testid={`button-reschedule-${appointment.id}`}
-                      >
-                        <CalendarClock className="h-4 w-4 mr-2" />
-                        Reprogramar
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setCancelAppointment(appointment);
-                        }}
-                        data-testid={`button-cancel-${appointment.id}`}
-                        className="text-red-600 border-red-600/20 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950 dark:text-red-500 dark:border-red-500/20"
-                      >
-                        <X className="h-4 w-4 mr-2" />
-                        Cancelar
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setNotesAppointment(appointment);
-                        }}
-                        data-testid={`button-notes-${appointment.id}`}
-                        className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 hover:text-primary"
-                      >
-                        <FileText className="h-4 w-4 mr-2" />
-                        Ver Notas
-                      </Button>
+                      
+                      {/* Overflow Menu */}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => e.stopPropagation()}
+                            data-testid={`button-menu-${appointment.id}`}
+                            className="ml-auto"
+                          >
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRescheduleAppointment(appointment);
+                            }}
+                            data-testid={`button-reschedule-${appointment.id}`}
+                          >
+                            <CalendarClock className="h-4 w-4 mr-2" />
+                            Reprogramar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setNotesAppointment(appointment);
+                            }}
+                            data-testid={`button-notes-${appointment.id}`}
+                          >
+                            <FileText className="h-4 w-4 mr-2" />
+                            Ver Notas
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCancelAppointment(appointment);
+                            }}
+                            data-testid={`button-cancel-${appointment.id}`}
+                            className="text-red-600 focus:text-red-600"
+                          >
+                            <X className="h-4 w-4 mr-2" />
+                            Cancelar Cita
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </div>
                 </div>
@@ -491,22 +497,20 @@ export default function HomePage() {
                           </div>
                         </div>
 
-                        {/* Badges */}
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
-                            {appointment.sessionType}
-                          </Badge>
-                          <Badge className={`text-xs px-2 py-1 flex items-center gap-1 ${getStatusClass(appointment.status)}`}>
-                            {getStatusIcon(appointment.status)}
-                            {appointment.status}
-                          </Badge>
-                          <Badge 
-                            className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
-                            data-testid={`badge-location-${appointment.id}`}
-                          >
-                            {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                            {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
-                          </Badge>
+                        {/* Badges - mostrar solo 1 badge de estado de pago y location/session */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
+                              {appointment.sessionType}
+                            </Badge>
+                            <Badge 
+                              className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                              data-testid={`badge-location-${appointment.id}`}
+                            >
+                              {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
+                              {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                            </Badge>
+                          </div>
                           <Badge 
                             className={`text-xs px-2 py-1 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
                             data-testid={`badge-payment-${appointment.id}`}
@@ -516,7 +520,7 @@ export default function HomePage() {
                           </Badge>
                         </div>
 
-                        {/* Action buttons - Row 1 */}
+                        {/* Secondary Actions - WhatsApp, Pago, Menu */}
                         <div className="grid grid-cols-3 gap-2">
                           {appointment.clientPhone && (
                             <Button
@@ -534,34 +538,11 @@ export default function HomePage() {
                                   window.open(getWhatsAppLink(appointment.clientPhone), '_blank');
                                 }
                               }}
-                              className={hasWhatsAppAccess ? "text-green-600 border-green-600/20 hover:bg-green-50 hover:text-green-700 dark:hover:bg-green-950 dark:text-green-500 dark:border-green-500/20" : "opacity-60"}
+                              className={hasWhatsAppAccess ? "text-green-600 border-green-600/20" : "opacity-60"}
                               data-testid={`link-whatsapp-${appointment.id}`}
                             >
                               <Phone className="h-4 w-4 mr-2" />
                               WhatsApp
-                            </Button>
-                          )}
-                          {appointment.locationType === 'online' && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (!hasVideoAccess) {
-                                  toast({
-                                    title: "Función Premium",
-                                    description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
-                                    variant: "destructive",
-                                  });
-                                } else {
-                                  setVideoCallAppointment(appointment);
-                                }
-                              }}
-                              className={hasVideoAccess ? "text-blue-600 border-blue-600/20 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950 dark:text-blue-500 dark:border-blue-500/20" : "opacity-60"}
-                              data-testid={`button-video-${appointment.id}`}
-                            >
-                              <Video className="h-4 w-4 mr-2" />
-                              Video
                             </Button>
                           )}
                           <Button
@@ -572,53 +553,59 @@ export default function HomePage() {
                               setPaymentAppointment(appointment);
                             }}
                             data-testid={`button-payment-${appointment.id}`}
-                            className="text-emerald-600 border-emerald-600/20 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950 dark:text-emerald-500 dark:border-emerald-500/20"
+                            className="text-emerald-600 border-emerald-600/20"
                           >
                             <DollarSign className="h-4 w-4 mr-2" />
                             Pago
                           </Button>
-                        </div>
-
-                        {/* Action buttons - Row 2 */}
-                        <div className="grid grid-cols-3 gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setRescheduleAppointment(appointment);
-                            }}
-                            data-testid={`button-reschedule-${appointment.id}`}
-                          >
-                            <CalendarClock className="h-4 w-4 mr-2" />
-                            Reprogramar
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setCancelAppointment(appointment);
-                            }}
-                            data-testid={`button-cancel-${appointment.id}`}
-                            className="text-red-600 border-red-600/20 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950 dark:text-red-500 dark:border-red-500/20"
-                          >
-                            <X className="h-4 w-4 mr-2" />
-                            Cancelar
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setNotesAppointment(appointment);
-                            }}
-                            data-testid={`button-notes-${appointment.id}`}
-                            className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 hover:text-primary"
-                          >
-                            <FileText className="h-4 w-4 mr-2" />
-                            Ver Notas
-                          </Button>
+                          
+                          {/* Overflow Menu */}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={(e) => e.stopPropagation()}
+                                data-testid={`button-menu-${appointment.id}`}
+                                className="ml-auto"
+                              >
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48">
+                              <DropdownMenuItem
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setRescheduleAppointment(appointment);
+                                }}
+                                data-testid={`button-reschedule-${appointment.id}`}
+                              >
+                                <CalendarClock className="h-4 w-4 mr-2" />
+                                Reprogramar
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setNotesAppointment(appointment);
+                                }}
+                                data-testid={`button-notes-${appointment.id}`}
+                              >
+                                <FileText className="h-4 w-4 mr-2" />
+                                Ver Notas
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCancelAppointment(appointment);
+                                }}
+                                data-testid={`button-cancel-${appointment.id}`}
+                                className="text-red-600 focus:text-red-600"
+                              >
+                                <X className="h-4 w-4 mr-2" />
+                                Cancelar Cita
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </div>
                     </div>
