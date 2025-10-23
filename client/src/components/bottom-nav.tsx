@@ -36,10 +36,10 @@ export function BottomNav() {
             <Link key={item.href} href={item.href}>
               <Button
                 variant="ghost"
-                className={`flex flex-col items-center gap-1 hover-elevate`}
+                className={`flex flex-col items-center gap-1 hover-elevate rounded-lg ${isActive ? 'bg-muted' : ''}`}
                 data-testid={item.testId}
               >
-                <div className={`rounded-lg p-2 ${isActive ? item.bgColor : 'bg-muted'} transition-colors`}>
+                <div className={`rounded-lg p-2 ${isActive ? item.bgColor : ''} transition-colors`}>
                   <item.icon className={`h-5 w-5 ${isActive ? 'text-white' : 'text-muted-foreground'}`} />
                 </div>
                 <span className={`text-xs font-medium ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
