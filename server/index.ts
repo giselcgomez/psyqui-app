@@ -84,7 +84,12 @@ app.use((req, res, next) => {
   await ensureResourcesTable();
   
   // Initialize notification scheduler (with overlap protection)
-  initializeNotificationScheduler();
+  // Only in development for now - production needs optimization
+  if (process.env.NODE_ENV !== 'production') {
+    initializeNotificationScheduler();
+  } else {
+    console.log('⏸️  Scheduler disabled in production - pending optimization');
+  }
   
   const server = await registerRoutes(app);
 
