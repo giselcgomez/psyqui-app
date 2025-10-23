@@ -386,7 +386,7 @@ export default function HomePage() {
                           setPaymentAppointment(appointment);
                         }}
                         data-testid={`button-payment-${appointment.id}`}
-                        className="flex-1 text-emerald-600 border-emerald-600/20"
+                        className="flex-1 text-orange-600 border-orange-600/20"
                       >
                         <DollarSign className="h-4 w-4 mr-2" />
                         Pago
@@ -554,7 +554,7 @@ export default function HomePage() {
                               setPaymentAppointment(appointment);
                             }}
                             data-testid={`button-payment-${appointment.id}`}
-                            className="flex-1 text-emerald-600 border-emerald-600/20"
+                            className="flex-1 text-orange-600 border-orange-600/20"
                           >
                             <DollarSign className="h-4 w-4 mr-2" />
                             Pago
