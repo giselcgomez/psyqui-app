@@ -30,6 +30,14 @@ const paymentSchema = z.object({
   amountPaid: z.number().int().min(0),
   paymentDate: z.string().optional(),
   paymentNotes: z.string().optional(),
+}).refine((data) => {
+  if (data.paymentStatus === "Pagado" || data.paymentStatus === "Parcial") {
+    return data.amountPaid > 0;
+  }
+  return true;
+}, {
+  message: "El monto debe ser mayor a cero para pagos parciales o completos",
+  path: ["amountPaid"],
 });
 
 type PaymentFormData = z.infer<typeof paymentSchema>;
