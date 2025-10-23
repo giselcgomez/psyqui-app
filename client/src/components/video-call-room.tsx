@@ -12,7 +12,8 @@ import {
   MonitorOff,
   Users,
   Copy,
-  Check
+  Check,
+  MessageCircle
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -20,6 +21,7 @@ import { apiRequest } from "@/lib/queryClient";
 interface VideoCallRoomProps {
   appointmentId: string;
   clientName: string;
+  clientPhone?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -279,7 +281,7 @@ function ParticipantView({ participantId }: { participantId: string }) {
 }
 
 // Main VideoCallRoom component
-export function VideoCallRoom({ appointmentId, clientName, open, onOpenChange }: VideoCallRoomProps) {
+export function VideoCallRoom({ appointmentId, clientName, clientPhone, open, onOpenChange }: VideoCallRoomProps) {
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -309,6 +311,44 @@ export function VideoCallRoom({ appointmentId, clientName, open, onOpenChange }:
         variant: "destructive",
       });
     }
+  };
+
+  const getWhatsAppMessage = () => {
+    const link = getClientLink();
+    return `Hola ${clientName}!
+
+¡Tu sesión de terapia está lista!
+
+Para unirte a la videollamada, haz clic en este enlace:
+${link}
+
+Te espero en la sala. Si tienes algún problema para conectarte, escríbeme.
+
+Saludos!`;
+  };
+
+  const sendViaWhatsApp = () => {
+    if (!clientPhone) {
+      toast({
+        title: "Teléfono no disponible",
+        description: "El cliente no tiene un número de teléfono registrado",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const phoneNumber = clientPhone.replace(/\D/g, '');
+    const message = getWhatsAppMessage();
+    const encodedMessage = encodeURIComponent(message);
+    
+    const whatsappUrl = `https://api.whatsapp.com/send?phone=${phoneNumber}&text=${encodedMessage}`;
+    
+    window.open(whatsappUrl, '_blank');
+    
+    toast({
+      title: "Abriendo WhatsApp...",
+      description: "Si no abre, usa el botón 'Copiar Link'",
+    });
   };
 
   useEffect(() => {
@@ -385,6 +425,17 @@ export function VideoCallRoom({ appointmentId, clientName, open, onOpenChange }:
                       </>
                     )}
                   </Button>
+                  {clientPhone && (
+                    <Button
+                      size="sm"
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                      onClick={sendViaWhatsApp}
+                      data-testid="button-send-whatsapp"
+                    >
+                      <MessageCircle className="h-4 w-4 mr-1" />
+                      WhatsApp
+                    </Button>
+                  )}
                 </div>
               </div>
             )}

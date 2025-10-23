@@ -588,6 +588,7 @@ export default function HomePage() {
           onOpenChange={(open) => !open && setVideoCallAppointment(null)}
           appointmentId={videoCallAppointment.id}
           clientName={videoCallAppointment.clientName}
+          clientPhone={videoCallAppointment.clientPhone}
         />
       )}
 
