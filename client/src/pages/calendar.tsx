@@ -3,11 +3,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift, Library, CalendarClock, MoreVertical, X, CheckCircle2, Clock as ClockIcon } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift, Library, CalendarClock, MoreVertical, X, CheckCircle2, Clock as ClockIcon, MapPin } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useState } from "react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday, startOfWeek, endOfWeek, addWeeks, subWeeks, addDays, subDays, startOfDay, endOfDay } from "date-fns";
 import { es } from "date-fns/locale";
 import { NewAppointmentDialog } from "@/components/new-appointment-dialog";
 import { SessionNotesDialog } from "@/components/session-notes-dialog";
@@ -21,8 +22,11 @@ import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import type { Appointment } from "@shared/schema";
 
+type CalendarView = "month" | "week" | "day";
+
 export default function CalendarPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [calendarView, setCalendarView] = useState<CalendarView>("week"); // Default to week view
   const [notesAppointment, setNotesAppointment] = useState<Appointment | null>(null);
   const [paymentAppointment, setPaymentAppointment] = useState<Appointment | null>(null);
   const [videoCallAppointment, setVideoCallAppointment] = useState<Appointment | null>(null);
@@ -114,16 +118,55 @@ export default function CalendarPage() {
     return `https://wa.me/${fullPhone}`;
   };
 
-  const handlePreviousMonth = () => {
-    setCurrentDate(subMonths(currentDate, 1));
+  const handlePrevious = () => {
+    if (calendarView === "month") {
+      setCurrentDate(subMonths(currentDate, 1));
+    } else if (calendarView === "week") {
+      setCurrentDate(subWeeks(currentDate, 1));
+    } else {
+      setCurrentDate(subDays(currentDate, 1));
+    }
   };
 
-  const handleNextMonth = () => {
-    setCurrentDate(addMonths(currentDate, 1));
+  const handleNext = () => {
+    if (calendarView === "month") {
+      setCurrentDate(addMonths(currentDate, 1));
+    } else if (calendarView === "week") {
+      setCurrentDate(addWeeks(currentDate, 1));
+    } else {
+      setCurrentDate(addDays(currentDate, 1));
+    }
   };
 
   const handleToday = () => {
     setCurrentDate(new Date());
+  };
+
+  // Get date range title based on view
+  const getDateRangeTitle = () => {
+    if (calendarView === "month") {
+      return format(currentDate, "MMMM yyyy", { locale: es }).charAt(0).toUpperCase() + 
+             format(currentDate, "MMMM yyyy", { locale: es }).slice(1);
+    } else if (calendarView === "week") {
+      const weekStart = startOfWeek(currentDate);
+      const weekEnd = endOfWeek(currentDate);
+      return `${format(weekStart, "d MMM", { locale: es })} - ${format(weekEnd, "d MMM yyyy", { locale: es })}`;
+    } else {
+      return format(currentDate, "EEEE, d 'de' MMMM yyyy", { locale: es }).charAt(0).toUpperCase() +
+             format(currentDate, "EEEE, d 'de' MMMM yyyy", { locale: es }).slice(1);
+    }
+  };
+
+  // Get appointment block color based on status
+  const getAppointmentBlockColor = (appointment: Appointment) => {
+    // Color coding: Blue=Confirmed, Yellow/Orange=Pending, Red=Cancelled
+    if (appointment.status === "Cancelada") {
+      return "bg-red-500 text-white";
+    } else if (appointment.paymentStatus === "Pendiente" || appointment.status === "Pendiente") {
+      return "bg-amber-500 text-white";
+    } else {
+      return "bg-primary text-white"; // Blue for confirmed
+    }
   };
 
   const cancelMutation = useMutation({
@@ -155,68 +198,82 @@ export default function CalendarPage() {
           Calendario
         </h1>
         <p className="text-sm text-white/90 mt-1">
-          {format(currentDate, "MMMM yyyy", { locale: es }).charAt(0).toUpperCase() + 
-           format(currentDate, "MMMM yyyy", { locale: es }).slice(1)}
+          {getDateRangeTitle()}
         </p>
       </header>
 
       {/* Main content */}
       <div className="px-4 -mt-6">
-        {/* Controls */}
-        <Card className="rounded-xl shadow-md mb-4 p-4" data-testid="card-controls">
-          <div className="flex items-center justify-between gap-2">
-            <Button 
-              variant="outline" 
-              size="icon" 
-              onClick={handlePreviousMonth}
-              data-testid="button-prev-month"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              onClick={handleToday}
-              data-testid="button-today"
-            >
-              Hoy
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              size="icon" 
-              onClick={handleNextMonth}
-              data-testid="button-next-month"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+        {/* Controls - Compact Navigation Bar */}
+        <Card className="rounded-xl shadow-md mb-4 p-3" data-testid="card-controls">
+          {/* Top Row: Navigation + Nueva Cita */}
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                onClick={handlePrevious}
+                data-testid="button-prev"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={handleToday}
+                data-testid="button-today"
+              >
+                Hoy
+              </Button>
+              
+              <Button 
+                variant="outline" 
+                size="icon" 
+                onClick={handleNext}
+                data-testid="button-next"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
 
             <NewAppointmentDialog defaultDate={currentDate}>
               <Button 
-                variant="default"
-                className="ml-auto"
+                size="sm"
                 data-testid="button-new-appointment"
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 mr-1" />
                 Nueva Cita
               </Button>
             </NewAppointmentDialog>
           </div>
+
+          {/* Bottom Row: View Selector */}
+          <Tabs value={calendarView} onValueChange={(value) => setCalendarView(value as CalendarView)}>
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="month" data-testid="tab-month">Mes</TabsTrigger>
+              <TabsTrigger value="week" data-testid="tab-week">Semana</TabsTrigger>
+              <TabsTrigger value="day" data-testid="tab-day">Día</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </Card>
 
-        {/* Calendar Grid */}
+        {/* Calendar Views */}
         <Card className="rounded-xl shadow-md p-4" data-testid="card-calendar">
-          {/* Weekday Headers */}
-          <div className="grid grid-cols-7 gap-1 mb-2">
-            {["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"].map((day) => (
-              <div key={day} className="text-center text-xs font-semibold text-muted-foreground py-2">
-                {day}
+          {/* MONTH VIEW */}
+          {calendarView === "month" && (
+            <>
+              {/* Weekday Headers */}
+              <div className="grid grid-cols-7 gap-1 mb-2">
+                {["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"].map((day) => (
+                  <div key={day} className="text-center text-xs font-semibold text-muted-foreground py-2">
+                    {day}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
 
-          {/* Calendar Days */}
-          <div className="grid grid-cols-7 gap-1">
+              {/* Calendar Days */}
+              <div className="grid grid-cols-7 gap-1">
             {/* Padding days */}
             {paddingDays.map((_, index) => (
               <div key={`padding-${index}`} className="aspect-square" />
@@ -281,24 +338,44 @@ export default function CalendarPage() {
             })}
           </div>
 
-          {/* Legend */}
-          <div className="mt-6 pt-4 border-t border-border">
-            <p className="text-xs text-muted-foreground mb-2">Estatus:</p>
-            <div className="flex flex-wrap gap-3">
-              <div className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded bg-green-500" />
-                <span className="text-xs text-foreground">Confirmada</span>
+              {/* Legend */}
+              <div className="mt-6 pt-4 border-t border-border">
+                <p className="text-xs text-muted-foreground mb-2">Estatus:</p>
+                <div className="flex flex-wrap gap-3">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-3 h-3 rounded bg-green-500" />
+                    <span className="text-xs text-foreground">Confirmada</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-3 h-3 rounded bg-amber-500" />
+                    <span className="text-xs text-foreground">Pendiente</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-3 h-3 rounded bg-orange-500" />
+                    <span className="text-xs text-foreground">Por Pagar</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded bg-amber-500" />
-                <span className="text-xs text-foreground">Pendiente</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded bg-orange-500" />
-                <span className="text-xs text-foreground">Por Pagar</span>
-              </div>
+            </>
+          )}
+
+          {/* WEEK VIEW - Coming Soon */}
+          {calendarView === "week" && (
+            <div className="text-center py-12">
+              <CalendarIcon className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Vista Semanal</h3>
+              <p className="text-muted-foreground">Implementando sistema de bloques de tiempo...</p>
             </div>
-          </div>
+          )}
+
+          {/* DAY VIEW - Coming Soon */}
+          {calendarView === "day" && (
+            <div className="text-center py-12">
+              <CalendarIcon className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">Vista Diaria</h3>
+              <p className="text-muted-foreground">Implementando timeline completo...</p>
+            </div>
+          )}
         </Card>
 
         {/* Appointments for selected day */}
