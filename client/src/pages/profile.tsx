@@ -222,40 +222,46 @@ export default function ProfilePage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <p className="text-sm font-medium text-muted-foreground">Funciones incluidas:</p>
+                <p className="text-sm font-medium text-muted-foreground">Funciones incluidas en tu plan:</p>
                 <div className="space-y-1.5">
-                  {tierInfo[currentTier].features.map((feature, index) => (
+                  {tierInfo[currentTier].features.filter(f => f.included).map((feature, index) => (
                     <div key={index} className="flex items-center gap-2 text-sm">
-                      {feature.included ? (
-                        <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
-                      ) : (
-                        <X className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                      )}
-                      <span className={feature.included ? "" : "text-muted-foreground"}>
-                        {feature.name}
-                      </span>
+                      <Check className="h-4 w-4 text-green-600 flex-shrink-0" />
+                      <span>{feature.name}</span>
                     </div>
                   ))}
                 </div>
               </div>
               
-              {/* Upgrade CTA */}
+              {/* Upgrade CTA - More prominent */}
               {currentTier !== "enterprise" && (
-                <div className={`p-4 rounded-lg ${tierInfo[currentTier === "free" ? "basic" : currentTier === "basic" ? "pro" : "enterprise"].bgColor}`}>
-                  <p className="text-sm font-medium mb-2">
-                    ¿Necesitas más funciones?
-                  </p>
-                  <p className="text-sm text-muted-foreground mb-3">
-                    {currentTier === "free" 
-                      ? "Mejora a Básico para videollamadas, Stripe y más"
-                      : currentTier === "basic"
-                      ? "Mejora a Profesional para usar tus llaves de Stripe sin comisión"
-                      : "Mejora a Empresarial para marca personalizada y soporte dedicado"
-                    }
-                  </p>
-                  <Button size="sm" className="w-full" data-testid="button-upgrade">
-                    Ver Planes
-                  </Button>
+                <div className="border-t pt-4">
+                  <div className={`p-5 rounded-lg ${tierInfo[currentTier === "free" ? "basic" : currentTier === "basic" ? "pro" : "enterprise"].bgColor} border-2 border-dashed ${
+                    currentTier === "free" ? "border-blue-300" : currentTier === "basic" ? "border-purple-300" : "border-amber-300"
+                  }`}>
+                    <div className="flex items-start gap-3 mb-3">
+                      {(() => {
+                        const NextTierIcon = tierInfo[currentTier === "free" ? "basic" : currentTier === "basic" ? "pro" : "enterprise"].icon;
+                        return <NextTierIcon className={`h-6 w-6 ${tierInfo[currentTier === "free" ? "basic" : currentTier === "basic" ? "pro" : "enterprise"].color}`} />;
+                      })()}
+                      <div>
+                        <p className="text-base font-semibold mb-1">
+                          Mejora tu plan
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {currentTier === "free" 
+                            ? "Desbloquea videollamadas, Stripe, WhatsApp y más por $299/mes"
+                            : currentTier === "basic"
+                            ? "Usa tus llaves de Stripe sin comisión + transcripción AI por $599/mes"
+                            : "Marca personalizada, integraciones dedicadas y soporte premium"
+                          }
+                        </p>
+                      </div>
+                    </div>
+                    <Button size="lg" className="w-full" data-testid="button-upgrade">
+                      Ver Todos los Planes
+                    </Button>
+                  </div>
                 </div>
               )}
             </CardContent>
