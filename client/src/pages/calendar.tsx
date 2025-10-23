@@ -84,19 +84,19 @@ export default function CalendarPage() {
     };
   };
 
-  // Get appointment block color based on status
+  // Get appointment block color based on status - soft pastel colors
   const getAppointmentBlockColor = (status: string) => {
     switch (status) {
       case "Confirmada":
-        return "bg-blue-500/20 border-blue-500 text-blue-700 dark:bg-blue-500/30 dark:text-blue-300";
+        return "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300";
       case "Pendiente":
-        return "bg-amber-500/20 border-amber-500 text-amber-700 dark:bg-amber-500/30 dark:text-amber-300";
+        return "bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300";
       case "Por Pagar":
-        return "bg-orange-500/20 border-orange-500 text-orange-700 dark:bg-orange-500/30 dark:text-orange-300";
+        return "bg-orange-50 text-orange-800 dark:bg-orange-900/20 dark:text-orange-300";
       case "Cancelada":
-        return "bg-red-500/20 border-red-500 text-red-700 dark:bg-red-500/30 dark:text-red-300";
+        return "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300";
       default:
-        return "bg-muted border-border";
+        return "bg-muted text-muted-foreground";
     }
   };
 
@@ -376,11 +376,11 @@ export default function CalendarPage() {
 
           {/* WEEK VIEW */}
           {calendarView === "week" && (
-            <div className="overflow-x-auto">
-              <div className="min-w-[700px]">
+            <div className="overflow-x-auto -mx-4 px-4">
+              <div className="min-w-[800px] bg-background rounded-lg border border-border overflow-hidden">
                 {/* Week Header */}
-                <div className="grid grid-cols-[60px_repeat(7,1fr)] border-b-2 border-border">
-                  <div className="text-xs font-medium text-muted-foreground py-2 px-2">
+                <div className="grid grid-cols-[70px_repeat(7,1fr)] bg-muted/30">
+                  <div className="text-xs font-medium text-muted-foreground py-3 px-3 border-r border-border">
                     Hora
                   </div>
                   {Array.from({ length: 7 }).map((_, index) => {
@@ -390,14 +390,14 @@ export default function CalendarPage() {
                     return (
                       <div 
                         key={index} 
-                        className={`text-center py-2 border-l border-border ${
-                          isCurrentDay ? "bg-primary/5" : ""
+                        className={`text-center py-2 px-1 border-r border-border last:border-r-0 ${
+                          isCurrentDay ? "bg-primary/10" : ""
                         }`}
                       >
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-[10px] uppercase text-muted-foreground font-medium">
                           {format(day, "EEE", { locale: es })}
                         </div>
-                        <div className={`text-base font-medium ${isCurrentDay ? "text-primary" : "text-foreground"}`}>
+                        <div className={`text-lg font-semibold mt-0.5 ${isCurrentDay ? "text-primary" : "text-foreground"}`}>
                           {format(day, "d")}
                         </div>
                       </div>
@@ -406,14 +406,14 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Time Grid */}
-                <div className="grid grid-cols-[60px_repeat(7,1fr)] relative">
+                <div className="grid grid-cols-[70px_repeat(7,1fr)] bg-background">
                   {/* Time Labels Column */}
-                  <div className="flex flex-col border-r border-border">
+                  <div className="flex flex-col border-r border-border bg-muted/10">
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
-                      const hour = hourIndex + 8; // 8 AM to 8 PM
+                      const hour = hourIndex + 8;
                       return (
-                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-2 pt-1">
-                          <span className="text-xs text-muted-foreground">
+                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1 border-b border-border/40">
+                          <span className="text-[11px] text-muted-foreground font-medium">
                             {hour}:00
                           </span>
                         </div>
@@ -431,33 +431,30 @@ export default function CalendarPage() {
                     return (
                       <div 
                         key={dayIndex} 
-                        className={`relative border-l border-border ${isCurrentDay ? "bg-primary/5" : ""}`}
+                        className={`relative border-r border-border last:border-r-0 ${isCurrentDay ? "bg-primary/5" : ""}`}
                       >
                         {/* Hour Lines */}
                         {Array.from({ length: 13 }).map((_, hourIndex) => (
                           <div 
                             key={hourIndex} 
-                            className="h-[60px] border-t border-border/30"
+                            className="h-[60px] border-b border-border/40"
                           />
                         ))}
 
                         {/* Appointments */}
-                        <div className="absolute inset-0 pointer-events-none">
+                        <div className="absolute inset-0 p-1 pointer-events-none">
                           {dayAppointments.map((appointment) => {
-                            const duration = 60; // Default 60 minutes
-                            const style = getAppointmentBlockStyle(
-                              appointment.time, 
-                              duration
-                            );
+                            const duration = 60;
+                            const style = getAppointmentBlockStyle(appointment.time, duration);
                             const colorClass = getAppointmentBlockColor(appointment.status);
 
                             return (
                               <div
                                 key={appointment.id}
-                                className={`absolute left-0.5 right-0.5 rounded-md border-l-3 px-1.5 py-1 text-xs pointer-events-auto cursor-pointer hover-elevate active-elevate-2 ${colorClass}`}
+                                className={`absolute left-1 right-1 rounded shadow-sm px-2 py-1.5 pointer-events-auto cursor-pointer transition-all hover:shadow-md hover:scale-[1.02] ${colorClass}`}
                                 style={{
                                   top: `${style.top}px`,
-                                  height: `${Math.max(style.height, 40)}px`,
+                                  height: `${Math.max(style.height, 48)}px`,
                                 }}
                                 onClick={() => {
                                   if (appointment.locationType === 'online') {
@@ -476,25 +473,23 @@ export default function CalendarPage() {
                                 }}
                                 data-testid={`appointment-block-${appointment.id}`}
                               >
-                                <div className="font-medium text-[11px] truncate leading-tight">
+                                <div className="font-semibold text-[11px] truncate leading-tight">
                                   {appointment.clientName}
                                 </div>
-                                <div className="text-[10px] opacity-70 leading-tight">
-                                  {appointment.time}
+                                <div className="text-[10px] opacity-75 mt-0.5 flex items-center gap-1">
+                                  <span>{appointment.time}</span>
                                 </div>
-                                {style.height >= 50 && (
-                                  <div className="flex gap-1 mt-0.5">
-                                    {appointment.locationType === 'online' && (
-                                      <Video className="h-2.5 w-2.5" />
-                                    )}
-                                    {appointment.locationType === 'presencial' && (
-                                      <MapPin className="h-2.5 w-2.5" />
-                                    )}
-                                    {appointment.paymentStatus === 'Pendiente' && (
-                                      <DollarSign className="h-2.5 w-2.5" />
-                                    )}
-                                  </div>
-                                )}
+                                <div className="flex gap-1.5 mt-1">
+                                  {appointment.locationType === 'online' && (
+                                    <Phone className="h-3 w-3 opacity-70" />
+                                  )}
+                                  {appointment.locationType === 'presencial' && (
+                                    <MapPin className="h-3 w-3 opacity-70" />
+                                  )}
+                                  {appointment.paymentStatus === 'Pendiente' && (
+                                    <DollarSign className="h-3 w-3 opacity-70" />
+                                  )}
+                                </div>
                               </div>
                             );
                           })}
