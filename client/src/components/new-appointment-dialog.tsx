@@ -37,6 +37,11 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
     enabled: !!selectedClientId,
   });
 
+  // Fetch all appointments to check for conflicts
+  const { data: allAppointments } = useQuery<Appointment[]>({
+    queryKey: ["/api/appointments"],
+  });
+
   const form = useForm<AppointmentFormData>({
     resolver: zodResolver(appointmentFormSchema),
     defaultValues: {
@@ -85,6 +90,32 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
       toast({
         title: "Error",
         description: "Debes seleccionar un cliente",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate appointment is not in the past
+    const appointmentDateTime = new Date(`${data.date}T${data.time}`);
+    const now = new Date();
+    if (appointmentDateTime < now) {
+      toast({
+        title: "Fecha inválida",
+        description: "No puedes agendar citas en el pasado",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Check for overlapping appointments (same date and time)
+    const hasConflict = allAppointments?.some(apt => {
+      return apt.date === data.date && apt.time === data.time;
+    });
+
+    if (hasConflict) {
+      toast({
+        title: "Conflicto de horario",
+        description: "Ya existe una cita agendada para esta fecha y hora",
         variant: "destructive",
       });
       return;
