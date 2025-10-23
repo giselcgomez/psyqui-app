@@ -65,6 +65,41 @@ export default function CalendarPage() {
     });
   };
 
+  // Helper function to convert time to minutes from midnight
+  const timeToMinutes = (time: string) => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+  };
+
+  // Helper function to calculate appointment block position and height
+  const getAppointmentBlockStyle = (time: string, duration: number) => {
+    const startMinutes = timeToMinutes(time);
+    const startHour = 8; // 8 AM
+    const minutesFromStart = startMinutes - (startHour * 60);
+    const pixelsPerMinute = 2; // 2 pixels per minute (120px per hour)
+    
+    return {
+      top: minutesFromStart * pixelsPerMinute,
+      height: duration * pixelsPerMinute,
+    };
+  };
+
+  // Get appointment block color based on status
+  const getAppointmentBlockColor = (status: string) => {
+    switch (status) {
+      case "Confirmada":
+        return "bg-blue-500/20 border-blue-500 text-blue-700 dark:bg-blue-500/30 dark:text-blue-300";
+      case "Pendiente":
+        return "bg-amber-500/20 border-amber-500 text-amber-700 dark:bg-amber-500/30 dark:text-amber-300";
+      case "Por Pagar":
+        return "bg-orange-500/20 border-orange-500 text-orange-700 dark:bg-orange-500/30 dark:text-orange-300";
+      case "Cancelada":
+        return "bg-red-500/20 border-red-500 text-red-700 dark:bg-red-500/30 dark:text-red-300";
+      default:
+        return "bg-muted border-border";
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "Confirmada":
@@ -154,18 +189,6 @@ export default function CalendarPage() {
     } else {
       return format(currentDate, "EEEE, d 'de' MMMM yyyy", { locale: es }).charAt(0).toUpperCase() +
              format(currentDate, "EEEE, d 'de' MMMM yyyy", { locale: es }).slice(1);
-    }
-  };
-
-  // Get appointment block color based on status
-  const getAppointmentBlockColor = (appointment: Appointment) => {
-    // Color coding: Blue=Confirmed, Yellow/Orange=Pending, Red=Cancelled
-    if (appointment.status === "Cancelada") {
-      return "bg-red-500 text-white";
-    } else if (appointment.paymentStatus === "Pendiente" || appointment.status === "Pendiente") {
-      return "bg-amber-500 text-white";
-    } else {
-      return "bg-primary text-white"; // Blue for confirmed
     }
   };
 
@@ -359,21 +382,316 @@ export default function CalendarPage() {
             </>
           )}
 
-          {/* WEEK VIEW - Coming Soon */}
+          {/* WEEK VIEW */}
           {calendarView === "week" && (
-            <div className="text-center py-12">
-              <CalendarIcon className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Vista Semanal</h3>
-              <p className="text-muted-foreground">Implementando sistema de bloques de tiempo...</p>
+            <div className="overflow-x-auto">
+              <div className="min-w-[700px]">
+                {/* Week Header */}
+                <div className="grid grid-cols-8 gap-1 mb-2">
+                  <div className="text-center text-xs font-semibold text-muted-foreground py-2">
+                    Hora
+                  </div>
+                  {Array.from({ length: 7 }).map((_, index) => {
+                    const weekStart = startOfWeek(currentDate);
+                    const day = addDays(weekStart, index);
+                    const isCurrentDay = isToday(day);
+                    return (
+                      <div 
+                        key={index} 
+                        className={`text-center text-xs font-semibold py-2 ${
+                          isCurrentDay ? "text-primary" : "text-muted-foreground"
+                        }`}
+                      >
+                        <div>{format(day, "EEE", { locale: es })}</div>
+                        <div className={`text-lg ${isCurrentDay ? "font-bold" : ""}`}>
+                          {format(day, "d")}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Time Grid */}
+                <div className="grid grid-cols-8 gap-1 relative">
+                  {/* Time Labels Column */}
+                  <div className="flex flex-col">
+                    {Array.from({ length: 13 }).map((_, hourIndex) => {
+                      const hour = hourIndex + 8; // 8 AM to 8 PM
+                      return (
+                        <div key={hourIndex} className="h-[120px] flex items-start justify-end pr-2">
+                          <span className="text-xs text-muted-foreground">
+                            {hour}:00
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Day Columns */}
+                  {Array.from({ length: 7 }).map((_, dayIndex) => {
+                    const weekStart = startOfWeek(currentDate);
+                    const day = addDays(weekStart, dayIndex);
+                    const dayAppointments = getAppointmentsForDay(day);
+                    const isCurrentDay = isToday(day);
+
+                    return (
+                      <div 
+                        key={dayIndex} 
+                        className={`relative ${isCurrentDay ? "bg-primary/5" : ""}`}
+                      >
+                        {/* Hour Lines */}
+                        {Array.from({ length: 13 }).map((_, hourIndex) => (
+                          <div 
+                            key={hourIndex} 
+                            className="h-[120px] border-t border-border/50"
+                          />
+                        ))}
+
+                        {/* Appointments */}
+                        <div className="absolute inset-0 pointer-events-none">
+                          {dayAppointments.map((appointment) => {
+                            const style = getAppointmentBlockStyle(
+                              appointment.time, 
+                              appointment.duration
+                            );
+                            const colorClass = getAppointmentBlockColor(appointment.status);
+
+                            return (
+                              <div
+                                key={appointment.id}
+                                className={`absolute left-1 right-1 rounded-md border-l-4 px-2 py-1 text-xs pointer-events-auto cursor-pointer hover-elevate active-elevate-2 ${colorClass}`}
+                                style={{
+                                  top: `${style.top}px`,
+                                  height: `${Math.max(style.height, 40)}px`,
+                                }}
+                                onClick={() => {
+                                  if (appointment.locationType === 'online') {
+                                    if (!hasVideoAccess) {
+                                      toast({
+                                        title: "Función Premium",
+                                        description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                                        variant: "destructive",
+                                      });
+                                    } else {
+                                      setVideoCallAppointment(appointment);
+                                    }
+                                  } else {
+                                    setNotesAppointment(appointment);
+                                  }
+                                }}
+                                data-testid={`appointment-block-${appointment.id}`}
+                              >
+                                <div className="font-semibold truncate">
+                                  {appointment.clientName}
+                                </div>
+                                <div className="text-[10px] opacity-80">
+                                  {appointment.time}
+                                </div>
+                                {appointment.duration >= 60 && (
+                                  <div className="flex gap-1 mt-1">
+                                    {appointment.locationType === 'online' && (
+                                      <Video className="h-3 w-3" />
+                                    )}
+                                    {appointment.locationType === 'presencial' && (
+                                      <MapPin className="h-3 w-3" />
+                                    )}
+                                    {appointment.paymentStatus === 'Pendiente' && (
+                                      <DollarSign className="h-3 w-3" />
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Legend */}
+                <div className="mt-6 pt-4 border-t border-border">
+                  <p className="text-xs text-muted-foreground mb-2">Código de colores:</p>
+                  <div className="flex flex-wrap gap-3">
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded bg-blue-500" />
+                      <span className="text-xs text-foreground">Confirmada</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded bg-amber-500" />
+                      <span className="text-xs text-foreground">Pendiente</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded bg-orange-500" />
+                      <span className="text-xs text-foreground">Por Pagar</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded bg-red-500" />
+                      <span className="text-xs text-foreground">Cancelada</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
-          {/* DAY VIEW - Coming Soon */}
+          {/* DAY VIEW */}
           {calendarView === "day" && (
-            <div className="text-center py-12">
-              <CalendarIcon className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Vista Diaria</h3>
-              <p className="text-muted-foreground">Implementando timeline completo...</p>
+            <div className="overflow-x-auto">
+              <div className="min-w-[400px]">
+                {/* Day Header */}
+                <div className="mb-4 text-center">
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {format(currentDate, "EEEE, d 'de' MMMM", { locale: es }).charAt(0).toUpperCase() +
+                     format(currentDate, "EEEE, d 'de' MMMM", { locale: es }).slice(1)}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {getAppointmentsForDay(currentDate).length} citas programadas
+                  </p>
+                </div>
+
+                {/* Time Grid */}
+                <div className="grid grid-cols-[80px_1fr] gap-2">
+                  {/* Time Labels Column */}
+                  <div className="flex flex-col">
+                    {Array.from({ length: 13 }).map((_, hourIndex) => {
+                      const hour = hourIndex + 8; // 8 AM to 8 PM
+                      return (
+                        <div key={hourIndex} className="h-[120px] flex items-start justify-end pr-3">
+                          <span className="text-sm font-medium text-muted-foreground">
+                            {hour}:00
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Schedule Column */}
+                  <div className="relative border-l-2 border-border">
+                    {/* Hour Lines */}
+                    {Array.from({ length: 13 }).map((_, hourIndex) => (
+                      <div 
+                        key={hourIndex} 
+                        className="h-[120px] border-t border-border/50"
+                      />
+                    ))}
+
+                    {/* Current Time Indicator (if today) */}
+                    {isToday(currentDate) && (() => {
+                      const now = new Date();
+                      const currentHour = now.getHours();
+                      const currentMinutes = now.getMinutes();
+                      
+                      // Only show if within 8am-8pm range
+                      if (currentHour >= 8 && currentHour <= 20) {
+                        const minutesFromStart = ((currentHour - 8) * 60) + currentMinutes;
+                        const topPosition = minutesFromStart * 2;
+                        
+                        return (
+                          <div
+                            className="absolute left-0 right-0 flex items-center z-10"
+                            style={{ top: `${topPosition}px` }}
+                          >
+                            <div className="w-3 h-3 rounded-full bg-red-500" />
+                            <div className="flex-1 h-0.5 bg-red-500" />
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
+
+                    {/* Appointments */}
+                    <div className="absolute inset-0 px-2">
+                      {getAppointmentsForDay(currentDate).map((appointment) => {
+                        const style = getAppointmentBlockStyle(
+                          appointment.time, 
+                          appointment.duration
+                        );
+                        const colorClass = getAppointmentBlockColor(appointment.status);
+
+                        return (
+                          <div
+                            key={appointment.id}
+                            className={`absolute left-2 right-2 rounded-lg border-l-4 px-3 py-2 cursor-pointer hover-elevate active-elevate-2 ${colorClass}`}
+                            style={{
+                              top: `${style.top}px`,
+                              height: `${Math.max(style.height, 50)}px`,
+                            }}
+                            onClick={() => {
+                              if (appointment.locationType === 'online') {
+                                if (!hasVideoAccess) {
+                                  toast({
+                                    title: "Función Premium",
+                                    description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                                    variant: "destructive",
+                                  });
+                                } else {
+                                  setVideoCallAppointment(appointment);
+                                }
+                              } else {
+                                setNotesAppointment(appointment);
+                              }
+                            }}
+                            data-testid={`appointment-day-${appointment.id}`}
+                          >
+                            <div className="font-bold text-sm mb-1">
+                              {appointment.time} - {appointment.clientName}
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {appointment.locationType === 'online' && (
+                                <Badge variant="secondary" className="text-xs bg-blue-500/20 text-blue-700 dark:text-blue-300">
+                                  <Video className="h-3 w-3 mr-1" />
+                                  Virtual
+                                </Badge>
+                              )}
+                              {appointment.locationType === 'presencial' && (
+                                <Badge variant="secondary" className="text-xs bg-green-500/20 text-green-700 dark:text-green-300">
+                                  <MapPin className="h-3 w-3 mr-1" />
+                                  Presencial
+                                </Badge>
+                              )}
+                              {appointment.paymentStatus === 'Pendiente' && (
+                                <Badge variant="secondary" className="text-xs bg-orange-500/20 text-orange-700 dark:text-orange-300">
+                                  <DollarSign className="h-3 w-3 mr-1" />
+                                  Por Pagar
+                                </Badge>
+                              )}
+                            </div>
+                            {appointment.duration >= 60 && appointment.sessionType && (
+                              <div className="text-xs mt-1 opacity-80">
+                                {appointment.sessionType} • {appointment.duration}min
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Legend */}
+                <div className="mt-6 pt-4 border-t border-border">
+                  <p className="text-xs text-muted-foreground mb-2">Código de colores:</p>
+                  <div className="flex flex-wrap gap-3">
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded bg-blue-500" />
+                      <span className="text-xs text-foreground">Confirmada</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded bg-amber-500" />
+                      <span className="text-xs text-foreground">Pendiente</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded bg-orange-500" />
+                      <span className="text-xs text-foreground">Por Pagar</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3 h-3 rounded bg-red-500" />
+                      <span className="text-xs text-foreground">Cancelada</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </Card>
