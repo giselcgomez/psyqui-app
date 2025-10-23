@@ -1,8 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift, Library, CalendarClock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Calendar as CalendarIcon, FileText, Phone, Video, Users, DollarSign, CreditCard, Banknote, Gift, Library, CalendarClock, MoreVertical, X } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, isToday } from "date-fns";
 import { es } from "date-fns/locale";
@@ -24,6 +27,7 @@ export default function CalendarPage() {
   const [paymentAppointment, setPaymentAppointment] = useState<Appointment | null>(null);
   const [videoCallAppointment, setVideoCallAppointment] = useState<Appointment | null>(null);
   const [rescheduleAppointment, setRescheduleAppointment] = useState<Appointment | null>(null);
+  const [cancelAppointment, setCancelAppointment] = useState<Appointment | null>(null);
   const [selectedDayAppointments, setSelectedDayAppointments] = useState<{ date: Date; appointments: Appointment[] } | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
@@ -92,6 +96,27 @@ export default function CalendarPage() {
   const handleToday = () => {
     setCurrentDate(new Date());
   };
+
+  const cancelMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return await apiRequest("DELETE", `/api/appointments/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      toast({
+        title: "Cita cancelada",
+        description: "La cita ha sido cancelada exitosamente",
+      });
+      setCancelAppointment(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo cancelar la cita. Intenta nuevamente",
+        variant: "destructive",
+      });
+    },
+  });
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -459,13 +484,55 @@ export default function CalendarPage() {
                     </div>
 
                     <div className="space-y-2 pt-2">
-                      <div className="grid grid-cols-3 gap-2">
+                      {/* Primary Action - Iniciar Cita */}
+                      {appointment.locationType === 'online' ? (
+                        <Button
+                          variant="default"
+                          className="w-full"
+                          size="lg"
+                          onClick={() => {
+                            if (!hasVideoAccess) {
+                              toast({
+                                title: "Función Premium",
+                                description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
+                                variant: "destructive",
+                              });
+                            } else {
+                              setSelectedDayAppointments(null);
+                              setVideoCallAppointment(appointment);
+                            }
+                          }}
+                          disabled={!hasVideoAccess}
+                          data-testid={`button-video-dialog-${appointment.id}`}
+                        >
+                          <Video className="h-5 w-5 mr-2" />
+                          Iniciar Videollamada
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="default"
+                          className="w-full"
+                          size="lg"
+                          onClick={() => {
+                            setSelectedDayAppointments(null);
+                            setNotesAppointment(appointment);
+                          }}
+                          data-testid={`button-start-session-${appointment.id}`}
+                        >
+                          <FileText className="h-5 w-5 mr-2" />
+                          Iniciar Cita
+                        </Button>
+                      )}
+                      
+                      {/* Secondary Actions */}
+                      <div className="grid grid-cols-2 gap-2">
                         {appointment.clientPhone && (
                           <a
                             href={getWhatsAppLink(appointment.clientPhone)}
                             target="_blank"
                             rel="noopener noreferrer"
                             data-testid={`link-whatsapp-${appointment.id}`}
+                            className="w-full"
                           >
                             <Button
                               variant="outline"
@@ -475,28 +542,6 @@ export default function CalendarPage() {
                               WhatsApp
                             </Button>
                           </a>
-                        )}
-                        {appointment.locationType === 'online' && (
-                          <Button
-                            variant="outline"
-                            className="w-full"
-                            onClick={() => {
-                              if (!hasVideoAccess) {
-                                toast({
-                                  title: "Función Premium",
-                                  description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
-                                  variant: "destructive",
-                                });
-                              } else {
-                                setVideoCallAppointment(appointment);
-                              }
-                            }}
-                            disabled={!hasVideoAccess}
-                            data-testid={`button-video-dialog-${appointment.id}`}
-                          >
-                            <Video className="h-4 w-4 mr-2" />
-                            Video
-                          </Button>
                         )}
                         <Button
                           variant="outline"
@@ -510,32 +555,52 @@ export default function CalendarPage() {
                           <DollarSign className="h-4 w-4 mr-2" />
                           Pago
                         </Button>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <Button
-                          variant="outline"
-                          className="w-full"
-                          onClick={() => {
-                            setSelectedDayAppointments(null);
-                            setRescheduleAppointment(appointment);
-                          }}
-                          data-testid={`button-reschedule-${appointment.id}`}
-                        >
-                          <CalendarClock className="h-4 w-4 mr-2" />
-                          Reprogramar
-                        </Button>
-                        <Button
-                          variant="default"
-                          className="w-full"
-                          onClick={() => {
-                            setSelectedDayAppointments(null);
-                            setNotesAppointment(appointment);
-                          }}
-                          data-testid={`button-notes-${appointment.id}`}
-                        >
-                          <FileText className="h-4 w-4 mr-2" />
-                          Ver Notas
-                        </Button>
+                        
+                        {/* Overflow Menu */}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              data-testid={`button-menu-${appointment.id}`}
+                            >
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setSelectedDayAppointments(null);
+                                setRescheduleAppointment(appointment);
+                              }}
+                              data-testid={`button-reschedule-${appointment.id}`}
+                            >
+                              <CalendarClock className="h-4 w-4 mr-2" />
+                              Reprogramar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setSelectedDayAppointments(null);
+                                setNotesAppointment(appointment);
+                              }}
+                              data-testid={`button-notes-${appointment.id}`}
+                            >
+                              <FileText className="h-4 w-4 mr-2" />
+                              Ver Notas
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setSelectedDayAppointments(null);
+                                setCancelAppointment(appointment);
+                              }}
+                              data-testid={`button-cancel-${appointment.id}`}
+                              className="text-red-600 focus:text-red-600"
+                            >
+                              <X className="h-4 w-4 mr-2" />
+                              Cancelar Cita
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
                   </div>
@@ -583,6 +648,31 @@ export default function CalendarPage() {
           onOpenChange={(open) => !open && setRescheduleAppointment(null)}
           appointment={rescheduleAppointment}
         />
+      )}
+
+      {/* Cancel Dialog */}
+      {cancelAppointment && (
+        <AlertDialog open={!!cancelAppointment} onOpenChange={(open) => !open && setCancelAppointment(null)}>
+          <AlertDialogContent data-testid="dialog-cancel-appointment">
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Cancelar cita?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Esta acción no se puede deshacer. La cita con {cancelAppointment.clientName} el {cancelAppointment.date} a las {cancelAppointment.time} será cancelada permanentemente.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel data-testid="button-cancel-dialog-close">Cerrar</AlertDialogCancel>
+              <AlertDialogAction
+                data-testid="button-confirm-cancel"
+                onClick={() => cancelMutation.mutate(cancelAppointment.id)}
+                disabled={cancelMutation.isPending}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {cancelMutation.isPending ? "Cancelando..." : "Cancelar Cita"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
 
       {/* Bottom Navigation */}
