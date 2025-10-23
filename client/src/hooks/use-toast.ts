@@ -161,6 +161,14 @@ function toast({ ...props }: Toast) {
     },
   })
 
+  // Auto-dismiss after 5 seconds for success/info toasts
+  // Error toasts stay open until manually dismissed
+  if (props.variant !== "destructive") {
+    setTimeout(() => {
+      dismiss()
+    }, 5000)
+  }
+
   return {
     id: id,
     dismiss,
