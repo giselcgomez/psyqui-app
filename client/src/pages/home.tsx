@@ -291,40 +291,40 @@ export default function HomePage() {
                   }}
                 >
                   <div className="space-y-3">
-                    {/* Header with client name and time */}
-                    <div className="flex items-start justify-between">
+                    {/* Line 1: Client name (left) + Tags (right) */}
+                    <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold text-lg text-foreground" data-testid={`text-client-${appointment.id}`}>
                         {appointment.clientName}
                       </h3>
-                      <div className="flex items-center gap-1 text-primary">
-                        <Clock className="h-4 w-4" />
-                        <span className="text-base font-semibold" data-testid={`text-time-${appointment.id}`}>
-                          {appointment.time}
-                        </span>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <Badge 
+                          className={`text-xs px-3 py-1 rounded-full border flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                          data-testid={`badge-location-${appointment.id}`}
+                        >
+                          {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : null}
+                          {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                        </Badge>
+                        <Badge 
+                          className={`text-xs px-3 py-1 rounded-full border flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
+                          data-testid={`badge-payment-${appointment.id}`}
+                        >
+                          {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
+                          {appointment.paymentStatus || 'Pendiente'}
+                        </Badge>
                       </div>
                     </div>
 
-                    {/* Badges - mostrar solo 1 badge de estado de pago y location/session */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
-                          {appointment.sessionType}
-                        </Badge>
-                        <Badge 
-                          className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
-                          data-testid={`badge-location-${appointment.id}`}
-                        >
-                          {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                          {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
-                        </Badge>
+                    {/* Line 2: Time (bigger) + Session Type (plain text) */}
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 text-foreground">
+                        <Clock className="h-5 w-5" />
+                        <span className="text-xl font-bold" data-testid={`text-time-${appointment.id}`}>
+                          {appointment.time}
+                        </span>
                       </div>
-                      <Badge 
-                        className={`text-xs px-2 py-1 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
-                        data-testid={`badge-payment-${appointment.id}`}
-                      >
-                        {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
-                        {appointment.paymentStatus || 'Pendiente'}
-                      </Badge>
+                      <span className="text-sm text-muted-foreground">
+                        · {appointment.sessionType}
+                      </span>
                     </div>
 
                     {/* Primary Action - Iniciar Cita (solo para citas online) */}
@@ -352,7 +352,7 @@ export default function HomePage() {
                     )}
 
                     {/* Secondary Actions - WhatsApp, Pago, Menu */}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="flex gap-2">
                       {appointment.clientPhone && (
                         <Button
                           variant="outline"
@@ -369,7 +369,7 @@ export default function HomePage() {
                               window.open(getWhatsAppLink(appointment.clientPhone), '_blank');
                             }
                           }}
-                          className={hasWhatsAppAccess ? "text-green-600 border-green-600/20" : "opacity-60"}
+                          className={`flex-1 ${hasWhatsAppAccess ? "text-green-600 border-green-600/20" : "opacity-60"}`}
                           data-testid={`link-whatsapp-${appointment.id}`}
                         >
                           <Phone className="h-4 w-4 mr-2" />
@@ -384,7 +384,7 @@ export default function HomePage() {
                           setPaymentAppointment(appointment);
                         }}
                         data-testid={`button-payment-${appointment.id}`}
-                        className="text-emerald-600 border-emerald-600/20"
+                        className="flex-1 text-emerald-600 border-emerald-600/20"
                       >
                         <DollarSign className="h-4 w-4 mr-2" />
                         Pago
@@ -398,7 +398,6 @@ export default function HomePage() {
                             size="sm"
                             onClick={(e) => e.stopPropagation()}
                             data-testid={`button-menu-${appointment.id}`}
-                            className="ml-auto"
                           >
                             <MoreVertical className="h-4 w-4" />
                           </Button>
@@ -479,8 +478,8 @@ export default function HomePage() {
                       }}
                     >
                       <div className="space-y-3">
-                        {/* Header with client name, date and time */}
-                        <div className="flex items-start justify-between">
+                        {/* Line 1: Client name + Date (left), Tags (right) */}
+                        <div className="flex items-start justify-between gap-2">
                           <div>
                             <h3 className="font-semibold text-lg text-foreground" data-testid={`text-client-${appointment.id}`}>
                               {appointment.clientName}
@@ -489,39 +488,39 @@ export default function HomePage() {
                               {format(new Date(appointment.date), "EEEE, d 'de' MMMM", { locale: es })}
                             </p>
                           </div>
-                          <div className="flex items-center gap-1 text-primary">
-                            <Clock className="h-4 w-4" />
-                            <span className="text-base font-semibold" data-testid={`text-time-${appointment.id}`}>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <Badge 
+                              className={`text-xs px-3 py-1 rounded-full border flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                              data-testid={`badge-location-${appointment.id}`}
+                            >
+                              {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : null}
+                              {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                            </Badge>
+                            <Badge 
+                              className={`text-xs px-3 py-1 rounded-full border flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
+                              data-testid={`badge-payment-${appointment.id}`}
+                            >
+                              {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
+                              {appointment.paymentStatus || 'Pendiente'}
+                            </Badge>
+                          </div>
+                        </div>
+
+                        {/* Line 2: Time (bigger) + Session Type (plain text) */}
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5 text-foreground">
+                            <Clock className="h-5 w-5" />
+                            <span className="text-xl font-bold" data-testid={`text-time-${appointment.id}`}>
                               {appointment.time}
                             </span>
                           </div>
-                        </div>
-
-                        {/* Badges - mostrar solo 1 badge de estado de pago y location/session */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
-                              {appointment.sessionType}
-                            </Badge>
-                            <Badge 
-                              className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
-                              data-testid={`badge-location-${appointment.id}`}
-                            >
-                              {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                              {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
-                            </Badge>
-                          </div>
-                          <Badge 
-                            className={`text-xs px-2 py-1 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
-                            data-testid={`badge-payment-${appointment.id}`}
-                          >
-                            {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
-                            {appointment.paymentStatus || 'Pendiente'}
-                          </Badge>
+                          <span className="text-sm text-muted-foreground">
+                            · {appointment.sessionType}
+                          </span>
                         </div>
 
                         {/* Secondary Actions - WhatsApp, Pago, Menu */}
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="flex gap-2">
                           {appointment.clientPhone && (
                             <Button
                               variant="outline"
@@ -538,7 +537,7 @@ export default function HomePage() {
                                   window.open(getWhatsAppLink(appointment.clientPhone), '_blank');
                                 }
                               }}
-                              className={hasWhatsAppAccess ? "text-green-600 border-green-600/20" : "opacity-60"}
+                              className={`flex-1 ${hasWhatsAppAccess ? "text-green-600 border-green-600/20" : "opacity-60"}`}
                               data-testid={`link-whatsapp-${appointment.id}`}
                             >
                               <Phone className="h-4 w-4 mr-2" />
@@ -553,7 +552,7 @@ export default function HomePage() {
                               setPaymentAppointment(appointment);
                             }}
                             data-testid={`button-payment-${appointment.id}`}
-                            className="text-emerald-600 border-emerald-600/20"
+                            className="flex-1 text-emerald-600 border-emerald-600/20"
                           >
                             <DollarSign className="h-4 w-4 mr-2" />
                             Pago
@@ -567,7 +566,6 @@ export default function HomePage() {
                                 size="sm"
                                 onClick={(e) => e.stopPropagation()}
                                 data-testid={`button-menu-${appointment.id}`}
-                                className="ml-auto"
                               >
                                 <MoreVertical className="h-4 w-4" />
                               </Button>
