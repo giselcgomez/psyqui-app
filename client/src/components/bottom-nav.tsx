@@ -9,20 +9,20 @@ export function BottomNav() {
 
   // Super admin sees: Admin Dashboard, Therapists, Resources, Profile
   const adminNavItems = [
-    { href: "/admin", icon: Home, label: "Dashboard", testId: "button-nav-admin" },
-    { href: "/terapeutas", icon: UserCog, label: "Terapeutas", testId: "button-nav-therapists" },
-    { href: "/recursos", icon: Library, label: "Recursos", testId: "button-nav-recursos-admin" },
-    { href: "/perfil", icon: User, label: "Perfil", testId: "button-nav-profile" },
+    { href: "/admin", icon: Home, label: "Dashboard", testId: "button-nav-admin", bgColor: "bg-primary" },
+    { href: "/terapeutas", icon: UserCog, label: "Terapeutas", testId: "button-nav-therapists", bgColor: "bg-blue-500" },
+    { href: "/recursos", icon: Library, label: "Recursos", testId: "button-nav-recursos-admin", bgColor: "bg-emerald-500" },
+    { href: "/perfil", icon: User, label: "Perfil", testId: "button-nav-profile", bgColor: "bg-slate-500" },
   ];
 
   // Therapists see: Dashboard, Clients, Calendar, Resources, Finances, Profile
   const therapistNavItems = [
-    { href: "/", icon: Home, label: "Inicio", testId: "button-nav-home" },
-    { href: "/clientes", icon: Users, label: "Clientes", testId: "button-nav-clients" },
-    { href: "/calendario", icon: Calendar, label: "Agenda", testId: "button-nav-calendar" },
-    { href: "/recursos", icon: Library, label: "Recursos", testId: "button-nav-recursos" },
-    { href: "/finanzas", icon: DollarSign, label: "Finanzas", testId: "button-nav-finanzas" },
-    { href: "/perfil", icon: User, label: "Perfil", testId: "button-nav-profile" },
+    { href: "/", icon: Home, label: "Inicio", testId: "button-nav-home", bgColor: "bg-primary" },
+    { href: "/clientes", icon: Users, label: "Clientes", testId: "button-nav-clients", bgColor: "bg-blue-500" },
+    { href: "/calendario", icon: Calendar, label: "Agenda", testId: "button-nav-calendar", bgColor: "bg-purple-500" },
+    { href: "/recursos", icon: Library, label: "Recursos", testId: "button-nav-recursos", bgColor: "bg-emerald-500" },
+    { href: "/finanzas", icon: DollarSign, label: "Finanzas", testId: "button-nav-finanzas", bgColor: "bg-orange-500" },
+    { href: "/perfil", icon: User, label: "Perfil", testId: "button-nav-profile", bgColor: "bg-slate-500" },
   ];
 
   const navItems = isSuperAdmin ? adminNavItems : therapistNavItems;
@@ -36,15 +36,15 @@ export function BottomNav() {
             <Link key={item.href} href={item.href}>
               <Button
                 variant="ghost"
-                className={`flex flex-col items-center gap-1 ${
-                  isActive 
-                    ? "text-primary toggle-elevate toggle-elevated" 
-                    : "text-muted-foreground"
-                }`}
+                className={`flex flex-col items-center gap-1 hover-elevate`}
                 data-testid={item.testId}
               >
-                <item.icon className="h-6 w-6" />
-                <span className="text-xs font-medium">{item.label}</span>
+                <div className={`rounded-lg p-2 ${isActive ? item.bgColor : 'bg-muted'} transition-colors`}>
+                  <item.icon className={`h-5 w-5 ${isActive ? 'text-white' : 'text-muted-foreground'}`} />
+                </div>
+                <span className={`text-xs font-medium ${isActive ? 'text-foreground' : 'text-muted-foreground'}`}>
+                  {item.label}
+                </span>
               </Button>
             </Link>
           );
