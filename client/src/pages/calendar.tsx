@@ -78,9 +78,13 @@ export default function CalendarPage() {
     const minutesFromStart = startMinutes - (startHour * 60);
     const pixelsPerMinute = 1; // 1 pixel per minute (60px per hour) - more compact
     
+    // Account for gaps between cells (gap-1 = 4px per cell)
+    const hourIndex = Math.floor(minutesFromStart / 60);
+    const gapOffset = hourIndex > 0 ? hourIndex * 4 : 0; // 4px gap per hour after first
+    
     return {
-      top: minutesFromStart * pixelsPerMinute,
-      height: duration * pixelsPerMinute,
+      top: minutesFromStart * pixelsPerMinute + gapOffset,
+      height: Math.min(duration * pixelsPerMinute, 52), // Cap at 52px for more compact look
     };
   };
 
@@ -379,8 +383,7 @@ export default function CalendarPage() {
               <div className="min-w-[800px]">
                 {/* Week Header */}
                 <div className="grid grid-cols-[70px_repeat(7,1fr)] gap-1 mb-2">
-                  <div className="text-xs font-semibold text-muted-foreground py-2 px-2">
-                    Hora
+                  <div className="py-2 px-2">
                   </div>
                   {Array.from({ length: 7 }).map((_, index) => {
                     const weekStart = startOfWeek(currentDate);
@@ -450,10 +453,10 @@ export default function CalendarPage() {
                             return (
                               <div
                                 key={appointment.id}
-                                className={`absolute left-1 right-1 rounded shadow-sm px-2 py-1.5 pointer-events-auto cursor-pointer transition-all hover:shadow-md hover:scale-[1.02] ${colorClass}`}
+                                className={`absolute left-1 right-1 rounded shadow-sm px-2 py-1 pointer-events-auto cursor-pointer transition-all hover:shadow-md hover:scale-[1.02] ${colorClass}`}
                                 style={{
                                   top: `${style.top}px`,
-                                  height: `${Math.max(style.height, 48)}px`,
+                                  height: `${style.height}px`,
                                 }}
                                 onClick={() => {
                                   if (appointment.locationType === 'online') {
@@ -575,7 +578,9 @@ export default function CalendarPage() {
                       
                       if (currentHour >= 8 && currentHour <= 20) {
                         const minutesFromStart = ((currentHour - 8) * 60) + currentMinutes;
-                        const topPosition = minutesFromStart;
+                        const hourIndex = Math.floor(minutesFromStart / 60);
+                        const gapOffset = hourIndex > 0 ? hourIndex * 4 : 0;
+                        const topPosition = minutesFromStart + gapOffset;
                         
                         return (
                           <div
@@ -600,10 +605,10 @@ export default function CalendarPage() {
                         return (
                           <div
                             key={appointment.id}
-                            className={`absolute left-2 right-2 rounded shadow-sm px-2.5 py-1.5 cursor-pointer transition-all hover:shadow-md ${colorClass}`}
+                            className={`absolute left-2 right-2 rounded shadow-sm px-2.5 py-1 cursor-pointer transition-all hover:shadow-md ${colorClass}`}
                             style={{
                               top: `${style.top}px`,
-                              height: `${Math.max(style.height, 48)}px`,
+                              height: `${style.height}px`,
                             }}
                             onClick={() => {
                               if (appointment.locationType === 'online') {
@@ -645,8 +650,8 @@ export default function CalendarPage() {
                                 </span>
                               )}
                             </div>
-                            {appointment.sessionType && style.height >= 55 && (
-                              <div className="text-[10px] mt-1 opacity-70">
+                            {appointment.sessionType && style.height >= 50 && (
+                              <div className="text-[10px] mt-0.5 opacity-70">
                                 {appointment.sessionType}
                               </div>
                             )}
