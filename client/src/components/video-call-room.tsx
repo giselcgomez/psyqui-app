@@ -144,12 +144,14 @@ function MeetingControls({ onLeave }: { onLeave: () => void }) {
           </Button>
           
           <Button
-            size="icon"
+            size="lg"
             variant="destructive"
             onClick={handleLeave}
             data-testid="button-leave-call"
+            className="px-6"
           >
-            <PhoneOff className="h-4 w-4" />
+            <PhoneOff className="h-5 w-5 mr-2" />
+            <span className="font-semibold">Terminar Sesión</span>
           </Button>
         </div>
       )}
