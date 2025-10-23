@@ -460,19 +460,7 @@ export default function CalendarPage() {
                                   height: `${style.height}px`,
                                 }}
                                 onClick={() => {
-                                  if (appointment.locationType === 'online') {
-                                    if (!hasVideoAccess) {
-                                      toast({
-                                        title: "Función Premium",
-                                        description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
-                                        variant: "destructive",
-                                      });
-                                    } else {
-                                      setVideoCallAppointment(appointment);
-                                    }
-                                  } else {
-                                    setNotesAppointment(appointment);
-                                  }
+                                  setSelectedDayAppointments({ date: day, appointments: [appointment] });
                                 }}
                                 data-testid={`appointment-block-${appointment.id}`}
                               >
@@ -613,19 +601,7 @@ export default function CalendarPage() {
                               height: `${style.height}px`,
                             }}
                             onClick={() => {
-                              if (appointment.locationType === 'online') {
-                                if (!hasVideoAccess) {
-                                  toast({
-                                    title: "Función Premium",
-                                    description: "Las videollamadas están disponibles en el plan Básico ($299/mes) o superior.",
-                                    variant: "destructive",
-                                  });
-                                } else {
-                                  setVideoCallAppointment(appointment);
-                                }
-                              } else {
-                                setNotesAppointment(appointment);
-                              }
+                              setSelectedDayAppointments({ date: currentDate, appointments: [appointment] });
                             }}
                             data-testid={`appointment-day-${appointment.id}`}
                           >
