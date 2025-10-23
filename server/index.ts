@@ -83,10 +83,8 @@ app.use((req, res, next) => {
   // Ensure resources table exists (for production deployment)
   await ensureResourcesTable();
   
-  // Initialize notification scheduler
-  // TEMPORARILY DISABLED - causing server to hang
-  // TODO: Fix scheduler deadlock issue before re-enabling
-  // initializeNotificationScheduler();
+  // Initialize notification scheduler (with overlap protection)
+  initializeNotificationScheduler();
   
   const server = await registerRoutes(app);
 
