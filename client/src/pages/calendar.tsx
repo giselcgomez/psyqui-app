@@ -75,19 +75,21 @@ export default function CalendarPage() {
   };
 
   const getLocationClass = (locationType: string) => {
-    return locationType === "online" ? "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400" : "bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400";
+    return locationType === "online" 
+      ? "bg-blue-500/10 text-blue-600 border-blue-600 dark:bg-blue-500/20 dark:text-blue-400 dark:border-blue-400" 
+      : "bg-green-500/10 text-green-600 border-green-600 dark:bg-green-500/20 dark:text-green-400 dark:border-green-400";
   };
 
   const getPaymentStatusClass = (paymentStatus: string) => {
     switch (paymentStatus) {
       case "Pagado":
-        return "bg-green-500/10 text-green-600 dark:bg-green-500/20 dark:text-green-400";
+        return "bg-green-500/10 text-green-600 border-green-600 dark:bg-green-500/20 dark:text-green-400 dark:border-green-400";
       case "Pendiente":
-        return "bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400";
-      case "Por Pagar":
-        return "bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400";
+        return "bg-amber-500/10 text-amber-600 border-amber-600 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-400";
+      case "Parcial":
+        return "bg-orange-500/10 text-orange-600 border-orange-600 dark:bg-orange-500/20 dark:text-orange-400 dark:border-orange-400";
       default:
-        return "bg-gray-500/10 text-gray-600 dark:bg-gray-500/20 dark:text-gray-400";
+        return "bg-gray-500/10 text-gray-600 border-gray-600 dark:bg-gray-500/20 dark:text-gray-400 dark:border-gray-400";
     }
   };
 
@@ -537,7 +539,7 @@ export default function CalendarPage() {
                         {appointment.clientPhone && (
                           <Button
                             variant="outline"
-                            size="sm"
+                            size="lg"
                             onClick={(e) => {
                               e.stopPropagation();
                               if (!hasWhatsAppAccess) {
@@ -559,7 +561,7 @@ export default function CalendarPage() {
                         )}
                         <Button
                           variant="outline"
-                          size="sm"
+                          size="lg"
                           onClick={() => {
                             setSelectedDayAppointments(null);
                             setPaymentAppointment(appointment);
@@ -576,7 +578,7 @@ export default function CalendarPage() {
                           <DropdownMenuTrigger asChild>
                             <Button
                               variant="outline"
-                              size="sm"
+                              size="lg"
                               data-testid={`button-menu-${appointment.id}`}
                             >
                               <MoreVertical className="h-4 w-4" />
