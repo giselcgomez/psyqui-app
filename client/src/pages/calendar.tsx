@@ -76,7 +76,7 @@ export default function CalendarPage() {
     const startMinutes = timeToMinutes(time);
     const startHour = 8; // 8 AM
     const minutesFromStart = startMinutes - (startHour * 60);
-    const pixelsPerMinute = 2; // 2 pixels per minute (120px per hour)
+    const pixelsPerMinute = 1; // 1 pixel per minute (60px per hour) - more compact
     
     return {
       top: minutesFromStart * pixelsPerMinute,
@@ -221,7 +221,8 @@ export default function CalendarPage() {
           Calendario
         </h1>
         <p className="text-sm text-white/90 mt-1">
-          {getDateRangeTitle()}
+          {format(currentDate, "MMMM yyyy", { locale: es }).charAt(0).toUpperCase() + 
+           format(currentDate, "MMMM yyyy", { locale: es }).slice(1)}
         </p>
       </header>
 
@@ -239,15 +240,6 @@ export default function CalendarPage() {
                 data-testid="button-prev"
               >
                 <ChevronLeft className="h-4 w-4" />
-              </Button>
-              
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={handleToday}
-                data-testid="button-today"
-              >
-                Hoy
               </Button>
               
               <Button 
@@ -418,7 +410,7 @@ export default function CalendarPage() {
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8; // 8 AM to 8 PM
                       return (
-                        <div key={hourIndex} className="h-[120px] flex items-start justify-end pr-2">
+                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-2">
                           <span className="text-xs text-muted-foreground">
                             {hour}:00
                           </span>
@@ -443,16 +435,17 @@ export default function CalendarPage() {
                         {Array.from({ length: 13 }).map((_, hourIndex) => (
                           <div 
                             key={hourIndex} 
-                            className="h-[120px] border-t border-border/50"
+                            className="h-[60px] border-t border-border/50"
                           />
                         ))}
 
                         {/* Appointments */}
                         <div className="absolute inset-0 pointer-events-none">
                           {dayAppointments.map((appointment) => {
+                            const duration = 60; // Default 60 minutes
                             const style = getAppointmentBlockStyle(
                               appointment.time, 
-                              appointment.duration
+                              duration
                             );
                             const colorClass = getAppointmentBlockColor(appointment.status);
 
@@ -487,19 +480,17 @@ export default function CalendarPage() {
                                 <div className="text-[10px] opacity-80">
                                   {appointment.time}
                                 </div>
-                                {appointment.duration >= 60 && (
-                                  <div className="flex gap-1 mt-1">
-                                    {appointment.locationType === 'online' && (
-                                      <Video className="h-3 w-3" />
-                                    )}
-                                    {appointment.locationType === 'presencial' && (
-                                      <MapPin className="h-3 w-3" />
-                                    )}
-                                    {appointment.paymentStatus === 'Pendiente' && (
-                                      <DollarSign className="h-3 w-3" />
-                                    )}
-                                  </div>
-                                )}
+                                <div className="flex gap-1 mt-1">
+                                  {appointment.locationType === 'online' && (
+                                    <Video className="h-3 w-3" />
+                                  )}
+                                  {appointment.locationType === 'presencial' && (
+                                    <MapPin className="h-3 w-3" />
+                                  )}
+                                  {appointment.paymentStatus === 'Pendiente' && (
+                                    <DollarSign className="h-3 w-3" />
+                                  )}
+                                </div>
                               </div>
                             );
                           })}
@@ -557,7 +548,7 @@ export default function CalendarPage() {
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8; // 8 AM to 8 PM
                       return (
-                        <div key={hourIndex} className="h-[120px] flex items-start justify-end pr-3">
+                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3">
                           <span className="text-sm font-medium text-muted-foreground">
                             {hour}:00
                           </span>
@@ -572,7 +563,7 @@ export default function CalendarPage() {
                     {Array.from({ length: 13 }).map((_, hourIndex) => (
                       <div 
                         key={hourIndex} 
-                        className="h-[120px] border-t border-border/50"
+                        className="h-[60px] border-t border-border/50"
                       />
                     ))}
 
@@ -603,9 +594,10 @@ export default function CalendarPage() {
                     {/* Appointments */}
                     <div className="absolute inset-0 px-2">
                       {getAppointmentsForDay(currentDate).map((appointment) => {
+                        const duration = 60; // Default 60 minutes
                         const style = getAppointmentBlockStyle(
                           appointment.time, 
-                          appointment.duration
+                          duration
                         );
                         const colorClass = getAppointmentBlockColor(appointment.status);
 
@@ -657,9 +649,9 @@ export default function CalendarPage() {
                                 </Badge>
                               )}
                             </div>
-                            {appointment.duration >= 60 && appointment.sessionType && (
+                            {appointment.sessionType && (
                               <div className="text-xs mt-1 opacity-80">
-                                {appointment.sessionType} • {appointment.duration}min
+                                {appointment.sessionType} • 60min
                               </div>
                             )}
                           </div>
