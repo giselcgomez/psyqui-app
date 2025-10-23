@@ -1,0 +1,127 @@
+(1) Orden de las citas: mostrar primero las citas más tempranas (primero 7:00am)
+
+![Screenshot 2025-10-23 at 6.30.25 AM.png](attachment:193b72a6-5375-4ae1-89d2-7282acb26c71:Screenshot_2025-10-23_at_6.30.25_AM.png)
+
+(2) Improve the cards on the Home to have better UX  to make it better for the user - please see the attached screen shoot with the improvements - please use the same style for all cita cards. 
+
+![Screenshot 2025-10-23 at 7.16.42 AM.png](attachment:8e1f126e-9e42-4861-9a46-7aecfdff41eb:Screenshot_2025-10-23_at_7.16.42_AM.png)
+
+![Screenshot 2025-10-23 at 7.18.20 AM.png](attachment:f05a77bc-09c0-4345-bf5c-3945ac79af44:Screenshot_2025-10-23_at_7.18.20_AM.png)
+
+- ✓ Un solo estado visible a la vez
+- ✓ Jerarquía clara de acciones (primaria/secundaria)
+- ✓ Acciones menos frecuentes en menú desplegable
+- ✓ Mejor uso del espacio visual
+- ✓ Información contextual (tipo de consulta)
+
+(3) verify we are using **Tailwind CSS's default font stack for faster downloads.**
+
+(4) Agregar scroll para la ventana de pagos modal y agregar styles we are using with color on the icons
+
+![Screenshot 2025-10-23 at 6.34.36 AM.png](attachment:1c9dfcdb-4283-4618-8f39-e1652ee0dff1:Screenshot_2025-10-23_at_6.34.36_AM.png)
+
+Agregar el botón de cancelar cita, en el modo calendario. Usar el mismo estilo de cards de Home.
+
+![Screenshot 2025-10-23 at 6.47.41 AM.png](attachment:2e4c66cd-6e40-41ca-ab19-8f572b7dad3e:Screenshot_2025-10-23_at_6.47.41_AM.png)
+
+Dos tags are showing for “Pendiente”  leave only the orange one, 
+
+![Screenshot 2025-10-23 at 6.48.53 AM.png](attachment:806d6382-5579-46e4-bdb5-b46d5ef12c8d:Screenshot_2025-10-23_at_6.48.53_AM.png)
+
+Mejorar el main menu (ver attached image) con: 
+
+✓ Íconos con fondo sólido para mejor contraste
+
+✓ Look más premium
+
+![Screenshot 2025-10-23 at 7.31.03 AM.png](attachment:31cfcf25-e3ab-4328-9007-861f0a5a8e56:Screenshot_2025-10-23_at_7.31.03_AM.png)
+
+Mejorar la biblioteca de recursos 
+
+### 1. Simplified Action & Improved Card Layout
+
+We'll drastically reduce the number of visible buttons on the card by introducing a **Primary Action** button and consolidating the secondary/utility actions into a **"More" menu**.
+
+---
+
+### **Card Structure:**
+
+| Section | Content |  |
+| --- | --- | --- |
+| **Top Left** | **Resource Type Icon** (e.g., Book, Music Note $\text{($\text{🎵}$)}$) + **Title** (Bold and Prominent) |  |
+| **Top Right** | **Duration** (e.g., **10 min**) |  |
+| **Below Title** | **Badge** (**Gratis** / **Exclusivo** / **Básico**) |  |
+| **Center** | **Full Description Snippet** |  |
+| **Bottom** | **Primary Action Button** & **More Menu** |  |
+
+### **Action Consolidation:**
+
+- **Primary Action (Button):** **Compartir** (Copy Link is the most common *utility* action for sharing with clients, so let's make it the primary *visible* action).
+- **Secondary Actions (More Menu '...'):**
+    - **Ver** (View details/full content)
+    - **Editar** (Edit resource metadata/content)
+    - **Eliminar** (Destructive action - should be styled differently within the menu, perhaps with a red icon).
+
+![Screenshot 2025-10-23 at 7.41.06 AM.png](attachment:e1d53b91-4d00-448e-9c74-d132a8a0064e:Screenshot_2025-10-23_at_7.41.06_AM.png)
+
+**2. Consistent Badge System**
+
+Unify the look and use color strategically for meaning.**Badge TypeProposed StyleColor MeaningExclusivo**Solid, prominent color (e.g., **Purple**).High value, unique access.**Gratis**Subtler accent color (e.g., Light **Green** or Blue).Accessible, free.**Básico**Neutral, muted color (e.g., Light **Gray**).Standard content.
+
+Or do you have a better option for colors? 
+
+Let’s also improve Mi Perfil: 
+
+**1. Improve Plan Feature Display & Hierarchy**
+
+• **Only List Included Features:** Follow the best practice of only showing features **included** in the current plan. This keeps the focus positive.
+• **Move "Missing" Features to the CTA:** Instead of using an $\text{✕}$, list the exclusive/pro features *only* in the prompt below.
+    ◦ **Old Text:** "Mejora a Profesional para usar tus llaves de Stripe sin comisión."
+    ◦ **New Text:** "Accede a **Comisión de Stripe 0%** y **Transcipción AI**. Mejora a Plan Profesional." (Clearer benefit statement).
+• **Clean Up the List:** Remove redundant features like "Todas las funciones gratuitas" (which is implied) to make the list more scannable.
+
+**2. Consolidate and Enhance Profile/Settings**
+
+• **Combined Settings Card:** Merge the profile information and time zone into a single **"Ajustes de Cuenta" (Account Settings)** card.
+• **Clear Time Zone Label:** Clearly label the current time zone selection.
+    ◦ **Example:** "**Zona Horaria Actual:** Denver (Montaña)"
+• **Add Utility Actions:** Include a **Settings/Actions Menu** (e.g., three vertical dots or a gear icon) on the main profile card for important, less-frequent actions (e.g., Change Password, Log Out).
+
+**3. Redesign the Subscription Card**
+
+• **Focus on Value:** Make the price and plan name immediately prominent.
+• **Add Management Action:** Include a button like "**Administrar Suscripción**" (Manage Subscription) next to or below the plan name to handle immediate billing needs without going to another page. This is different from viewing *other* plans.
+• **Clearer Plan Summary:** Use a lighter, more structured card layout for the plan features.
+
+![Screenshot 2025-10-23 at 7.46.51 AM.png](attachment:3769faaa-6a07-4d06-9ed3-b199ba2eb41c:Screenshot_2025-10-23_at_7.46.51_AM.png)
+
+![Screenshot 2025-10-23 at 7.53.56 AM.png](attachment:45a13396-83bc-4633-b3fd-018ed88c65e2:Screenshot_2025-10-23_at_7.53.56_AM.png)
+
+1. **Month View Limitation:** The current layout is a classic monthly grid, but for a busy professional, the **Weekly View** or a **Scheduling List View** is often much more practical for managing daily flow.
+
+### Recommendations for Redesign
+
+### 1. Improve Time and Space Visualization (The "Block" System)
+
+- **Implement a Block System:** Instead of text lists, represent appointments as **colored blocks** whose height directly reflects their duration (e.g., a 60-minute appointment is twice as tall as a 30-minute one). This provides instant visual feedback on time commitment and availability.
+- **Show Time Markers:** Display the full time *within* the block or use a subtle timeline on the side of the day column.
+
+### 2. Streamline Navigation and Header
+
+- **Move Navigation:** Combine the navigation elements into a single, clean bar.
+- **Add View Switcher:** Introduce a **View Selector** (e.g., tabs or a toggle switch) to allow users to switch between **Mes** (Month), **Semana** (Week), and **Día** (Day). **Semana** should be the new default for higher density.
+- **Compact Header:**
+
+`[ < ] [ Octubre 2025 ] [ > ]  |  [ Mes ] [ Semana ] [ Día ]  |  [ + Nueva Cita ]`
+
+### 3. Enhance Appointment Clarity with Color and Icons
+
+- **Color-Coded Status:** Use color-coding for appointment status or type:
+    - **Primary Blue:** Confirmed/Scheduled
+    - **Yellow/Orange:** Pending/Unpaid
+    - **Red:** Canceled
+- **Micro-Icons:** Add small icons next to the client's name to indicate the meeting type: 📞 (Video/Call), 📍 (In-person), 💲 (Needs Payment).
+
+### 4. Optimize Mobile (Bottom Navigation)
+
+- The existing bottom navigation bar is good. Ensure the "**Agenda**" (Calendar) icon is clearly highlighted as the active screen.
