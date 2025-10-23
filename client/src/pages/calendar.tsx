@@ -83,7 +83,7 @@ export default function CalendarPage() {
     const gapOffset = hourIndex > 0 ? hourIndex * 4 : 0; // 4px gap per hour after first
     
     return {
-      top: minutesFromStart * pixelsPerMinute + gapOffset,
+      top: minutesFromStart * pixelsPerMinute + gapOffset + 3, // +3px top margin for centering
       height: Math.min(duration * pixelsPerMinute, 52), // Cap at 52px for more compact look
     };
   };
@@ -412,7 +412,7 @@ export default function CalendarPage() {
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8;
                       return (
-                        <div key={hourIndex} className="h-[60px] flex items-center justify-end pr-3 bg-muted/50">
+                        <div key={hourIndex} className="h-[60px] flex items-center justify-end pr-3" style={{ backgroundColor: '#f9fafb' }}>
                           <span className="text-[11px] text-muted-foreground font-medium">
                             {hour}:00
                           </span>
@@ -438,7 +438,8 @@ export default function CalendarPage() {
                           {Array.from({ length: 13 }).map((_, hourIndex) => (
                             <div 
                               key={hourIndex} 
-                              className={`h-[60px] ${isCurrentDay ? "bg-primary/5" : "bg-muted/50"}`}
+                              className={`h-[60px]`}
+                              style={{ backgroundColor: isCurrentDay ? 'rgba(59, 130, 246, 0.05)' : '#f9fafb' }}
                             />
                           ))}
                         </div>
@@ -549,7 +550,7 @@ export default function CalendarPage() {
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8;
                       return (
-                        <div key={hourIndex} className="h-[60px] flex items-center justify-end pr-3 bg-muted/50">
+                        <div key={hourIndex} className="h-[60px] flex items-center justify-end pr-3" style={{ backgroundColor: '#f9fafb' }}>
                           <span className="text-[11px] text-muted-foreground font-medium">
                             {hour}:00
                           </span>
@@ -565,7 +566,8 @@ export default function CalendarPage() {
                       {Array.from({ length: 13 }).map((_, hourIndex) => (
                         <div 
                           key={hourIndex} 
-                          className="h-[60px] bg-muted/50"
+                          className="h-[60px]"
+                          style={{ backgroundColor: '#f9fafb' }}
                         />
                       ))}
                     </div>
