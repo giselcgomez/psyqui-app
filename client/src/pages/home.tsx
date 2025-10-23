@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard, Settings, Library } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard, Settings, Library, X, CalendarClock } from "lucide-react";
 import { format, addDays, isAfter, isBefore, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { Link, useLocation } from "wouter";
@@ -16,6 +17,7 @@ import { VideoCallRoom } from "@/components/video-call-room";
 import { RescheduleDialog } from "@/components/reschedule-dialog";
 import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { Appointment } from "@shared/schema";
 
 interface StripeConfig {
@@ -35,9 +37,33 @@ export default function HomePage() {
   const [paymentAppointment, setPaymentAppointment] = useState<Appointment | null>(null);
   const [videoCallAppointment, setVideoCallAppointment] = useState<Appointment | null>(null);
   const [rescheduleAppointment, setRescheduleAppointment] = useState<Appointment | null>(null);
+  const [cancelAppointment, setCancelAppointment] = useState<Appointment | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+
+  // Delete appointment mutation
+  const deleteAppointmentMutation = useMutation({
+    mutationFn: async (appointmentId: string) => {
+      return await apiRequest("DELETE", `/api/appointments/${appointmentId}`, {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/appointments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+      toast({
+        title: "Cita cancelada",
+        description: "La cita ha sido cancelada exitosamente",
+      });
+      setCancelAppointment(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo cancelar la cita. Intenta nuevamente",
+        variant: "destructive",
+      });
+    },
+  });
   
   const { data: appointments, isLoading, error } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
@@ -263,47 +289,53 @@ export default function HomePage() {
                     }
                   }}
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-base text-foreground" data-testid={`text-client-${appointment.id}`}>
+                  <div className="space-y-3">
+                    {/* Header with client name and time */}
+                    <div className="flex items-start justify-between">
+                      <h3 className="font-semibold text-lg text-foreground" data-testid={`text-client-${appointment.id}`}>
                         {appointment.clientName}
                       </h3>
-                      <div className="flex items-center gap-2 mt-2 flex-wrap">
-                        <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
-                          {appointment.sessionType}
-                        </Badge>
-                        <Badge className={`text-xs px-2 py-1 flex items-center gap-1 ${getStatusClass(appointment.status)}`}>
-                          {getStatusIcon(appointment.status)}
-                          {appointment.status}
-                        </Badge>
-                        <Badge 
-                          className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
-                          data-testid={`badge-location-${appointment.id}`}
-                        >
-                          {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                          {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
-                        </Badge>
-                        <Badge 
-                          className={`text-xs px-2 py-1 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
-                          data-testid={`badge-payment-${appointment.id}`}
-                        >
-                          {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
-                          {appointment.paymentStatus || 'Pendiente'}
-                        </Badge>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 ml-4">
                       <div className="flex items-center gap-1 text-primary">
                         <Clock className="h-4 w-4" />
-                        <span className="text-sm font-medium" data-testid={`text-time-${appointment.id}`}>
+                        <span className="text-base font-semibold" data-testid={`text-time-${appointment.id}`}>
                           {appointment.time}
                         </span>
                       </div>
+                    </div>
+
+                    {/* Badges */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
+                        {appointment.sessionType}
+                      </Badge>
+                      <Badge className={`text-xs px-2 py-1 flex items-center gap-1 ${getStatusClass(appointment.status)}`}>
+                        {getStatusIcon(appointment.status)}
+                        {appointment.status}
+                      </Badge>
+                      <Badge 
+                        className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                        data-testid={`badge-location-${appointment.id}`}
+                      >
+                        {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
+                        {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                      </Badge>
+                      <Badge 
+                        className={`text-xs px-2 py-1 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
+                        data-testid={`badge-payment-${appointment.id}`}
+                      >
+                        {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
+                        {appointment.paymentStatus || 'Pendiente'}
+                      </Badge>
+                    </div>
+
+                    {/* Action buttons - Row 1 */}
+                    <div className="grid grid-cols-3 gap-2">
                       {appointment.clientPhone && (
                         <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => {
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
                             if (!hasWhatsAppAccess) {
                               toast({
                                 title: "Función Premium",
@@ -314,17 +346,19 @@ export default function HomePage() {
                               window.open(getWhatsAppLink(appointment.clientPhone), '_blank');
                             }
                           }}
-                          className={hasWhatsAppAccess ? "text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400" : "text-muted-foreground opacity-60"}
+                          className={hasWhatsAppAccess ? "text-green-600 border-green-600/20 hover:bg-green-50 hover:text-green-700 dark:hover:bg-green-950 dark:text-green-500 dark:border-green-500/20" : "opacity-60"}
                           data-testid={`link-whatsapp-${appointment.id}`}
                         >
-                          <Phone className="h-4 w-4" />
+                          <Phone className="h-4 w-4 mr-2" />
+                          WhatsApp
                         </Button>
                       )}
                       {appointment.locationType === 'online' && (
                         <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => {
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
                             if (!hasVideoAccess) {
                               toast({
                                 title: "Función Premium",
@@ -335,53 +369,67 @@ export default function HomePage() {
                               setVideoCallAppointment(appointment);
                             }
                           }}
-                          className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}
+                          className={hasVideoAccess ? "text-blue-600 border-blue-600/20 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950 dark:text-blue-500 dark:border-blue-500/20" : "opacity-60"}
                           data-testid={`button-video-${appointment.id}`}
                         >
-                          <Video className="h-4 w-4" />
+                          <Video className="h-4 w-4 mr-2" />
+                          Video
                         </Button>
                       )}
                       <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => setPaymentAppointment(appointment)}
-                        data-testid={`button-payment-${appointment.id}`}
-                      >
-                        <CreditCard className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => setRescheduleAppointment(appointment)}
-                        data-testid={`button-reschedule-${appointment.id}`}
-                        className="text-orange-600 hover:text-orange-700 dark:text-orange-500 dark:hover:text-orange-400"
-                      >
-                        <Calendar className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => setNotesAppointment(appointment)}
-                        data-testid={`button-notes-${appointment.id}`}
-                      >
-                        <FileText className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => {
-                          // Store client info in sessionStorage for library page
-                          sessionStorage.setItem('shareWithClient', JSON.stringify({
-                            clientName: appointment.clientName,
-                            clientPhone: appointment.clientPhone,
-                            appointmentDate: appointment.date,
-                            appointmentTime: appointment.time,
-                          }));
-                          window.location.href = '/recursos';
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPaymentAppointment(appointment);
                         }}
-                        data-testid={`button-library-${appointment.id}`}
+                        data-testid={`button-payment-${appointment.id}`}
+                        className="text-emerald-600 border-emerald-600/20 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950 dark:text-emerald-500 dark:border-emerald-500/20"
                       >
-                        <Library className="h-4 w-4" />
+                        <DollarSign className="h-4 w-4 mr-2" />
+                        Pago
+                      </Button>
+                    </div>
+
+                    {/* Action buttons - Row 2 */}
+                    <div className="grid grid-cols-3 gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setRescheduleAppointment(appointment);
+                        }}
+                        data-testid={`button-reschedule-${appointment.id}`}
+                      >
+                        <CalendarClock className="h-4 w-4 mr-2" />
+                        Reprogramar
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCancelAppointment(appointment);
+                        }}
+                        data-testid={`button-cancel-${appointment.id}`}
+                        className="text-red-600 border-red-600/20 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950 dark:text-red-500 dark:border-red-500/20"
+                      >
+                        <X className="h-4 w-4 mr-2" />
+                        Cancelar
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setNotesAppointment(appointment);
+                        }}
+                        data-testid={`button-notes-${appointment.id}`}
+                        className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 hover:text-primary"
+                      >
+                        <FileText className="h-4 w-4 mr-2" />
+                        Ver Notas
                       </Button>
                     </div>
                   </div>
@@ -424,50 +472,58 @@ export default function HomePage() {
                         }
                       }}
                     >
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-base text-foreground" data-testid={`text-client-${appointment.id}`}>
-                            {appointment.clientName}
-                          </h3>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {format(new Date(appointment.date), "EEEE, d 'de' MMMM", { locale: es })}
-                          </p>
-                          <div className="flex items-center gap-2 mt-2 flex-wrap">
-                            <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
-                              {appointment.sessionType}
-                            </Badge>
-                            <Badge className={`text-xs px-2 py-1 flex items-center gap-1 ${getStatusClass(appointment.status)}`}>
-                              {getStatusIcon(appointment.status)}
-                              {appointment.status}
-                            </Badge>
-                            <Badge 
-                              className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
-                              data-testid={`badge-location-${appointment.id}`}
-                            >
-                              {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                              {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
-                            </Badge>
-                            <Badge 
-                              className={`text-xs px-2 py-1 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
-                              data-testid={`badge-payment-${appointment.id}`}
-                            >
-                              {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
-                              {appointment.paymentStatus || 'Pendiente'}
-                            </Badge>
+                      <div className="space-y-3">
+                        {/* Header with client name, date and time */}
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <h3 className="font-semibold text-lg text-foreground" data-testid={`text-client-${appointment.id}`}>
+                              {appointment.clientName}
+                            </h3>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {format(new Date(appointment.date), "EEEE, d 'de' MMMM", { locale: es })}
+                            </p>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2 ml-4">
                           <div className="flex items-center gap-1 text-primary">
                             <Clock className="h-4 w-4" />
-                            <span className="text-sm font-medium" data-testid={`text-time-${appointment.id}`}>
+                            <span className="text-base font-semibold" data-testid={`text-time-${appointment.id}`}>
                               {appointment.time}
                             </span>
                           </div>
+                        </div>
+
+                        {/* Badges */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge className={`text-xs px-2 py-1 ${getSessionClass(appointment.sessionType)}`}>
+                            {appointment.sessionType}
+                          </Badge>
+                          <Badge className={`text-xs px-2 py-1 flex items-center gap-1 ${getStatusClass(appointment.status)}`}>
+                            {getStatusIcon(appointment.status)}
+                            {appointment.status}
+                          </Badge>
+                          <Badge 
+                            className={`text-xs px-2 py-1 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                            data-testid={`badge-location-${appointment.id}`}
+                          >
+                            {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : <Users className="h-3 w-3" />}
+                            {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
+                          </Badge>
+                          <Badge 
+                            className={`text-xs px-2 py-1 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
+                            data-testid={`badge-payment-${appointment.id}`}
+                          >
+                            {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
+                            {appointment.paymentStatus || 'Pendiente'}
+                          </Badge>
+                        </div>
+
+                        {/* Action buttons - Row 1 */}
+                        <div className="grid grid-cols-3 gap-2">
                           {appointment.clientPhone && (
                             <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => {
+                              variant="outline"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 if (!hasWhatsAppAccess) {
                                   toast({
                                     title: "Función Premium",
@@ -478,17 +534,19 @@ export default function HomePage() {
                                   window.open(getWhatsAppLink(appointment.clientPhone), '_blank');
                                 }
                               }}
-                              className={hasWhatsAppAccess ? "text-green-600 hover:text-green-700 dark:text-green-500 dark:hover:text-green-400" : "text-muted-foreground opacity-60"}
+                              className={hasWhatsAppAccess ? "text-green-600 border-green-600/20 hover:bg-green-50 hover:text-green-700 dark:hover:bg-green-950 dark:text-green-500 dark:border-green-500/20" : "opacity-60"}
                               data-testid={`link-whatsapp-${appointment.id}`}
                             >
-                              <Phone className="h-4 w-4" />
+                              <Phone className="h-4 w-4 mr-2" />
+                              WhatsApp
                             </Button>
                           )}
                           {appointment.locationType === 'online' && (
                             <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => {
+                              variant="outline"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
                                 if (!hasVideoAccess) {
                                   toast({
                                     title: "Función Premium",
@@ -499,53 +557,67 @@ export default function HomePage() {
                                   setVideoCallAppointment(appointment);
                                 }
                               }}
-                              className={hasVideoAccess ? "text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400" : "text-muted-foreground opacity-60"}
+                              className={hasVideoAccess ? "text-blue-600 border-blue-600/20 hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950 dark:text-blue-500 dark:border-blue-500/20" : "opacity-60"}
                               data-testid={`button-video-${appointment.id}`}
                             >
-                              <Video className="h-4 w-4" />
+                              <Video className="h-4 w-4 mr-2" />
+                              Video
                             </Button>
                           )}
                           <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => setPaymentAppointment(appointment)}
-                            data-testid={`button-payment-${appointment.id}`}
-                          >
-                            <CreditCard className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => setRescheduleAppointment(appointment)}
-                            data-testid={`button-reschedule-${appointment.id}`}
-                            className="text-orange-600 hover:text-orange-700 dark:text-orange-500 dark:hover:text-orange-400"
-                          >
-                            <Calendar className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => setNotesAppointment(appointment)}
-                            data-testid={`button-notes-${appointment.id}`}
-                          >
-                            <FileText className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => {
-                              // Store client info in sessionStorage for library page
-                              sessionStorage.setItem('shareWithClient', JSON.stringify({
-                                clientName: appointment.clientName,
-                                clientPhone: appointment.clientPhone,
-                                appointmentDate: appointment.date,
-                                appointmentTime: appointment.time,
-                              }));
-                              window.location.href = '/recursos';
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPaymentAppointment(appointment);
                             }}
-                            data-testid={`button-library-${appointment.id}`}
+                            data-testid={`button-payment-${appointment.id}`}
+                            className="text-emerald-600 border-emerald-600/20 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-950 dark:text-emerald-500 dark:border-emerald-500/20"
                           >
-                            <Library className="h-4 w-4" />
+                            <DollarSign className="h-4 w-4 mr-2" />
+                            Pago
+                          </Button>
+                        </div>
+
+                        {/* Action buttons - Row 2 */}
+                        <div className="grid grid-cols-3 gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRescheduleAppointment(appointment);
+                            }}
+                            data-testid={`button-reschedule-${appointment.id}`}
+                          >
+                            <CalendarClock className="h-4 w-4 mr-2" />
+                            Reprogramar
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCancelAppointment(appointment);
+                            }}
+                            data-testid={`button-cancel-${appointment.id}`}
+                            className="text-red-600 border-red-600/20 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950 dark:text-red-500 dark:border-red-500/20"
+                          >
+                            <X className="h-4 w-4 mr-2" />
+                            Cancelar
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setNotesAppointment(appointment);
+                            }}
+                            data-testid={`button-notes-${appointment.id}`}
+                            className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 hover:text-primary"
+                          >
+                            <FileText className="h-4 w-4 mr-2" />
+                            Ver Notas
                           </Button>
                         </div>
                       </div>
@@ -631,6 +703,33 @@ export default function HomePage() {
           appointment={rescheduleAppointment}
         />
       )}
+
+      {/* Cancel Appointment Dialog */}
+      <AlertDialog open={!!cancelAppointment} onOpenChange={(open) => !open && setCancelAppointment(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Cancelar cita?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Estás a punto de cancelar la cita con <strong>{cancelAppointment?.clientName}</strong> el{" "}
+              {cancelAppointment && format(new Date(cancelAppointment.date + 'T00:00:00'), "d 'de' MMMM", { locale: es })} a las {cancelAppointment?.time}.
+              <br /><br />
+              Esta acción no se puede deshacer y se eliminará la cita permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-appointment-cancel">
+              No, mantener cita
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => cancelAppointment && deleteAppointmentMutation.mutate(cancelAppointment.id)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-cancel-appointment-confirm"
+            >
+              {deleteAppointmentMutation.isPending ? "Cancelando..." : "Sí, cancelar cita"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Bottom Navigation */}
       <BottomNav />
