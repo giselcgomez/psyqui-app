@@ -405,11 +405,11 @@ export default function CalendarPage() {
                 {/* Time Grid */}
                 <div className="grid grid-cols-[70px_repeat(7,1fr)] gap-1">
                   {/* Time Labels Column */}
-                  <div className="flex flex-col">
+                  <div className="flex flex-col gap-1">
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8;
                       return (
-                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1">
+                        <div key={hourIndex} className="h-[60px] flex items-center justify-end pr-3 bg-muted/50">
                           <span className="text-[11px] text-muted-foreground font-medium">
                             {hour}:00
                           </span>
@@ -431,11 +431,11 @@ export default function CalendarPage() {
                         className="relative"
                       >
                         {/* Hour Cells */}
-                        <div className="flex flex-col">
+                        <div className="flex flex-col gap-1">
                           {Array.from({ length: 13 }).map((_, hourIndex) => (
                             <div 
                               key={hourIndex} 
-                              className={`h-[60px] border-t border-border/30 ${isCurrentDay ? "bg-primary/5" : ""}`}
+                              className={`h-[60px] ${isCurrentDay ? "bg-primary/5" : "bg-muted/50"}`}
                             />
                           ))}
                         </div>
@@ -542,11 +542,11 @@ export default function CalendarPage() {
                 {/* Time Grid */}
                 <div className="grid grid-cols-[70px_1fr] gap-1">
                   {/* Time Labels Column */}
-                  <div className="flex flex-col">
+                  <div className="flex flex-col gap-1">
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8;
                       return (
-                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1">
+                        <div key={hourIndex} className="h-[60px] flex items-center justify-end pr-3 bg-muted/50">
                           <span className="text-[11px] text-muted-foreground font-medium">
                             {hour}:00
                           </span>
@@ -558,11 +558,11 @@ export default function CalendarPage() {
                   {/* Schedule Column */}
                   <div className="relative">
                     {/* Hour Cells */}
-                    <div className="flex flex-col">
+                    <div className="flex flex-col gap-1">
                       {Array.from({ length: 13 }).map((_, hourIndex) => (
                         <div 
                           key={hourIndex} 
-                          className="h-[60px] border-t border-border/30"
+                          className="h-[60px] bg-muted/50"
                         />
                       ))}
                     </div>
