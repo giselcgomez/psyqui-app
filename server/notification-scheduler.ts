@@ -281,11 +281,23 @@ async function sendDailySummary() {
   }
 }
 
+// Lock to prevent overlapping executions
+let isRunning = false;
+
 // Main scheduler function
 async function runScheduledNotifications() {
-  const nowUTC = new Date();
-  console.log('🔔 Running notification scheduler...');
-  console.log('   Server time (UTC):', nowUTC.toISOString());
+  // Prevent overlapping executions
+  if (isRunning) {
+    console.log('⏭️  Skipping scheduler run - previous execution still in progress');
+    return;
+  }
+  
+  isRunning = true;
+  
+  try {
+    const nowUTC = new Date();
+    console.log('🔔 Running notification scheduler...');
+    console.log('   Server time (UTC):', nowUTC.toISOString());
   
   // Log upcoming appointments for debugging (using Mexico City timezone as reference)
   const appointments = await storage.getAppointments();
@@ -317,15 +329,21 @@ async function runScheduledNotifications() {
     console.log(`   ... and ${upcomingCount - 3} more upcoming appointments`);
   }
   
-  await Promise.all([
-    sendClientReminders(),
-    sendPaymentReminder24h(),
-    sendPaymentReminder1Week(),
-    sendTherapistReminders(),
-    sendDailySummary(),
-  ]);
-  
-  console.log('✅ Notification scheduler completed');
+    await Promise.all([
+      sendClientReminders(),
+      sendPaymentReminder24h(),
+      sendPaymentReminder1Week(),
+      sendTherapistReminders(),
+      sendDailySummary(),
+    ]);
+    
+    console.log('✅ Notification scheduler completed');
+  } catch (error) {
+    console.error('❌ Scheduler error:', error);
+  } finally {
+    // Always release the lock
+    isRunning = false;
+  }
 }
 
 // Initialize the scheduler
