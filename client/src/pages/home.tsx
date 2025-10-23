@@ -13,6 +13,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { SessionNotesDialog } from "@/components/session-notes-dialog";
 import { PaymentDialog } from "@/components/payment-dialog";
 import { VideoCallRoom } from "@/components/video-call-room";
+import { RescheduleDialog } from "@/components/reschedule-dialog";
 import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import type { Appointment } from "@shared/schema";
@@ -33,6 +34,7 @@ export default function HomePage() {
   const [notesAppointment, setNotesAppointment] = useState<Appointment | null>(null);
   const [paymentAppointment, setPaymentAppointment] = useState<Appointment | null>(null);
   const [videoCallAppointment, setVideoCallAppointment] = useState<Appointment | null>(null);
+  const [rescheduleAppointment, setRescheduleAppointment] = useState<Appointment | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   
@@ -344,6 +346,15 @@ export default function HomePage() {
                       <Button
                         size="icon"
                         variant="ghost"
+                        onClick={() => setRescheduleAppointment(appointment)}
+                        data-testid={`button-reschedule-${appointment.id}`}
+                        className="text-orange-600 hover:text-orange-700 dark:text-orange-500 dark:hover:text-orange-400"
+                      >
+                        <Calendar className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
                         onClick={() => setNotesAppointment(appointment)}
                         data-testid={`button-notes-${appointment.id}`}
                       >
@@ -494,6 +505,15 @@ export default function HomePage() {
                           <Button
                             size="icon"
                             variant="ghost"
+                            onClick={() => setRescheduleAppointment(appointment)}
+                            data-testid={`button-reschedule-${appointment.id}`}
+                            className="text-orange-600 hover:text-orange-700 dark:text-orange-500 dark:hover:text-orange-400"
+                          >
+                            <Calendar className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
                             onClick={() => setNotesAppointment(appointment)}
                             data-testid={`button-notes-${appointment.id}`}
                           >
@@ -589,6 +609,15 @@ export default function HomePage() {
           appointmentId={videoCallAppointment.id}
           clientName={videoCallAppointment.clientName}
           clientPhone={videoCallAppointment.clientPhone || undefined}
+        />
+      )}
+
+      {/* Reschedule Dialog */}
+      {rescheduleAppointment && (
+        <RescheduleDialog
+          open={!!rescheduleAppointment}
+          onOpenChange={(open) => !open && setRescheduleAppointment(null)}
+          appointment={rescheduleAppointment}
         />
       )}
 
