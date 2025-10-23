@@ -328,19 +328,18 @@ export default function CalendarPage() {
                     </div>
                   ) : (
                     <div className="space-y-1">
-                      {dayAppointments.slice(0, 3).map((apt) => (
-                        <div
-                          key={apt.id}
-                          className={`text-[10px] px-1 py-0.5 rounded truncate ${
-                            apt.status === "Confirmada" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" :
-                            apt.status === "Pendiente" ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" :
-                            "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
-                          }`}
-                          title={`${apt.time} - ${apt.clientName}`}
-                        >
-                          {apt.time} {apt.clientName}
-                        </div>
-                      ))}
+                      {dayAppointments.slice(0, 3).map((apt) => {
+                        const colorClass = getAppointmentBlockColor(apt.status);
+                        return (
+                          <div
+                            key={apt.id}
+                            className={`text-[10px] px-1 py-0.5 rounded truncate ${colorClass}`}
+                            title={`${apt.time} - ${apt.clientName}`}
+                          >
+                            {apt.time} {apt.clientName}
+                          </div>
+                        );
+                      })}
                       {dayAppointments.length > 3 && (
                         <div className="text-[10px] text-muted-foreground text-center font-medium">
                           +{dayAppointments.length - 3} más
@@ -377,10 +376,10 @@ export default function CalendarPage() {
           {/* WEEK VIEW */}
           {calendarView === "week" && (
             <div className="overflow-x-auto -mx-4 px-4">
-              <div className="min-w-[800px] bg-background rounded-lg border border-border overflow-hidden">
+              <div className="min-w-[800px] bg-background rounded-lg overflow-hidden">
                 {/* Week Header */}
-                <div className="grid grid-cols-[70px_repeat(7,1fr)] bg-muted/30">
-                  <div className="text-xs font-medium text-muted-foreground py-3 px-3 border-r border-border">
+                <div className="grid grid-cols-[70px_repeat(7,1fr)] gap-px bg-border">
+                  <div className="text-xs font-medium text-muted-foreground py-3 px-3 bg-muted/30">
                     Hora
                   </div>
                   {Array.from({ length: 7 }).map((_, index) => {
@@ -390,8 +389,8 @@ export default function CalendarPage() {
                     return (
                       <div 
                         key={index} 
-                        className={`text-center py-2 px-1 border-r border-border last:border-r-0 ${
-                          isCurrentDay ? "bg-primary/10" : ""
+                        className={`text-center py-2 px-1 ${
+                          isCurrentDay ? "bg-primary/10" : "bg-muted/30"
                         }`}
                       >
                         <div className="text-[10px] uppercase text-muted-foreground font-medium">
@@ -406,13 +405,13 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Time Grid */}
-                <div className="grid grid-cols-[70px_repeat(7,1fr)] bg-background">
+                <div className="grid grid-cols-[70px_repeat(7,1fr)] gap-px bg-border">
                   {/* Time Labels Column */}
-                  <div className="flex flex-col border-r border-border bg-muted/10">
+                  <div className="flex flex-col gap-px bg-border">
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8;
                       return (
-                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1 border-b border-border/40">
+                        <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1 bg-muted/10">
                           <span className="text-[11px] text-muted-foreground font-medium">
                             {hour}:00
                           </span>
@@ -431,17 +430,19 @@ export default function CalendarPage() {
                     return (
                       <div 
                         key={dayIndex} 
-                        className={`relative border-r border-border last:border-r-0 ${isCurrentDay ? "bg-primary/5" : ""}`}
+                        className="relative"
                       >
-                        {/* Hour Lines */}
-                        {Array.from({ length: 13 }).map((_, hourIndex) => (
-                          <div 
-                            key={hourIndex} 
-                            className="h-[60px] border-b border-border/40"
-                          />
-                        ))}
-
-                        {/* Appointments */}
+                        {/* Hour Cells */}
+                        <div className="flex flex-col gap-px bg-border">
+                          {Array.from({ length: 13 }).map((_, hourIndex) => (
+                            <div 
+                              key={hourIndex} 
+                              className={`h-[60px] ${isCurrentDay ? "bg-primary/5" : "bg-background"}`}
+                            />
+                          ))}
+                        </div>
+                        
+                        {/* Appointments - positioned absolutely over all hour cells */}
                         <div className="absolute inset-0 p-1 pointer-events-none">
                           {dayAppointments.map((appointment) => {
                             const duration = 60;
@@ -528,7 +529,7 @@ export default function CalendarPage() {
           {/* DAY VIEW */}
           {calendarView === "day" && (
             <div className="overflow-x-auto -mx-4 px-4">
-              <div className="max-w-3xl mx-auto">
+              <div className="min-w-[800px] mx-auto">
                 {/* Day Header */}
                 <div className="mb-3 text-center">
                   <h3 className="text-base font-semibold text-foreground">
@@ -541,14 +542,14 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Time Grid */}
-                <div className="bg-background rounded-lg border border-border overflow-hidden">
-                  <div className="grid grid-cols-[70px_1fr]">
+                <div className="bg-background rounded-lg overflow-hidden">
+                  <div className="grid grid-cols-[70px_1fr] gap-px bg-border">
                     {/* Time Labels Column */}
-                    <div className="flex flex-col border-r border-border bg-muted/10">
+                    <div className="flex flex-col gap-px bg-border">
                       {Array.from({ length: 13 }).map((_, hourIndex) => {
                         const hour = hourIndex + 8;
                         return (
-                          <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1 border-b border-border/40">
+                          <div key={hourIndex} className="h-[60px] flex items-start justify-end pr-3 pt-1 bg-muted/10">
                             <span className="text-[11px] text-muted-foreground font-medium">
                               {hour}:00
                             </span>
@@ -558,12 +559,12 @@ export default function CalendarPage() {
                     </div>
 
                     {/* Schedule Column */}
-                    <div className="relative bg-background">
-                      {/* Hour Lines */}
+                    <div className="relative flex flex-col gap-px bg-border">
+                      {/* Hour Cells */}
                       {Array.from({ length: 13 }).map((_, hourIndex) => (
                         <div 
                           key={hourIndex} 
-                          className="h-[60px] border-b border-border/40"
+                          className="h-[60px] bg-background"
                         />
                       ))}
 
