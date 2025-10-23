@@ -300,14 +300,14 @@ export default function HomePage() {
                       </h3>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         <Badge 
-                          className={`text-xs px-3 py-1 rounded-full border-[1.5px] flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                          className={`text-xs px-3 py-1 rounded-full border border-opacity-40 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
                           data-testid={`badge-location-${appointment.id}`}
                         >
                           {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : null}
                           {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
                         </Badge>
                         <Badge 
-                          className={`text-xs px-3 py-1 rounded-full border-[1.5px] flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
+                          className={`text-xs px-3 py-1 rounded-full border border-opacity-40 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
                           data-testid={`badge-payment-${appointment.id}`}
                         >
                           {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}
@@ -492,14 +492,14 @@ export default function HomePage() {
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
                             <Badge 
-                              className={`text-xs px-3 py-1 rounded-full border-[1.5px] flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
+                              className={`text-xs px-3 py-1 rounded-full border border-opacity-40 flex items-center gap-1 ${getLocationClass(appointment.locationType || 'presencial')}`}
                               data-testid={`badge-location-${appointment.id}`}
                             >
                               {appointment.locationType === 'online' ? <Video className="h-3 w-3" /> : null}
                               {appointment.locationType === 'online' ? 'En Línea' : 'Presencial'}
                             </Badge>
                             <Badge 
-                              className={`text-xs px-3 py-1 rounded-full border-[1.5px] flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
+                              className={`text-xs px-3 py-1 rounded-full border border-opacity-40 flex items-center gap-1 ${getPaymentStatusClass(appointment.paymentStatus || 'Pendiente')}`}
                               data-testid={`badge-payment-${appointment.id}`}
                             >
                               {getPaymentStatusIcon(appointment.paymentStatus || 'Pendiente')}

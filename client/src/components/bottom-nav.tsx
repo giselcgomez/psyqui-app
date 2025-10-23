@@ -28,7 +28,7 @@ export function BottomNav() {
   const navItems = isSuperAdmin ? adminNavItems : therapistNavItems;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg z-50" data-testid="nav-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border shadow-lg z-50 px-2" data-testid="nav-bottom">
       <div className="flex items-center justify-around py-2 pb-safe">
         {navItems.map((item) => {
           const isActive = location === item.href;
