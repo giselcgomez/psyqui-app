@@ -148,7 +148,7 @@ export type User = typeof users.$inferSelect;
 export const sessionNotes = pgTable("session_notes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
-  appointmentId: varchar("appointment_id").references(() => appointments.id).notNull(),
+  appointmentId: varchar("appointment_id").references(() => appointments.id, { onDelete: 'cascade' }).notNull(),
   clientId: varchar("client_id").references(() => clients.id, { onDelete: 'cascade' }).notNull(),
   notes: text("notes"),
   diagnosis: text("diagnosis"),
@@ -178,7 +178,7 @@ export type SessionNote = typeof sessionNotes.$inferSelect;
 export const sessionTranscriptions = pgTable("session_transcriptions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
-  appointmentId: varchar("appointment_id").references(() => appointments.id).notNull(),
+  appointmentId: varchar("appointment_id").references(() => appointments.id, { onDelete: 'cascade' }).notNull(),
   clientId: varchar("client_id").references(() => clients.id, { onDelete: 'cascade' }).notNull(),
   meetingId: text("meeting_id"), // VideoSDK meeting/room ID
   transcriptionText: text("transcription_text"), // Full transcription of the session
