@@ -8,7 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Calendar, Users, Clock, CheckCircle2, AlertCircle, DollarSign, FileText, AlertTriangle, Phone, Video, CreditCard, Settings, Library } from "lucide-react";
 import { format, addDays, isAfter, isBefore, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { BottomNav } from "@/components/bottom-nav";
 import { SessionNotesDialog } from "@/components/session-notes-dialog";
 import { PaymentDialog } from "@/components/payment-dialog";
@@ -37,6 +37,7 @@ export default function HomePage() {
   const [rescheduleAppointment, setRescheduleAppointment] = useState<Appointment | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   
   const { data: appointments, isLoading, error } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
@@ -254,8 +255,13 @@ export default function HomePage() {
               {todayAppointments.map((appointment) => (
                 <div
                   key={appointment.id}
-                  className="bg-background rounded-lg p-4 hover-elevate active-elevate-2"
+                  className="bg-background rounded-lg p-4 hover-elevate active-elevate-2 cursor-pointer"
                   data-testid={`card-appointment-${appointment.id}`}
+                  onDoubleClick={() => {
+                    if (appointment.clientId) {
+                      setLocation(`/clientes/${appointment.clientId}`);
+                    }
+                  }}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -410,8 +416,13 @@ export default function HomePage() {
                   {upcomingAppointments.map((appointment) => (
                     <div
                       key={appointment.id}
-                      className="bg-background rounded-lg p-4 hover-elevate active-elevate-2"
+                      className="bg-background rounded-lg p-4 hover-elevate active-elevate-2 cursor-pointer"
                       data-testid={`card-appointment-${appointment.id}`}
+                      onDoubleClick={() => {
+                        if (appointment.clientId) {
+                          setLocation(`/clientes/${appointment.clientId}`);
+                        }
+                      }}
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
