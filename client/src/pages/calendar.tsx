@@ -412,7 +412,7 @@ export default function CalendarPage() {
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8;
                       return (
-                        <div key={hourIndex} className="h-[60px] flex items-center justify-end pr-3" style={{ backgroundColor: '#f9fafb' }}>
+                        <div key={hourIndex} className="h-[60px] flex items-center justify-end pr-3 rounded-lg" style={{ backgroundColor: '#f9fafb' }}>
                           <span className="text-[11px] text-muted-foreground font-medium">
                             {hour}:00
                           </span>
@@ -438,7 +438,7 @@ export default function CalendarPage() {
                           {Array.from({ length: 13 }).map((_, hourIndex) => (
                             <div 
                               key={hourIndex} 
-                              className={`h-[60px]`}
+                              className="h-[60px] rounded-lg"
                               style={{ backgroundColor: isCurrentDay ? 'rgba(59, 130, 246, 0.05)' : '#f9fafb' }}
                             />
                           ))}
@@ -550,7 +550,7 @@ export default function CalendarPage() {
                     {Array.from({ length: 13 }).map((_, hourIndex) => {
                       const hour = hourIndex + 8;
                       return (
-                        <div key={hourIndex} className="h-[60px] flex items-center justify-end pr-3" style={{ backgroundColor: '#f9fafb' }}>
+                        <div key={hourIndex} className="h-[60px] flex items-center justify-end pr-3 rounded-lg" style={{ backgroundColor: '#f9fafb' }}>
                           <span className="text-[11px] text-muted-foreground font-medium">
                             {hour}:00
                           </span>
@@ -566,7 +566,7 @@ export default function CalendarPage() {
                       {Array.from({ length: 13 }).map((_, hourIndex) => (
                         <div 
                           key={hourIndex} 
-                          className="h-[60px]"
+                          className="h-[60px] rounded-lg"
                           style={{ backgroundColor: '#f9fafb' }}
                         />
                       ))}
