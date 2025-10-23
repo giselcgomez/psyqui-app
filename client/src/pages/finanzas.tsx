@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DollarSign, TrendingUp, AlertCircle, CreditCard, Wallet, Calendar } from "lucide-react";
 import { BottomNav } from "@/components/bottom-nav";
+import { PaymentDialog } from "@/components/payment-dialog";
 import type { Appointment } from "@shared/schema";
 
 interface FinancialStats {
@@ -19,6 +21,8 @@ interface FinancialStats {
 }
 
 export default function FinanzasPage() {
+  const [paymentAppointment, setPaymentAppointment] = useState<Appointment | null>(null);
+  
   const { data: appointments, isLoading } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
   });
@@ -192,7 +196,8 @@ export default function FinanzasPage() {
               {outstandingPayments.map((appointment) => (
                 <div
                   key={appointment.id}
-                  className="bg-background rounded-lg p-4 hover-elevate active-elevate-2"
+                  className="bg-background rounded-lg p-4 hover-elevate active-elevate-2 cursor-pointer"
+                  onDoubleClick={() => setPaymentAppointment(appointment)}
                   data-testid={`payment-pending-${appointment.id}`}
                 >
                   <div className="flex items-start justify-between">
@@ -251,6 +256,15 @@ export default function FinanzasPage() {
 
       {/* Bottom Navigation */}
       <BottomNav />
+
+      {/* Payment Dialog */}
+      {paymentAppointment && (
+        <PaymentDialog
+          open={!!paymentAppointment}
+          onOpenChange={(open) => !open && setPaymentAppointment(null)}
+          appointment={paymentAppointment}
+        />
+      )}
     </div>
   );
 }
