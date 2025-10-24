@@ -1,0 +1,79 @@
+
+in "node_modules/@videosdk.live/react-sdk/dist/index.modern.js" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.
+
+✓ 2799 modules transformed.
+
+rendering chunks...
+
+computing gzip size...
+
+../dist/public/index.html                     2.20 kB │ gzip:   0.89 kB
+
+../dist/public/assets/index-Yjf4g8b2.css     92.34 kB │ gzip:  15.10 kB
+
+../dist/public/assets/index-CSEHq0mP.js   1,769.56 kB │ gzip: 470.36 kB
+
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+✓ built in 14.50s
+
+
+  dist/index.js  179.4kb
+
+⚡ Done in 425ms
+
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 11.6.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.2
+npm notice To update run: npm install -g npm@11.6.2
+npm notice
+
+2025-10-24T18:56:20Z info: Pushing pid1 binary layer...
+2025-10-24T18:56:21Z info: Pushing Repl layer...
+2025-10-24T18:56:21Z info: Pushing hosting layer...
+2025-10-24T18:56:21Z info: Created hosting layer
+2025-10-24T18:56:22Z info: Created pid1 binary layer
+2025-10-24T18:56:50Z info: Created Repl layer
+2025-10-24T18:56:52Z info: Pushed image manifest
+2025-10-24T18:56:54Z info: Pushed soci index manifest
+2025-10-24T18:56:57Z info: Creating Autoscale service
+> rest-express@1.0.0 start
+  routine: 'transformCreateStmt'
+}
+✓ Connected to Supabase database
+✅ Twilio WhatsApp service initialized
+✅ PgBoss job scheduler initialized and running
+  code: '42P07',
+🚀 Initializing PgBoss job scheduler...
+   - Environment: production
+> NODE_ENV=production node dist/index.js
+✅ Scheduled daily summary for therapist Gisel Gomez at 7am America/Mexico_City
+  file: 'parse_utilcmd.c',
+✅ Demo therapist credentials updated
+  severity: 'NOTICE',
+starting up user application
+   - Database URL: postgresql://postgres.ujbmagbypkfeofkajnap:P@tito0...
+   Database update ✅ successful
+{
+   - Demo therapist exists: true
+✅ Scheduled daily summaries for 3 therapists
+   - Total users: 4
+  message: 'relation "resources" already exists, skipping',
+🔌 Connecting to Supabase (Production) database...
+🔍 Database Status Check:
+   Fields to update: [ 'password', 'fullName' ]
+📝 Storage.updateUser called for user 2e881954-7ed2-4160-ac20-e701fbe9bdc0
+✓ Resources table ready
+  line: '207',
+6:58:34 PM [express] serving on port 5000
+⚠️  Demo therapist credentials need update - fixing...
+   - Total clients: 7
+  severity_local: 'NOTICE',
+forwarding local port 5000 to external port 80 (mapped as 1104)
+✅ Scheduled daily summary for therapist Dra. Laura Mendoza at 7am America/Denver
+2025-10-24T18:58:39Z info: Waiting for service to be ready
+2025-10-24T18:58:41Z info: Deployment successful

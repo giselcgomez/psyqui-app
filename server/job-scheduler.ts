@@ -301,52 +301,83 @@ export async function scheduleAppointmentJobs(appointment: Appointment, therapis
     
     console.log(`🚀 Sending jobs to PgBoss...`);
     
-    // Schedule all jobs with singletonKey to prevent duplicates
-    await Promise.all([
-    // Client 30min reminder
-    boss.send(
-      'client-appointment-reminder',
-      { appointmentId: appointment.id },
-      {
-        startAfter: client30minReminder,
-        singletonKey: `client-reminder-${appointment.id}`,
-      }
-    ),
+    const now = new Date();
+    const jobPromises: Promise<any>[] = [];
     
-    // Therapist 15min reminder
-    boss.send(
-      'therapist-appointment-reminder',
-      { appointmentId: appointment.id },
-      {
-        startAfter: therapist15minReminder,
-        singletonKey: `therapist-reminder-${appointment.id}`,
-      }
-    ),
+    // Client 30min reminder (only if in future)
+    if (client30minReminder > now) {
+      console.log(`   ✓ Scheduling client 30min reminder (future)`);
+      jobPromises.push(
+        boss.send(
+          'client-appointment-reminder',
+          { appointmentId: appointment.id },
+          {
+            startAfter: client30minReminder,
+            singletonKey: `client-reminder-${appointment.id}`,
+          }
+        )
+      );
+    } else {
+      console.log(`   ⏭️  Skipping client 30min reminder (already passed)`);
+    }
     
-    // Payment 24h reminder (only if not already paid)
-    appointment.paymentStatus !== 'Pagado' ? 
-      boss.send(
-        'payment-reminder-24h',
-        { appointmentId: appointment.id },
-        {
-          startAfter: payment24hReminder,
-          singletonKey: `payment-24h-${appointment.id}`,
-        }
-      ) :
-      Promise.resolve(null),
+    // Therapist 15min reminder (only if in future)
+    if (therapist15minReminder > now) {
+      console.log(`   ✓ Scheduling therapist 15min reminder (future)`);
+      jobPromises.push(
+        boss.send(
+          'therapist-appointment-reminder',
+          { appointmentId: appointment.id },
+          {
+            startAfter: therapist15minReminder,
+            singletonKey: `therapist-reminder-${appointment.id}`,
+          }
+        )
+      );
+    } else {
+      console.log(`   ⏭️  Skipping therapist 15min reminder (already passed)`);
+    }
     
-    // Payment 1-week reminder (only if not already paid)
-    appointment.paymentStatus !== 'Pagado' ? 
-      boss.send(
-        'payment-reminder-1week',
-        { appointmentId: appointment.id },
-        {
-          startAfter: payment1weekReminder,
-          singletonKey: `payment-1week-${appointment.id}`,
-        }
-      ) :
-      Promise.resolve(null),
-  ]);
+    // Payment 24h reminder (only if not paid and in future)
+    if (appointment.paymentStatus !== 'Pagado' && payment24hReminder > now) {
+      console.log(`   ✓ Scheduling payment 24h reminder (future)`);
+      jobPromises.push(
+        boss.send(
+          'payment-reminder-24h',
+          { appointmentId: appointment.id },
+          {
+            startAfter: payment24hReminder,
+            singletonKey: `payment-24h-${appointment.id}`,
+          }
+        )
+      );
+    } else if (appointment.paymentStatus === 'Pagado') {
+      console.log(`   ⏭️  Skipping payment 24h reminder (already paid)`);
+    } else {
+      console.log(`   ⏭️  Skipping payment 24h reminder (already passed)`);
+    }
+    
+    // Payment 1-week reminder (only if not paid and in future)
+    if (appointment.paymentStatus !== 'Pagado' && payment1weekReminder > now) {
+      console.log(`   ✓ Scheduling payment 1week reminder (future)`);
+      jobPromises.push(
+        boss.send(
+          'payment-reminder-1week',
+          { appointmentId: appointment.id },
+          {
+            startAfter: payment1weekReminder,
+            singletonKey: `payment-1week-${appointment.id}`,
+          }
+        )
+      );
+    } else if (appointment.paymentStatus === 'Pagado') {
+      console.log(`   ⏭️  Skipping payment 1week reminder (already paid)`);
+    } else {
+      console.log(`   ⏭️  Skipping payment 1week reminder (already passed)`);
+    }
+    
+    // Schedule all future jobs
+    await Promise.all(jobPromises);
   
   console.log(`✅ Scheduled all jobs for appointment ${appointment.id}`);
   } catch (error) {
