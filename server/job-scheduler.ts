@@ -302,7 +302,7 @@ export async function scheduleAppointmentJobs(appointment: Appointment, therapis
     console.log(`🚀 Sending jobs to PgBoss...`);
     
     // Get "now" in the therapist's timezone for accurate comparison
-    const now = new TZDate(timezone);
+    const now = new TZDate(new Date(), timezone);
     console.log(`   Current time in ${timezone}: ${now.toISOString()}`);
     
     const jobPromises: Promise<any>[] = [];

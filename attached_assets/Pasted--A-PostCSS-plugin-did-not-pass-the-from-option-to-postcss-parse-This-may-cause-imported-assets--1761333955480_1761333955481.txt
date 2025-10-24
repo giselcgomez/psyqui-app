@@ -1,0 +1,206 @@
+
+A PostCSS plugin did not pass the `from` option to `postcss.parse`. This may cause imported assets to be incorrectly transformed. If you've recently added a PostCSS plugin that raised this warning, please contact the package author to fix the issue.
+7:23:42 PM [express] GET /api/auth/me 304 in 10ms :: {"id":"e9190cb9-50bd-4b66-925d-73568e2cd0c4","u…
+7:23:42 PM [express] GET /api/stats 304 in 12ms :: {"activeClients":7,"weeklyAppointments":13,"month…
+7:23:42 PM [express] GET /api/appointments 304 in 9ms :: [{"id":"fe051084-7a2a-4dd6-b6f6-0119a8ed40f…
+7:23:42 PM [express] GET /api/therapist/stripe-config 304 in 8ms :: {"hasStripeConfigured":true,"str…
+7:23:46 PM [express] GET /api/auth/me 401 in 0ms :: {"message":"No autenticado"}
+7:24:34 PM [express] GET /api/auth/me 304 in 6ms :: {"id":"e9190cb9-50bd-4b66-925d-73568e2cd0c4","us…
+7:24:34 PM [express] GET /api/clients 304 in 11ms :: [{"id":"842b2740-c140-48b1-9b73-b65de6d36a0e","…
+7:24:34 PM [express] GET /api/appointments 304 in 7ms :: [{"id":"fe051084-7a2a-4dd6-b6f6-0119a8ed40f…
+7:24:49 PM [express] GET /api/auth/me 304 in 14ms :: {"id":"e9190cb9-50bd-4b66-925d-73568e2cd0c4","u…
+7:24:49 PM [express] GET /api/appointments 304 in 41ms :: [{"id":"fe051084-7a2a-4dd6-b6f6-0119a8ed40…
+7:24:50 PM [express] GET /api/therapist/stripe-config 304 in 61ms :: {"hasStripeConfigured":true,"st…
+7:24:50 PM [express] GET /api/stats 304 in 68ms :: {"activeClients":7,"weeklyAppointments":13,"month…
+7:24:56 PM [express] GET /api/clients 304 in 8ms :: [{"id":"842b2740-c140-48b1-9b73-b65de6d36a0e","t…
+7:25:00 PM [express] GET /api/clients/c4603508-bb8a-4937-bea6-a3484dc7bd2c/unpaid 200 in 15ms
+📅 Creating appointment - received data: {
+  "clientId": "c4603508-bb8a-4937-bea6-a3484dc7bd2c",
+  "clientName": "Gisel Gomez",
+  "clientPhone": "+18012009467",
+  "time": "20:00",
+  "sessionType": "Seguimiento",
+  "locationType": "presencial",
+  "status": "Pendiente",
+  "date": "2025-10-24",
+  "paymentStatus": "Pendiente",
+  "sessionPrice": 800,
+  "amountPaid": 0,
+  "commissionAmount": 0,
+  "therapistNetAmount": 0
+}
+✅ Validated appointment data: {
+  "therapistId": "e9190cb9-50bd-4b66-925d-73568e2cd0c4",
+  "clientId": "c4603508-bb8a-4937-bea6-a3484dc7bd2c",
+  "clientName": "Gisel Gomez",
+  "clientPhone": "+18012009467",
+  "time": "20:00",
+  "sessionType": "Seguimiento",
+  "locationType": "presencial",
+  "status": "Pendiente",
+  "date": "2025-10-24",
+  "paymentStatus": "Pendiente",
+  "sessionPrice": 800,
+  "amountPaid": 0,
+  "commissionAmount": 0,
+  "therapistNetAmount": 0
+}
+✅ Created appointment in DB: {
+  "id": "68e69021-3bee-4820-bd24-4b3d45eea7f4",
+  "therapistId": "e9190cb9-50bd-4b66-925d-73568e2cd0c4",
+  "clientId": "c4603508-bb8a-4937-bea6-a3484dc7bd2c",
+  "clientName": "Gisel Gomez",
+  "clientPhone": "+18012009467",
+  "time": "20:00",
+  "sessionType": "Seguimiento",
+  "locationType": "presencial",
+  "status": "Pendiente",
+  "date": "2025-10-24",
+  "paymentStatus": "Pendiente",
+  "paymentMethod": null,
+  "sessionPrice": 800,
+  "amountPaid": 0,
+  "paymentDate": null,
+  "paymentNotes": null,
+  "stripePaymentLink": null,
+  "stripePaymentId": null,
+  "stripePaidAt": null,
+  "stripeAccountType": null,
+  "commissionAmount": 0,
+  "therapistNetAmount": 0,
+  "lastReminderSent": null,
+  "paymentReminderCount": 0
+}
+🔔 Starting job scheduling for appointment: 68e69021-3bee-4820-bd24-4b3d45eea7f4
+📅 scheduleAppointmentJobs called for appointment: 68e69021-3bee-4820-bd24-4b3d45eea7f4
+   Therapist: Dra. Laura Mendoza (e9190cb9-50bd-4b66-925d-73568e2cd0c4)
+   Appointment date: 2025-10-24, time: 20:00
+   Using timezone: America/Denver
+   Parsed appointment datetime: 2025-10-24T20:00:00.000-06:00
+📅 Job schedule times:
+   - Client 30min: 2025-10-25T01:30:00.000Z
+   - Therapist 15min: 2025-10-25T01:45:00.000Z
+   - Payment 24h: 2025-10-26T02:00:00.000Z
+   - Payment 1week: 2025-11-01T02:00:00.000Z
+🚀 Sending jobs to PgBoss...
+❌ Error in scheduleAppointmentJobs for 68e69021-3bee-4820-bd24-4b3d45eea7f4: RangeError: Invalid time value
+    at Date.toISOString (<anonymous>)
+    at TZDate.toISOString (file:///home/runner/workspace/node_modules/@date-fns/tz/date/index.js:17:26)
+    at scheduleAppointmentJobs (/home/runner/workspace/server/job-scheduler.ts:306:56)
+    at <anonymous> (/home/runner/workspace/server/routes.ts:527:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+❌ Error details: Invalid time value
+❌ Error stack: RangeError: Invalid time value
+    at Date.toISOString (<anonymous>)
+    at TZDate.toISOString (file:///home/runner/workspace/node_modules/@date-fns/tz/date/index.js:17:26)
+    at scheduleAppointmentJobs (/home/runner/workspace/server/job-scheduler.ts:306:56)
+    at <anonymous> (/home/runner/workspace/server/routes.ts:527:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+❌ ERROR scheduling jobs for appointment: 68e69021-3bee-4820-bd24-4b3d45eea7f4
+❌ Job scheduling error details: RangeError: Invalid time value
+    at Date.toISOString (<anonymous>)
+    at TZDate.toISOString (file:///home/runner/workspace/node_modules/@date-fns/tz/date/index.js:17:26)
+    at scheduleAppointmentJobs (/home/runner/workspace/server/job-scheduler.ts:306:56)
+    at <anonymous> (/home/runner/workspace/server/routes.ts:527:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+❌ Error stack: RangeError: Invalid time value
+    at Date.toISOString (<anonymous>)
+    at TZDate.toISOString (file:///home/runner/workspace/node_modules/@date-fns/tz/date/index.js:17:26)
+    at scheduleAppointmentJobs (/home/runner/workspace/server/job-scheduler.ts:306:56)
+    at <anonymous> (/home/runner/workspace/server/routes.ts:527:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+7:25:08 PM [express] POST /api/appointments 201 in 49ms :: {"id":"68e69021-3bee-4820-bd24-4b3d45eea7…
+7:25:08 PM [express] GET /api/appointments 200 in 10ms :: [{"id":"fe051084-7a2a-4dd6-b6f6-0119a8ed40…
+📅 Creating appointment - received data: {
+  "clientId": "c4603508-bb8a-4937-bea6-a3484dc7bd2c",
+  "clientName": "Gisel Gomez",
+  "clientPhone": "+18012009467",
+  "time": "14:00",
+  "sessionType": "Seguimiento",
+  "locationType": "online",
+  "status": "Pendiente",
+  "date": "2025-10-24",
+  "paymentStatus": "Pendiente",
+  "sessionPrice": 800,
+  "amountPaid": 0,
+  "commissionAmount": 0,
+  "therapistNetAmount": 0
+}
+✅ Validated appointment data: {
+  "therapistId": "e9190cb9-50bd-4b66-925d-73568e2cd0c4",
+  "clientId": "c4603508-bb8a-4937-bea6-a3484dc7bd2c",
+  "clientName": "Gisel Gomez",
+  "clientPhone": "+18012009467",
+  "time": "14:00",
+  "sessionType": "Seguimiento",
+  "locationType": "online",
+  "status": "Pendiente",
+  "date": "2025-10-24",
+  "paymentStatus": "Pendiente",
+  "sessionPrice": 800,
+  "amountPaid": 0,
+  "commissionAmount": 0,
+  "therapistNetAmount": 0
+}
+✅ Created appointment in DB: {
+  "id": "0dc2718d-acb9-42fe-9b90-4c019e8b2e2c",
+  "therapistId": "e9190cb9-50bd-4b66-925d-73568e2cd0c4",
+  "clientId": "c4603508-bb8a-4937-bea6-a3484dc7bd2c",
+  "clientName": "Gisel Gomez",
+  "clientPhone": "+18012009467",
+  "time": "14:00",
+  "sessionType": "Seguimiento",
+  "locationType": "online",
+  "status": "Pendiente",
+  "date": "2025-10-24",
+  "paymentStatus": "Pendiente",
+  "paymentMethod": null,
+  "sessionPrice": 800,
+  "amountPaid": 0,
+  "paymentDate": null,
+  "paymentNotes": null,
+  "stripePaymentLink": null,
+  "stripePaymentId": null,
+  "stripePaidAt": null,
+  "stripeAccountType": null,
+  "commissionAmount": 0,
+  "therapistNetAmount": 0,
+  "lastReminderSent": null,
+  "paymentReminderCount": 0
+}
+🔔 Starting job scheduling for appointment: 0dc2718d-acb9-42fe-9b90-4c019e8b2e2c
+📅 scheduleAppointmentJobs called for appointment: 0dc2718d-acb9-42fe-9b90-4c019e8b2e2c
+   Therapist: Dra. Laura Mendoza (e9190cb9-50bd-4b66-925d-73568e2cd0c4)
+   Appointment date: 2025-10-24, time: 14:00
+   Using timezone: America/Denver
+   Parsed appointment datetime: 2025-10-24T14:00:00.000-06:00
+📅 Job schedule times:
+   - Client 30min: 2025-10-24T19:30:00.000Z
+   - Therapist 15min: 2025-10-24T19:45:00.000Z
+   - Payment 24h: 2025-10-25T20:00:00.000Z
+   - Payment 1week: 2025-10-31T20:00:00.000Z
+🚀 Sending jobs to PgBoss...
+❌ Error in scheduleAppointmentJobs for 0dc2718d-acb9-42fe-9b90-4c019e8b2e2c: RangeError: Invalid time value
+    at Date.toISOString (<anonymous>)
+    at TZDate.toISOString (file:///home/runner/workspace/node_modules/@date-fns/tz/date/index.js:17:26)
+    at scheduleAppointmentJobs (/home/runner/workspace/server/job-scheduler.ts:306:56)
+    at <anonymous> (/home/runner/workspace/server/routes.ts:527:15)
+❌ Error details: Invalid time value
+❌ Error stack: RangeError: Invalid time value
+    at Date.toISOString (<anonymous>)
+    at TZDate.toISOString (file:///home/runner/workspace/node_modules/@date-fns/tz/date/index.js:17:26)
+    at scheduleAppointmentJobs (/home/runner/workspace/server/job-scheduler.ts:306:56)
+    at <anonymous> (/home/runner/workspace/server/routes.ts:527:15)
+❌ ERROR scheduling jobs for appointment: 0dc2718d-acb9-42fe-9b90-4c019e8b2e2c
+❌ Job scheduling error details: RangeError: Invalid time value
+    at Date.toISOString (<anonymous>)
+    at TZDate.toISOString (file:///home/runner/workspace/node_modules/@date-fns/tz/date/index.js:17:26)
+    at scheduleAppointmentJobs (/home/runner/workspace/server/job-scheduler.ts:306:56)
+    at <anonymous> (/home/runner/workspace/server/routes.ts:527:15)
+❌ Error stack: RangeError: Invalid time value
+    at Date.toISOString (<anonymous>)
+    at TZDate.toISOString (file:///home/runner/workspace/node_modules/@date-fns/tz/date/index.js:17:26)
+    at scheduleAppointmentJobs (/home/runner/workspace/server/job-scheduler.ts:306:56)
+    at <anonymous> (/home/runner/workspace/server/routes.ts:527:15)
+7:25:24 PM [express] POST /api/appointments 201 in 98ms :: {"id":"0dc2718d-acb9-42fe-9b90-4c019e8b2e…
+7:25:24 PM [express] GET /api/appointments 200 in 7ms :: [{"id":"fe051084-7a2a-4dd6-b6f6-0119a8ed40f…
