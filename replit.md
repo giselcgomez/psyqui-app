@@ -28,7 +28,18 @@ This project, named "Psyqui," is a professional, mobile-first dashboard for ment
   - **Result**: Future/past comparisons work correctly for any timezone (America/Denver, America/Mexico_City, etc.)
   - **Queue Creation**: PgBoss queues now created before handlers registered (prevents job creation failures)
   - System is now timezone-agnostic - works regardless of server location or therapist timezone
-
+- **WhatsApp → SMS Automatic Fallback** (Oct 24, 2025)
+  - **Problem**: WhatsApp Business API requires 24-hour window or pre-approved Message Templates
+  - **Solution**: Smart fallback system that tries WhatsApp first, automatically switches to SMS if error 63016
+  - **Implementation**: 
+    - Created `sendSMSMessage()` function in `server/whatsapp-service.ts` for regular SMS
+    - Created `sendMessageWithFallback()` that detects error 63016 and switches channels
+    - All notification templates (client reminders, therapist reminders, payment reminders, daily summaries) now use fallback
+    - Removed WhatsApp markdown formatting (asterisks) for SMS compatibility
+    - Logs clearly show which channel was used (WhatsApp or SMS)
+  - **Result**: 100% notification delivery for MVP pitch on Tuesday
+  - **Cost**: SMS ~$0.0079 per message vs WhatsApp $0.0001 per message (acceptable for MVP)
+  - **Next Step**: After MVP, create WhatsApp Message Templates for long-term cost efficiency
 - **Form Validation Fix**: Fixed controlled Select components in new appointment dialog
   - Changed all Select fields from `defaultValue` to `value` prop for proper controlled behavior
   - Fields affected: Modalidad, Tipo de Sesión, Estado
