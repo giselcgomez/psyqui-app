@@ -1,0 +1,41 @@
+
+🔌 Connecting to Replit (Development) database...
+✅ Twilio WhatsApp service initialized
+✓ Connected to Supabase database
+{
+  severity_local: 'NOTICE',
+  severity: 'NOTICE',
+  code: '42P07',
+  message: 'relation "resources" already exists, skipping',
+  file: 'parse_utilcmd.c',
+  line: '210',
+  routine: 'transformCreateStmt'
+}
+✓ Resources table ready
+🚀 Initializing PgBoss job scheduler...
+✅ PgBoss job scheduler initialized and running
+✅ Scheduled daily summary for therapist Dra. Laura Mendoza at 7am America/Denver
+✅ Scheduled daily summary for therapist Dr. Juan Pérez Test at 7am America/Mexico_City
+✅ Scheduled daily summary for therapist Dra. Email Verificado Test at 7am America/Mexico_City
+✅ Scheduled daily summary for therapist Gisel GOmez at 7am America/Mazatlan
+✅ Scheduled daily summaries for 9 therapists
+🔍 Database Status Check:
+   - Total users: 10
+   - Total clients: 8
+   - Demo therapist exists: true
+   - Environment: development
+   - Database URL: postgresql://postgres:password@helium/heliumdb?ssl...
+✅ Demo therapist already exists with correct credentials
+6:57:30 PM [express] serving on port 5000
+Browserslist: browsers data (caniuse-lite) is 12 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+A PostCSS plugin did not pass the `from` option to `postcss.parse`. This may cause imported assets to be incorrectly transformed. If you've recently added a PostCSS plugin that raised this warning, please contact the package author to fix the issue.
+6:57:36 PM [express] GET /api/auth/me 304 in 6ms :: {"id":"e9190cb9-50bd-4b66-925d-73568e2cd0c4","us…
+6:57:36 PM [express] GET /api/therapist/stripe-config 304 in 11ms :: {"hasStripeConfigured":true,"st…
+6:57:36 PM [express] GET /api/stats 304 in 16ms :: {"activeClients":7,"weeklyAppointments":13,"month…
+6:57:36 PM [express] GET /api/appointments 304 in 15ms :: [{"id":"fe051084-7a2a-4dd6-b6f6-0119a8ed40…
+6:58:29 PM [express] GET /api/auth/me 304 in 5ms :: {"id":"e9190cb9-50bd-4b66-925d-73568e2cd0c4","us…
+6:58:30 PM [express] GET /api/appointments 304 in 9ms :: [{"id":"fe051084-7a2a-4dd6-b6f6-0119a8ed40f…
+6:58:30 PM [express] GET /api/clients 304 in 13ms :: [{"id":"842b2740-c140-48b1-9b73-b65de6d36a0e","…

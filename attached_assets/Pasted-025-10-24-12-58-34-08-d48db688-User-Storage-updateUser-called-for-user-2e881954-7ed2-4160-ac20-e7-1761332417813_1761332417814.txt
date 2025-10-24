@@ -1,0 +1,144 @@
+025-10-24 12:58:34.08
+d48db688
+User
+📝 Storage.updateUser called for user 2e881954-7ed2-4160-ac20-e701fbe9bdc0
+2025-10-24 12:58:34.08
+d48db688
+User
+Fields to update: [ 'password', 'fullName' ]
+2025-10-24 12:58:34.13
+d48db688
+User
+Database update ✅ successful
+2025-10-24 12:58:34.13
+d48db688
+User
+✅ Demo therapist credentials updated
+2025-10-24 12:58:34.13
+d48db688
+User
+6:58:34 PM [express] serving on port 5000
+2025-10-24 12:58:51.01
+d48db688
+User
+6:58:51 PM [express] GET /api/auth/me 304 in 24ms :: {"id":"2e881954-7ed2-4160-ac20-e701fbe9bdc0","u…
+2025-10-24 12:58:51.18
+d48db688
+User
+6:58:51 PM [express] GET /api/auth/me 304 in 23ms :: {"id":"2e881954-7ed2-4160-ac20-e701fbe9bdc0","u…
+2025-10-24 12:58:51.57
+d48db688
+User
+6:58:51 PM [express] GET /api/therapist/stripe-config 304 in 117ms :: {"hasStripeConfigured":true,"s…
+2025-10-24 12:58:51.62
+d48db688
+User
+6:58:51 PM [express] GET /api/appointments 304 in 119ms :: [{"id":"0a0a30a0-1b46-4ad9-b587-b368f72ed…
+2025-10-24 12:58:51.98
+d48db688
+User
+6:58:51 PM [express] GET /api/stats 304 in 341ms :: {"activeClients":6,"weeklyAppointments":12,"mont…
+2025-10-24 12:58:52.08
+d48db688
+User
+6:58:52 PM [express] GET /api/therapist/stripe-config 304 in 165ms :: {"hasStripeConfigured":true,"s…
+2025-10-24 12:58:52.12
+d48db688
+User
+6:58:52 PM [express] GET /api/appointments 304 in 118ms :: [{"id":"0a0a30a0-1b46-4ad9-b587-b368f72ed…
+2025-10-24 12:58:52.29
+d48db688
+User
+6:58:52 PM [express] GET /api/stats 304 in 117ms :: {"activeClients":6,"weeklyAppointments":12,"mont…
+2025-10-24 12:58:54.81
+d48db688
+User
+6:58:54 PM [express] GET /api/clients 304 in 118ms :: [{"id":"b61a45ee-23ae-4238-a392-4eafb0a57668",…
+2025-10-24 12:59:01.73
+d48db688
+User
+6:59:01 PM [express] GET /api/clients/fab899e5-f393-4034-b1c3-d9e7a055956d/unpaid 200 in 27ms
+2025-10-24 12:59:18.22
+d48db688
+User
+"clientId": "fab899e5-f393-4034-b1c3-d9e7a055956d",
+2025-10-24 12:59:18.22
+d48db688
+User
+"clientName": "Gisel Gomez",
+2025-10-24 12:59:18.22
+d48db688
+User
+"clientPhone": "+18012009467",
+2025-10-24 12:59:18.22
+d48db688
+User
+"time": "13:35",
+2025-10-24 12:59:18.22
+d48db688
+User
+"sessionType": "Seguimiento",
+2025-10-24 12:59:18.22
+d48db688
+User
+"locationType": "online",
+2025-10-24 12:59:18.22
+d48db688
+User
+"status": "Pendiente",
+2025-10-24 12:59:18.22
+d48db688
+User
+"date": "2025-10-24",
+2025-10-24 12:59:18.22
+d48db688
+User
+"paymentStatus": "Pendiente",
+2025-10-24 12:59:18.22
+d48db688
+User
+"paymentMethod": null,
+2025-10-24 12:59:18.22
+d48db688
+User
+"sessionPrice": 800,
+2025-10-24 12:59:18.22
+d48db688
+User
+"amountPaid": 0,
+2025-10-24 12:59:18.22
+d48db688
+User
+"paymentDate": null,
+2025-10-24 12:59:18.22
+d48db688
+User
+"paymentNotes": null,
+2025-10-24 12:59:18.22
+d48db688
+User
+"stripePaymentLink": null,
+2025-10-24 12:59:18.22
+d48db688
+User
+"stripePaymentId": null,
+2025-10-24 12:59:18.22
+d48db688
+User
+"stripePaidAt": null,
+2025-10-24 12:59:18.22
+d48db688
+User
+"stripeAccountType": null,
+2025-10-24 12:59:18.22
+d48db688
+User
+"commissionAmount": 0,
+2025-10-24 12:59:18.22
+d48db688
+User
+"therapistNetAmount": 0,
+2025-10-24 12:59:18.22
+d48db688
+User
+"lastReminderSent": null,
