@@ -6,7 +6,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import passport from "./auth";
 import { ensureResourcesTable } from "./db-init";
-import { initializeNotificationScheduler } from "./notification-scheduler";
+import { initializeAgenda, shutdownAgenda } from "./job-scheduler";
 
 const app = express();
 
@@ -83,13 +83,8 @@ app.use((req, res, next) => {
   // Ensure resources table exists (for production deployment)
   await ensureResourcesTable();
   
-  // Initialize notification scheduler (with overlap protection)
-  // Only in development for now - production needs optimization
-  if (process.env.NODE_ENV !== 'production') {
-    initializeNotificationScheduler();
-  } else {
-    console.log('⏸️  Scheduler disabled in production - pending optimization');
-  }
+  // Initialize Agenda job scheduler (database-backed, scalable)
+  await initializeAgenda();
   
   const server = await registerRoutes(app);
 
@@ -121,5 +116,18 @@ app.use((req, res, next) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+  });
+  
+  // Graceful shutdown
+  process.on('SIGTERM', async () => {
+    console.log('🛑 SIGTERM received, shutting down gracefully...');
+    await shutdownAgenda();
+    process.exit(0);
+  });
+  
+  process.on('SIGINT', async () => {
+    console.log('🛑 SIGINT received, shutting down gracefully...');
+    await shutdownAgenda();
+    process.exit(0);
   });
 })();
