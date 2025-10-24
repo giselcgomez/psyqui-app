@@ -301,7 +301,10 @@ export async function scheduleAppointmentJobs(appointment: Appointment, therapis
     
     console.log(`🚀 Sending jobs to PgBoss...`);
     
-    const now = new Date();
+    // Get "now" in the therapist's timezone for accurate comparison
+    const now = new TZDate(timezone);
+    console.log(`   Current time in ${timezone}: ${now.toISOString()}`);
+    
     const jobPromises: Promise<any>[] = [];
     
     // Client 30min reminder (only if in future)
