@@ -8,6 +8,7 @@ This project, named "Psyqui," is a professional, mobile-first dashboard for ment
 
 ### Notification System Scalability Migration (Oct 24, 2025)
 - **PgBoss Job Queue Implementation**: Migrated from CRON polling to event-driven job queue architecture
+- **Debugging Improvements**: Added comprehensive error logging and non-blocking job scheduling
   - Installed and configured PgBoss with PostgreSQL (no Redis needed)
   - Created `server/job-scheduler.ts` with job handlers for all notification types:
     - Client 30-minute appointment reminders
