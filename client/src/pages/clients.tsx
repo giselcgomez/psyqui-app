@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, UserPlus, Phone, Mail, Calendar, AlertTriangle, Crown, Edit2, Trash2 } from "lucide-react";
+import { Search, UserPlus, Phone, Mail, Calendar, AlertTriangle, Crown, Edit2, Trash2, Library } from "lucide-react";
 import { useState } from "react";
 import type { Client, InsertClient } from "@shared/schema";
 import { Link, useLocation } from "wouter";
@@ -314,6 +314,19 @@ export default function ClientsPage() {
 
                   {/* Action Buttons */}
                   <div className="flex flex-col gap-2 flex-shrink-0">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setLocation("/recursos");
+                      }}
+                      data-testid={`button-library-${client.id}`}
+                      className="h-8 w-8 text-blue-600 hover:text-blue-700 dark:text-blue-500 dark:hover:text-blue-400"
+                    >
+                      <Library className="h-4 w-4" />
+                    </Button>
                     <Button
                       size="icon"
                       variant="ghost"
