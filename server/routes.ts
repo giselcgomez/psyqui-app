@@ -520,9 +520,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const appointment = await storage.createAppointment(validatedData);
       console.log("✅ Created appointment in DB:", JSON.stringify(appointment, null, 2));
       
-      // Schedule notification jobs for this appointment
-      const { scheduleAppointmentJobs } = await import('./job-scheduler');
-      await scheduleAppointmentJobs(appointment, user);
+      // Schedule notification jobs for this appointment (non-blocking)
+      try {
+        console.log("🔔 Starting job scheduling for appointment:", appointment.id);
+        const { scheduleAppointmentJobs } = await import('./job-scheduler');
+        await scheduleAppointmentJobs(appointment, user);
+        console.log("✅ Job scheduling completed successfully");
+      } catch (jobError) {
+        // Log the error but don't fail the appointment creation
+        console.error("❌ ERROR scheduling jobs for appointment:", appointment.id);
+        console.error("❌ Job scheduling error details:", jobError);
+        console.error("❌ Error stack:", jobError instanceof Error ? jobError.stack : 'No stack trace');
+        // Continue - appointment was created successfully
+      }
       
       res.status(201).json(appointment);
     } catch (error) {
