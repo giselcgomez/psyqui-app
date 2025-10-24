@@ -19,10 +19,29 @@ passport.use(
 
       console.log(`   User found: ${user.username} (${user.id})`);
       console.log(`   Password in DB starts with: ${user.password.substring(0, 7)}...`);
-      console.log(`   Comparing with bcrypt...`);
       
-      // Compare password using bcrypt
-      const isPasswordValid = await bcrypt.compare(password, user.password);
+      let isPasswordValid = false;
+      
+      // Check if password is hashed (bcrypt hashes start with $2a$, $2b$, or $2y$)
+      const isHashed = user.password.startsWith('$2a$') || 
+                       user.password.startsWith('$2b$') || 
+                       user.password.startsWith('$2y$');
+      
+      if (isHashed) {
+        console.log(`   Password is hashed, using bcrypt.compare...`);
+        isPasswordValid = await bcrypt.compare(password, user.password);
+      } else {
+        console.log(`   Password is plain text (legacy), using direct comparison...`);
+        isPasswordValid = user.password === password;
+        
+        // If login successful with plain text, hash it for next time
+        if (isPasswordValid) {
+          console.log(`   ⚡ Auto-upgrading plain text password to bcrypt hash...`);
+          const hashedPassword = await bcrypt.hash(password, 10);
+          await storage.updateUser(user.id, { password: hashedPassword });
+          console.log(`   ✅ Password upgraded successfully`);
+        }
+      }
       
       console.log(`   Password valid: ${isPasswordValid ? '✅' : '❌'}`);
       
