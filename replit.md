@@ -2,7 +2,20 @@
 
 ## Overview
 
-This project, named "Psyqui," is a professional, mobile-first dashboard for mental health therapists in Mexico. Its primary purpose is to streamline appointment management, client tracking, and practice statistics. The platform offers a calming, therapeutic aesthetic, full Spanish language support, and is designed for on-the-go practitioners. Key capabilities include a complete appointment booking system, interactive calendar, real-time statistics, client management with session notes, a financial module with payment tracking, and robust video call integration. Psyqui is envisioned as a HIPAA-compliant, multi-tenant SaaS platform featuring invitation-based therapist onboarding, subscription tier management, and a super admin dashboard for business analytics.
+This project, named "Psyqui," is a professional, mobile-first dashboard for mental health therapists in Mexico. Its primary purpose is to streamline appointment management, client tracking, and practice statistics. The platform offers a calming, therapeutic aesthetic, full Spanish language support, and is designed for on-the-go practitioners. Key capabilities include a complete appointment booking system, interactive calendar, real-time statistics, client management with session notes, a financial module with payment tracking, robust video call integration, and contextual resource library sharing. Psyqui is envisioned as a HIPAA-compliant, multi-tenant SaaS platform featuring invitation-based therapist onboarding, subscription tier management, and a super admin dashboard for business analytics.
+
+## Recent Changes (October 2025)
+
+### Resource Sharing Integration
+- **Contextual Library Sharing**: Added "Recursos" option to appointment dropdown menus in Home and Calendar pages
+  - Menu order: Recursos → Reprogramar → Ver Notas → Cancelar Cita
+  - Clicking "Recursos" stores client context (name, phone, appointment date/time) in sessionStorage
+  - Resources page displays banner: "Compartiendo con: [Client Name] • Cita: [Date] a las [Time]"
+  - Enables personalized WhatsApp message sending with client name
+- **Multi-Entry Point Access**: Resources can now be accessed from:
+  1. Client card library icon (existing)
+  2. Home page appointment dropdown menu (new)
+  3. Calendar page appointment dropdown menu (new)
 
 ## User Preferences
 
