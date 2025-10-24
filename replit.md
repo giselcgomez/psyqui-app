@@ -53,6 +53,12 @@ This project, named "Psyqui," is a professional, mobile-first dashboard for ment
   2. Home page appointment dropdown menu (new)
   3. Calendar page appointment dropdown menu (new)
 
+## Important Files
+
+### Database Documentation
+- **`database-schema.md`** - Complete database schema documentation with all tables, columns, relationships, and notes
+- **`supabase-migration.sql`** - SQL migration script for updating Supabase production database
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
