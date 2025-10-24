@@ -588,7 +588,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let therapistNetAmount = appointment.sessionPrice;
 
       // Determine which Stripe account to use based on subscription tier
-      if (therapist.subscriptionTier === 'profesional' || therapist.subscriptionTier === 'enterprise') {
+      // Support both 'pro'/'profesional' for flexibility
+      if (therapist.subscriptionTier === 'pro' || 
+          therapist.subscriptionTier === 'profesional' || 
+          therapist.subscriptionTier === 'enterprise') {
         // Pro/Enterprise: Use therapist's custom Stripe keys (0% commission)
         console.log(`🔍 Checking Stripe config for therapist ${therapist.id}...`);
         console.log(`   - Has stripeSecretKey: ${!!therapist.stripeSecretKey}`);
