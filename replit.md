@@ -6,6 +6,26 @@ This project, named "Psyqui," is a professional, mobile-first dashboard for ment
 
 ## Recent Changes (October 2025)
 
+### Notification System Scalability Migration (Oct 24, 2025)
+- **PgBoss Job Queue Implementation**: Migrated from CRON polling to event-driven job queue architecture
+  - Installed and configured PgBoss with PostgreSQL (no Redis needed)
+  - Created `server/job-scheduler.ts` with job handlers for all notification types:
+    - Client 30-minute appointment reminders
+    - Therapist 15-minute appointment reminders
+    - Payment reminders (24h and 1 week before)
+    - Daily therapist summaries (scheduled at 7am in therapist's timezone)
+  - Jobs are now scheduled per-appointment when created/updated, not via database polling
+  - PgBoss configuration: Uses 'pgboss' schema, retries failed jobs twice
+  - Updated appointment routes to schedule/cancel jobs programmatically
+  - Removed old `server/notification-scheduler.ts` CRON system
+  - **Production-ready**: System now scales horizontally and handles thousands of therapists
+  - **MVP-ready**: Notification system validated for Tuesday's pitch to therapist classmates
+
+- **Form Validation Fix**: Fixed controlled Select components in new appointment dialog
+  - Changed all Select fields from `defaultValue` to `value` prop for proper controlled behavior
+  - Fields affected: Modalidad, Tipo de Sesión, Estado
+  - Fixes bug where "Estado: Confirmada" was being sent as "Pendiente"
+
 ### Authentication & Security Fixes (Oct 24, 2025)
 - **Password Reset Fix**: Implemented bcrypt password hashing for secure password storage
   - Password reset flow now properly hashes passwords using bcrypt
@@ -57,7 +77,13 @@ The backend uses Express.js and TypeScript, following a RESTful API design. Data
 6.  **Session-Based Authentication**: Uses Passport.js with express-session for secure server-side session management.
 7.  **Production Database Strategy**: Development uses Replit PostgreSQL, while production uses Supabase PostgreSQL, with a defined schema synchronization workflow.
 8.  **Subscription Tier Enforcement**: Comprehensive access control based on user subscription tiers for premium features (e.g., Stripe payments, WhatsApp, video calls).
-9.  **Automated Notifications**: Scheduled notification system for clients and therapists via email and WhatsApp, with user preferences and smart deduplication.
+9.  **Event-Driven Notification System**: PgBoss job queue architecture for scalable, production-ready notifications
+   - **Per-appointment job scheduling**: Jobs created/updated/cancelled when appointments are modified
+   - **Four notification types**: Client 30min reminder, therapist 15min reminder, payment 24h/1week reminders
+   - **Daily summaries**: Scheduled at 7am in each therapist's timezone using CRON expressions
+   - **Horizontal scalability**: Supports thousands of therapists without database polling
+   - **Job storage**: Uses 'pgboss' PostgreSQL schema (no Redis required)
+   - **Reliability**: Automatic retries (2x) for failed jobs
 10. **Dual Stripe Architecture**: Supports both platform-managed Stripe payments with commission (Basic tier) and direct therapist-managed Stripe payments without commission (Professional/Enterprise tiers).
 
 ## External Dependencies
@@ -92,6 +118,10 @@ The backend uses Express.js and TypeScript, following a RESTful API design. Data
 -   Stripe (subscription management and payment processing)
 -   Resend (transactional emails, including password resets and notifications)
 -   Twilio (WhatsApp notifications - requires credentials)
+
+### Job Scheduling & Background Tasks
+
+-   pg-boss (PostgreSQL-based job queue for notifications and background tasks)
 
 ### Development Tools
 
