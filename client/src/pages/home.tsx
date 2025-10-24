@@ -408,6 +408,23 @@ export default function HomePage() {
                           <DropdownMenuItem
                             onClick={(e) => {
                               e.stopPropagation();
+                              // Store client info for resources page
+                              sessionStorage.setItem('shareWithClient', JSON.stringify({
+                                clientName: appointment.clientName,
+                                clientPhone: appointment.clientPhone || '',
+                                appointmentDate: format(new Date(appointment.date), "d 'de' MMMM", { locale: es }),
+                                appointmentTime: appointment.time
+                              }));
+                              setLocation('/recursos');
+                            }}
+                            data-testid={`button-resources-${appointment.id}`}
+                          >
+                            <Library className="h-4 w-4 mr-2" />
+                            Recursos
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={(e) => {
+                              e.stopPropagation();
                               setRescheduleAppointment(appointment);
                             }}
                             data-testid={`button-reschedule-${appointment.id}`}
@@ -573,6 +590,23 @@ export default function HomePage() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-48">
+                              <DropdownMenuItem
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  // Store client info for resources page
+                                  sessionStorage.setItem('shareWithClient', JSON.stringify({
+                                    clientName: appointment.clientName,
+                                    clientPhone: appointment.clientPhone || '',
+                                    appointmentDate: format(new Date(appointment.date), "d 'de' MMMM", { locale: es }),
+                                    appointmentTime: appointment.time
+                                  }));
+                                  setLocation('/recursos');
+                                }}
+                                data-testid={`button-resources-${appointment.id}`}
+                              >
+                                <Library className="h-4 w-4 mr-2" />
+                                Recursos
+                              </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={(e) => {
                                   e.stopPropagation();
