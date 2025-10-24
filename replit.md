@@ -6,6 +6,22 @@ This project, named "Psyqui," is a professional, mobile-first dashboard for ment
 
 ## Recent Changes (October 2025)
 
+### Authentication & Security Fixes (Oct 24, 2025)
+- **Password Reset Fix**: Implemented bcrypt password hashing for secure password storage
+  - Password reset flow now properly hashes passwords using bcrypt
+  - Login now uses `bcrypt.compare()` instead of direct string comparison
+  - Hybrid login system: supports both legacy plain-text and bcrypt-hashed passwords
+  - Auto-upgrades plain-text passwords to bcrypt hash on first successful login
+- **Flexible Login**: Enhanced authentication to accept either username OR email
+  - Users can now login with `username` or `email` in the same field
+  - Frontend label updated to "Usuario o Email" for clarity
+- **Stripe Payment Link Fix**: Corrected subscription tier detection for custom Stripe keys
+  - Fixed bug where tier `'pro'` wasn't recognized (code was checking for `'profesional'`)
+  - Now supports both `'pro'` and `'profesional'` tier names for flexibility
+  - Pro/Enterprise tier users now correctly use their custom Stripe keys (0% commission)
+  - Basic tier users continue using platform Stripe keys (3% commission)
+  - **IMPORTANT**: Database uses `'pro'` as tier name, not `'profesional'`
+
 ### Resource Sharing Integration
 - **Contextual Library Sharing**: Added "Recursos" option to appointment dropdown menus in Home and Calendar pages
   - Menu order: Recursos → Reprogramar → Ver Notas → Cancelar Cita
