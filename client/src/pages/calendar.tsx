@@ -17,7 +17,7 @@ import { RescheduleDialog } from "@/components/reschedule-dialog";
 import { VideoCallRoom } from "@/components/video-call-room";
 import { BottomNav } from "@/components/bottom-nav";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/contexts/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import type { Appointment } from "@shared/schema";
@@ -35,6 +35,7 @@ export default function CalendarPage() {
   const [selectedDayAppointments, setSelectedDayAppointments] = useState<{ date: Date; appointments: Appointment[] } | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const { data: appointments, isLoading } = useQuery<Appointment[]>({
     queryKey: ["/api/appointments"],
@@ -928,6 +929,23 @@ export default function CalendarPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setSelectedDayAppointments(null);
+                                // Store client info for resources page
+                                sessionStorage.setItem('shareWithClient', JSON.stringify({
+                                  clientName: appointment.clientName,
+                                  clientPhone: appointment.clientPhone || '',
+                                  appointmentDate: format(new Date(appointment.date), "d 'de' MMMM", { locale: es }),
+                                  appointmentTime: appointment.time
+                                }));
+                                setLocation('/recursos');
+                              }}
+                              data-testid={`button-resources-${appointment.id}`}
+                            >
+                              <Library className="h-4 w-4 mr-2" />
+                              Recursos
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => {
                                 setSelectedDayAppointments(null);
