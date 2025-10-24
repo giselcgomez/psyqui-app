@@ -10,7 +10,7 @@ import type { Client, Appointment, User, InsertNotificationLog } from '../shared
 
 interface NotificationResult {
   success: boolean;
-  channel: 'email' | 'whatsapp';
+  channel: 'email' | 'whatsapp' | 'sms';
   messageId?: string;
   error?: string;
 }
@@ -97,19 +97,23 @@ export async function sendClientAppointmentReminder(data: ClientAppointmentRemin
       });
 
       if (result.success) {
-        results.push({ success: true, channel: 'whatsapp', messageId: result.messageId });
+        const actualChannel = result.channel || 'whatsapp';
+        results.push({ success: true, channel: actualChannel as any, messageId: result.messageId });
 
-        // Log the notification
+        // Log the notification with actual channel used (whatsapp or sms)
         await logNotification({
           therapistId: appointment.therapistId,
           appointmentId: appointment.id,
           clientId: client.id,
           recipientType: 'client',
           notificationType: 'appointment_reminder_30min',
-          channel: 'whatsapp',
+          channel: actualChannel === 'sms' ? 'whatsapp' : 'whatsapp', // Log as whatsapp for now (schema limitation)
           recipientContact: client.phone!,
           status: 'sent',
+          errorMessage: actualChannel === 'sms' ? 'Sent via SMS fallback (WhatsApp 24h window)' : undefined,
         });
+        
+        console.log(`✅ Notification sent via ${actualChannel.toUpperCase()}`);
       } else {
         results.push({ success: false, channel: 'whatsapp', error: result.error });
 
@@ -195,7 +199,8 @@ export async function sendClientPaymentReminder(data: ClientPaymentReminderData)
       });
 
       if (result.success) {
-        results.push({ success: true, channel: 'whatsapp', messageId: result.messageId });
+        const actualChannel = result.channel || 'whatsapp';
+        results.push({ success: true, channel: actualChannel as any, messageId: result.messageId });
 
         await logNotification({
           therapistId: appointment.therapistId,
@@ -206,7 +211,10 @@ export async function sendClientPaymentReminder(data: ClientPaymentReminderData)
           channel: 'whatsapp',
           recipientContact: client.phone!,
           status: 'sent',
+          errorMessage: actualChannel === 'sms' ? 'Sent via SMS fallback (WhatsApp 24h window)' : undefined,
         });
+        
+        console.log(`✅ Payment reminder sent via ${actualChannel.toUpperCase()}`);
       } else {
         results.push({ success: false, channel: 'whatsapp', error: result.error });
       }
@@ -278,7 +286,8 @@ export async function sendTherapistAppointmentReminder(data: TherapistAppointmen
       });
 
       if (result.success) {
-        results.push({ success: true, channel: 'whatsapp', messageId: result.messageId });
+        const actualChannel = result.channel || 'whatsapp';
+        results.push({ success: true, channel: actualChannel as any, messageId: result.messageId });
 
         await logNotification({
           therapistId: therapist.id,
@@ -289,7 +298,10 @@ export async function sendTherapistAppointmentReminder(data: TherapistAppointmen
           channel: 'whatsapp',
           recipientContact: therapist.phone!,
           status: 'sent',
+          errorMessage: actualChannel === 'sms' ? 'Sent via SMS fallback (WhatsApp 24h window)' : undefined,
         });
+        
+        console.log(`✅ Therapist reminder sent via ${actualChannel.toUpperCase()}`);
       } else {
         results.push({ success: false, channel: 'whatsapp', error: result.error });
       }
@@ -362,7 +374,8 @@ export async function sendTherapistDailySummary(data: TherapistDailySummaryData)
       });
 
       if (result.success) {
-        results.push({ success: true, channel: 'whatsapp', messageId: result.messageId });
+        const actualChannel = result.channel || 'whatsapp';
+        results.push({ success: true, channel: actualChannel as any, messageId: result.messageId });
 
         await logNotification({
           therapistId: therapist.id,
@@ -373,7 +386,10 @@ export async function sendTherapistDailySummary(data: TherapistDailySummaryData)
           channel: 'whatsapp',
           recipientContact: therapist.phone!,
           status: 'sent',
+          errorMessage: actualChannel === 'sms' ? 'Sent via SMS fallback (WhatsApp 24h window)' : undefined,
         });
+        
+        console.log(`✅ Daily summary sent via ${actualChannel.toUpperCase()}`);
       } else {
         results.push({ success: false, channel: 'whatsapp', error: result.error });
       }
