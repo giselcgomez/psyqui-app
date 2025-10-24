@@ -144,7 +144,7 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px] max-h-[90vh] flex flex-col" data-testid="dialog-new-appointment">
+      <DialogContent className="sm:max-w-[410px] max-h-[90vh] flex flex-col" data-testid="dialog-new-appointment">
         <DialogHeader>
           <DialogTitle>Nueva Cita</DialogTitle>
         </DialogHeader>
