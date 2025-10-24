@@ -144,12 +144,12 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]" data-testid="dialog-new-appointment">
+      <DialogContent className="sm:max-w-[425px] max-h-[90vh] flex flex-col" data-testid="dialog-new-appointment">
         <DialogHeader>
           <DialogTitle>Nueva Cita</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 overflow-y-auto pr-2">
             <FormField
               control={form.control}
               name="clientId"
