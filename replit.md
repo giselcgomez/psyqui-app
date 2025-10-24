@@ -21,6 +21,13 @@ This project, named "Psyqui," is a professional, mobile-first dashboard for ment
   - Removed old `server/notification-scheduler.ts` CRON system
   - **Production-ready**: System now scales horizontally and handles thousands of therapists
   - **MVP-ready**: Notification system validated for Tuesday's pitch to therapist classmates
+- **Timezone Handling Fix**: Fixed critical timezone comparison bug in job scheduling
+  - **Problem**: Server compared `new Date()` (server timezone) with appointment time (therapist timezone)
+  - **Solution**: Use `TZDate` from `@date-fns/tz` to get current time in therapist's timezone
+  - **Implementation**: Both appointment time AND current time now parsed in same timezone
+  - **Result**: Future/past comparisons work correctly for any timezone (America/Denver, America/Mexico_City, etc.)
+  - **Queue Creation**: PgBoss queues now created before handlers registered (prevents job creation failures)
+  - System is now timezone-agnostic - works regardless of server location or therapist timezone
 
 - **Form Validation Fix**: Fixed controlled Select components in new appointment dialog
   - Changed all Select fields from `defaultValue` to `value` prop for proper controlled behavior
