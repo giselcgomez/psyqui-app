@@ -310,16 +310,16 @@ export async function scheduleAppointmentJobs(appointment: Appointment, therapis
     // Client 30min reminder (only if in future)
     if (client30minReminder > now) {
       console.log(`   ✓ Scheduling client 30min reminder (future)`);
-      jobPromises.push(
-        boss.send(
-          'client-appointment-reminder',
-          { appointmentId: appointment.id },
-          {
-            startAfter: client30minReminder,
-            singletonKey: `client-reminder-${appointment.id}`,
-          }
-        )
+      const jobId = await boss.send(
+        'client-appointment-reminder',
+        { appointmentId: appointment.id },
+        {
+          startAfter: client30minReminder,
+          singletonKey: `client-reminder-${appointment.id}`,
+        }
       );
+      console.log(`   → Client 30min job ID: ${jobId}`);
+      jobPromises.push(Promise.resolve(jobId));
     } else {
       console.log(`   ⏭️  Skipping client 30min reminder (already passed)`);
     }
