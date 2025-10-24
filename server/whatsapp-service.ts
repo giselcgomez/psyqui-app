@@ -18,10 +18,17 @@ try {
 }
 
 // Get WhatsApp number from env and ensure proper format (no duplicate prefix)
-const rawWhatsAppNumber = process.env.TWILIO_WHATSAPP_NUMBER || 'whatsapp:+14155238886';
-const TWILIO_WHATSAPP_NUMBER = rawWhatsAppNumber.startsWith('whatsapp:') 
-  ? rawWhatsAppNumber 
-  : `whatsapp:${rawWhatsAppNumber}`;
+const rawWhatsAppNumber = process.env.TWILIO_WHATSAPP_NUMBER || '+14155238886';
+console.log(`🔍 Raw TWILIO_WHATSAPP_NUMBER from env: "${rawWhatsAppNumber}"`);
+
+// Extract ONLY the phone number using regex (handles any format)
+// Matches: +14155238886, whatsapp:+14155238886, or even duplicated versions
+const phoneMatch = rawWhatsAppNumber.match(/(\+\d{11,15})/);
+const cleanNumber = phoneMatch ? phoneMatch[1] : '+14155238886';
+console.log(`🔍 Extracted clean number: "${cleanNumber}"`);
+
+const TWILIO_WHATSAPP_NUMBER = `whatsapp:${cleanNumber}`;
+console.log(`🔍 Final TWILIO_WHATSAPP_NUMBER: "${TWILIO_WHATSAPP_NUMBER}"`);
 
 interface WhatsAppMessage {
   to: string; // Phone number with country code, e.g., "+521234567890"
