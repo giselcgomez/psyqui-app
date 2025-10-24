@@ -1,0 +1,152 @@
+2025-10-23 21:35:09.35
+84c1a970
+User
+'content-length': '448',
+2025-10-23 21:35:09.35
+84c1a970
+User
+connection: 'keep-alive',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'access-control-allow-credentials': 'true',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'access-control-allow-methods': 'GET, HEAD, PUT, PATCH, POST, DELETE',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'access-control-allow-origin': '*',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'access-control-expose-headers': 'Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'access-control-max-age': '300',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'cache-control': 'no-cache, no-store',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'content-security-policy': "base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=veO-v7LS56njEUJR6pZsXdAHtJ7YmsICdk2QqsO3u0BSaOeaYwc5SEropZ1Mk4Sw_3tV6pqTM2nct2JF",
+2025-10-23 21:35:09.35
+84c1a970
+User
+'idempotency-key': 'stripe-node-retry-1a00aeca-1d13-4572-9be1-dd98782fe5f3',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'original-request': 'req_n5ISpeVyAMdKR5',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'request-id': 'req_n5ISpeVyAMdKR5',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'stripe-version': '2025-09-30.clover',
+2025-10-23 21:35:09.35
+84c1a970
+User
+vary: 'Origin',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'x-stripe-priority-routing-enabled': 'true',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'x-stripe-routing-context-priority-tier': 'livemode',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'x-wc': 'ABGHIJ',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'strict-transport-security': 'max-age=63072000; includeSubDomains; preload'
+2025-10-23 21:35:09.35
+84c1a970
+User
+},
+2025-10-23 21:35:09.35
+84c1a970
+User
+statusCode: 403,
+2025-10-23 21:35:09.35
+84c1a970
+User
+requestId: 'req_n5ISpeVyAMdKR5'
+2025-10-23 21:35:09.35
+84c1a970
+User
+},
+2025-10-23 21:35:09.35
+84c1a970
+User
+rawType: 'invalid_request_error',
+2025-10-23 21:35:09.35
+84c1a970
+User
+code: 'secret_key_required',
+2025-10-23 21:35:09.35
+84c1a970
+User
+doc_url: 'https://stripe.com/docs/error-codes/secret-key-required',
+2025-10-23 21:35:09.35
+84c1a970
+User
+param: undefined,
+2025-10-23 21:35:09.35
+84c1a970
+User
+detail: undefined,
+2025-10-23 21:35:09.35
+84c1a970
+User
+headers: {
+2025-10-23 21:35:09.35
+84c1a970
+User
+server: 'nginx',
+2025-10-23 21:35:09.35
+84c1a970
+User
+date: 'Fri, 24 Oct 2025 03:35:09 GMT',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'content-type': 'application/json',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'content-length': '448',
+2025-10-23 21:35:09.35
+84c1a970
+User
+connection: 'keep-alive',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'access-control-allow-credentials': 'true',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'access-control-allow-methods': 'GET, HEAD, PUT, PATCH, POST, DELETE',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'access-control-allow-origin': '*',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'access-control-expose-headers': 'Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required',
+2025-10-23 21:35:09.35
+84c1a970
+User
+'access-control-max-age': '300',
