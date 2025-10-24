@@ -553,7 +553,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Determine which Stripe account to use based on subscription tier
       if (therapist.subscriptionTier === 'profesional' || therapist.subscriptionTier === 'enterprise') {
         // Pro/Enterprise: Use therapist's custom Stripe keys (0% commission)
+        console.log(`🔍 Checking Stripe config for therapist ${therapist.id}...`);
+        console.log(`   - Has stripeSecretKey: ${!!therapist.stripeSecretKey}`);
+        console.log(`   - Has stripePublishableKey: ${!!therapist.stripePublishableKey}`);
+        
         if (!therapist.stripeSecretKey) {
+          console.error(`❌ Missing Stripe Secret Key for therapist ${therapist.id}`);
           return res.status(400).json({ 
             error: "Stripe no configurado. Por favor configura tus credenciales de Stripe en Configuración." 
           });
@@ -566,6 +571,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             apiVersion: "2025-09-30.clover",
           });
           stripeAccountType = 'custom';
+          console.log(`✅ Stripe instance initialized successfully`);
         } catch (stripeError: any) {
           console.error("❌ Error initializing custom Stripe instance:", stripeError.message);
           return res.status(400).json({ 
