@@ -233,16 +233,33 @@ export default function ClientDetailPage() {
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Link href="/recursos">
-              <Button
-                variant="outline"
-                className="w-full"
-                data-testid="button-library-client"
-              >
-                <Library className="h-4 w-4 mr-2" />
-                Biblioteca
-              </Button>
-            </Link>
+            <Button
+              variant="outline"
+              className="w-full"
+              data-testid="button-library-client"
+              onClick={() => {
+                // Get next appointment for this client if available
+                const nextAppointment = upcomingAppointments[0];
+                const appointmentDate = nextAppointment 
+                  ? format(new Date(nextAppointment.date), "d 'de' MMMM", { locale: es })
+                  : 'Próxima cita';
+                const appointmentTime = nextAppointment?.time || '--:--';
+                
+                // Store client info in sessionStorage for resources page
+                sessionStorage.setItem('shareWithClient', JSON.stringify({
+                  clientName: client.name,
+                  clientPhone: client.phone || '',
+                  appointmentDate,
+                  appointmentTime
+                }));
+                
+                // Navigate to resources page
+                window.location.href = '/recursos';
+              }}
+            >
+              <Library className="h-4 w-4 mr-2" />
+              Biblioteca
+            </Button>
             <Button
               variant="default"
               className="w-full"

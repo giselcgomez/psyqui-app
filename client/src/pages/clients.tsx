@@ -320,6 +320,13 @@ export default function ClientsPage() {
                       onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
+                        // Store client info in sessionStorage for resources page
+                        sessionStorage.setItem('shareWithClient', JSON.stringify({
+                          clientName: client.name,
+                          clientPhone: client.phone || '',
+                          appointmentDate: 'Próxima cita',
+                          appointmentTime: '--:--'
+                        }));
                         setLocation("/recursos");
                       }}
                       data-testid={`button-library-${client.id}`}
