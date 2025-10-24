@@ -6,7 +6,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import passport from "./auth";
 import { ensureResourcesTable } from "./db-init";
-import { initializeAgenda, shutdownAgenda } from "./job-scheduler";
+import { initializePgBoss, shutdownPgBoss } from "./job-scheduler";
 
 const app = express();
 
@@ -83,8 +83,8 @@ app.use((req, res, next) => {
   // Ensure resources table exists (for production deployment)
   await ensureResourcesTable();
   
-  // Initialize Agenda job scheduler (database-backed, scalable)
-  await initializeAgenda();
+  // Initialize PgBoss job scheduler (database-backed, scalable)
+  await initializePgBoss();
   
   const server = await registerRoutes(app);
 
@@ -121,13 +121,13 @@ app.use((req, res, next) => {
   // Graceful shutdown
   process.on('SIGTERM', async () => {
     console.log('🛑 SIGTERM received, shutting down gracefully...');
-    await shutdownAgenda();
+    await shutdownPgBoss();
     process.exit(0);
   });
   
   process.on('SIGINT', async () => {
     console.log('🛑 SIGINT received, shutting down gracefully...');
-    await shutdownAgenda();
+    await shutdownPgBoss();
     process.exit(0);
   });
 })();

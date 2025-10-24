@@ -1,4 +1,4 @@
-import Agenda, { Job } from 'agenda';
+import PgBoss from 'pg-boss';
 import { TZDate } from '@date-fns/tz';
 import { storage } from './storage';
 import {
@@ -7,20 +7,18 @@ import {
   sendTherapistAppointmentReminder,
   sendTherapistDailySummary
 } from './notification-dispatcher';
-import type { Appointment, Client, User } from '@shared/schema';
+import type { Appointment, User } from '@shared/schema';
 
 if (!process.env.DATABASE_URL) {
-  throw new Error('DATABASE_URL must be set for Agenda job scheduler');
+  throw new Error('DATABASE_URL must be set for PgBoss job scheduler');
 }
 
-// Initialize Agenda with PostgreSQL
-export const agenda = new Agenda({
-  db: {
-    address: process.env.DATABASE_URL,
-    collection: 'agenda_jobs', // Table name for jobs
-  },
-  processEvery: '1 minute', // How often to check for jobs to run
-  maxConcurrency: 20, // Max concurrent jobs
+// Initialize PgBoss with PostgreSQL
+export const boss = new PgBoss({
+  connectionString: process.env.DATABASE_URL,
+  schema: 'pgboss', // Use separate schema for job tables
+  retryLimit: 2, // Retry failed jobs twice
+  retryDelay: 60, // Wait 60 seconds between retries
 });
 
 // ============================================
@@ -28,8 +26,9 @@ export const agenda = new Agenda({
 // ============================================
 
 // Handler: Client 30min appointment reminder
-agenda.define('client-appointment-reminder', async (job: Job) => {
-  const { appointmentId } = job.attrs.data as { appointmentId: string };
+async function handleClientAppointmentReminder(jobs: PgBoss.Job<{ appointmentId: string }>[]) {
+  for (const job of jobs) {
+  const { appointmentId } = job.data;
   
   try {
     console.log(`🔔 Running client 30min reminder for appointment ${appointmentId}`);
@@ -64,13 +63,15 @@ agenda.define('client-appointment-reminder', async (job: Job) => {
     console.log(`✅ Sent 30min reminder to ${client.name} for appointment ${appointmentId}`);
   } catch (error) {
     console.error(`❌ Error sending client reminder for ${appointmentId}:`, error);
-    throw error; // Agenda will retry
+    throw error; // PgBoss will retry
   }
-});
+  }
+}
 
 // Handler: Therapist 15min appointment reminder
-agenda.define('therapist-appointment-reminder', async (job: Job) => {
-  const { appointmentId } = job.attrs.data as { appointmentId: string };
+async function handleTherapistAppointmentReminder(jobs: PgBoss.Job<{ appointmentId: string }>[]) {
+  for (const job of jobs) {
+  const { appointmentId } = job.data;
   
   try {
     console.log(`🔔 Running therapist 15min reminder for appointment ${appointmentId}`);
@@ -102,11 +103,13 @@ agenda.define('therapist-appointment-reminder', async (job: Job) => {
     console.error(`❌ Error sending therapist reminder for ${appointmentId}:`, error);
     throw error;
   }
-});
+  }
+}
 
 // Handler: Client 24hr payment reminder
-agenda.define('client-payment-reminder-24h', async (job: Job) => {
-  const { appointmentId } = job.attrs.data as { appointmentId: string };
+async function handlePaymentReminder24h(jobs: PgBoss.Job<{ appointmentId: string }>[]) {
+  for (const job of jobs) {
+  const { appointmentId } = job.data;
   
   try {
     console.log(`🔔 Running 24h payment reminder for appointment ${appointmentId}`);
@@ -150,11 +153,13 @@ agenda.define('client-payment-reminder-24h', async (job: Job) => {
     console.error(`❌ Error sending 24h payment reminder for ${appointmentId}:`, error);
     throw error;
   }
-});
+  }
+}
 
 // Handler: Client 1-week payment reminder
-agenda.define('client-payment-reminder-1week', async (job: Job) => {
-  const { appointmentId } = job.attrs.data as { appointmentId: string };
+async function handlePaymentReminder1Week(jobs: PgBoss.Job<{ appointmentId: string }>[]) {
+  for (const job of jobs) {
+  const { appointmentId } = job.data;
   
   try {
     console.log(`🔔 Running 1-week payment reminder for appointment ${appointmentId}`);
@@ -198,11 +203,13 @@ agenda.define('client-payment-reminder-1week', async (job: Job) => {
     console.error(`❌ Error sending 1-week payment reminder for ${appointmentId}:`, error);
     throw error;
   }
-});
+  }
+}
 
 // Handler: Therapist daily summary (7am)
-agenda.define('therapist-daily-summary', async (job: Job) => {
-  const { therapistId, date } = job.attrs.data as { therapistId: string; date: string };
+async function handleDailySummary(jobs: PgBoss.Job<{ therapistId: string; date: string }>[]) {
+  for (const job of jobs) {
+  const { therapistId, date } = job.data;
   
   try {
     console.log(`🔔 Running daily summary for therapist ${therapistId} on ${date}`);
@@ -245,7 +252,8 @@ agenda.define('therapist-daily-summary', async (job: Job) => {
     console.error(`❌ Error sending daily summary for therapist ${therapistId}:`, error);
     throw error;
   }
-});
+  }
+}
 
 // ============================================
 // HELPER FUNCTIONS
@@ -278,43 +286,51 @@ export async function scheduleAppointmentJobs(appointment: Appointment, therapis
   console.log(`   - Payment 24h: ${payment24hReminder.toISOString()}`);
   console.log(`   - Payment 1week: ${payment1weekReminder.toISOString()}`);
   
-  // Schedule all jobs with unique names (so we can cancel/update them later)
+  // Schedule all jobs with singletonKey to prevent duplicates
   await Promise.all([
     // Client 30min reminder
-    agenda.schedule(client30minReminder, 'client-appointment-reminder', {
-      appointmentId: appointment.id,
-    }).then(job => {
-      if (job) job.unique({ 'data.appointmentId': appointment.id, name: 'client-appointment-reminder' });
-      return job?.save();
-    }),
+    boss.send(
+      'client-appointment-reminder',
+      { appointmentId: appointment.id },
+      {
+        startAfter: client30minReminder,
+        singletonKey: `client-reminder-${appointment.id}`,
+      }
+    ),
     
     // Therapist 15min reminder
-    agenda.schedule(therapist15minReminder, 'therapist-appointment-reminder', {
-      appointmentId: appointment.id,
-    }).then(job => {
-      if (job) job.unique({ 'data.appointmentId': appointment.id, name: 'therapist-appointment-reminder' });
-      return job?.save();
-    }),
+    boss.send(
+      'therapist-appointment-reminder',
+      { appointmentId: appointment.id },
+      {
+        startAfter: therapist15minReminder,
+        singletonKey: `therapist-reminder-${appointment.id}`,
+      }
+    ),
     
     // Payment 24h reminder (only if not already paid)
     appointment.paymentStatus !== 'Pagado' ? 
-      agenda.schedule(payment24hReminder, 'client-payment-reminder-24h', {
-        appointmentId: appointment.id,
-      }).then(job => {
-        if (job) job.unique({ 'data.appointmentId': appointment.id, name: 'client-payment-reminder-24h' });
-        return job?.save();
-      }) : 
-      Promise.resolve(),
+      boss.send(
+        'payment-reminder-24h',
+        { appointmentId: appointment.id },
+        {
+          startAfter: payment24hReminder,
+          singletonKey: `payment-24h-${appointment.id}`,
+        }
+      ) :
+      Promise.resolve(null),
     
     // Payment 1-week reminder (only if not already paid)
     appointment.paymentStatus !== 'Pagado' ? 
-      agenda.schedule(payment1weekReminder, 'client-payment-reminder-1week', {
-        appointmentId: appointment.id,
-      }).then(job => {
-        if (job) job.unique({ 'data.appointmentId': appointment.id, name: 'client-payment-reminder-1week' });
-        return job?.save();
-      }) : 
-      Promise.resolve(),
+      boss.send(
+        'payment-reminder-1week',
+        { appointmentId: appointment.id },
+        {
+          startAfter: payment1weekReminder,
+          singletonKey: `payment-1week-${appointment.id}`,
+        }
+      ) :
+      Promise.resolve(null),
   ]);
   
   console.log(`✅ Scheduled all jobs for appointment ${appointment.id}`);
@@ -323,11 +339,12 @@ export async function scheduleAppointmentJobs(appointment: Appointment, therapis
 export async function cancelAppointmentJobs(appointmentId: string) {
   console.log(`🗑️  Cancelling all jobs for appointment ${appointmentId}`);
   
+  // PgBoss: cancel jobs by queue name with filter
   await Promise.all([
-    agenda.cancel({ 'data.appointmentId': appointmentId, name: 'client-appointment-reminder' }),
-    agenda.cancel({ 'data.appointmentId': appointmentId, name: 'therapist-appointment-reminder' }),
-    agenda.cancel({ 'data.appointmentId': appointmentId, name: 'client-payment-reminder-24h' }),
-    agenda.cancel({ 'data.appointmentId': appointmentId, name: 'client-payment-reminder-1week' }),
+    boss.cancel('client-appointment-reminder', `client-reminder-${appointmentId}`),
+    boss.cancel('therapist-appointment-reminder', `therapist-reminder-${appointmentId}`),
+    boss.cancel('payment-reminder-24h', `payment-24h-${appointmentId}`),
+    boss.cancel('payment-reminder-1week', `payment-1week-${appointmentId}`),
   ]);
   
   console.log(`✅ Cancelled all jobs for appointment ${appointmentId}`);
@@ -342,20 +359,19 @@ export async function updateAppointmentJobs(appointment: Appointment, therapist:
 // Schedule daily summary for a therapist (run once per day at 7am in their timezone)
 export async function scheduleDailySummary(therapist: User) {
   const timezone = therapist.timezone || 'America/Mexico_City';
+  const queueName = `daily-summary-${therapist.id}`;
   
-  // For now, we'll schedule it to run at 7am every day
-  // Agenda supports cron-style scheduling
-  await agenda.every('0 7 * * *', 'therapist-daily-summary', {
-    therapistId: therapist.id,
-    date: new Date().toISOString().split('T')[0], // Will be updated each run
-  }, {
-    timezone,
-  }).then(job => {
-    if (job) {
-      job.unique({ 'data.therapistId': therapist.id, name: 'therapist-daily-summary' });
-      return job.save();
-    }
-  });
+  // Create queue first, then schedule
+  await boss.createQueue(queueName);
+  
+  // Schedule daily at 7am in therapist's timezone
+  // Use cron expression: "0 7 * * *" means every day at 7:00 AM
+  await boss.schedule(
+    queueName,
+    '0 7 * * *',
+    { therapistId: therapist.id, date: new Date().toISOString().split('T')[0] },
+    { tz: timezone }
+  );
   
   console.log(`✅ Scheduled daily summary for therapist ${therapist.fullName} at 7am ${timezone}`);
 }
@@ -364,12 +380,19 @@ export async function scheduleDailySummary(therapist: User) {
 // INITIALIZATION
 // ============================================
 
-export async function initializeAgenda() {
-  console.log('🚀 Initializing Agenda job scheduler...');
+export async function initializePgBoss() {
+  console.log('🚀 Initializing PgBoss job scheduler...');
   
-  await agenda.start();
+  await boss.start();
   
-  console.log('✅ Agenda job scheduler initialized and running');
+  // Register job handlers
+  await boss.work('client-appointment-reminder', handleClientAppointmentReminder);
+  await boss.work('therapist-appointment-reminder', handleTherapistAppointmentReminder);
+  await boss.work('payment-reminder-24h', handlePaymentReminder24h);
+  await boss.work('payment-reminder-1week', handlePaymentReminder1Week);
+  await boss.work(`daily-summary-*`, handleDailySummary);
+  
+  console.log('✅ PgBoss job scheduler initialized and running');
   
   // Schedule daily summaries for all active therapists
   const therapists = await storage.getAllTherapists();
@@ -383,8 +406,8 @@ export async function initializeAgenda() {
 }
 
 // Graceful shutdown
-export async function shutdownAgenda() {
-  console.log('🛑 Shutting down Agenda...');
-  await agenda.stop();
-  console.log('✅ Agenda shut down gracefully');
+export async function shutdownPgBoss() {
+  console.log('🛑 Shutting down PgBoss...');
+  await boss.stop();
+  console.log('✅ PgBoss shut down gracefully');
 }
