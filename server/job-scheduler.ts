@@ -402,15 +402,21 @@ export async function scheduleAppointmentJobs(appointment: Appointment, therapis
 export async function cancelAppointmentJobs(appointmentId: string) {
   console.log(`🗑️  Cancelling all jobs for appointment ${appointmentId}`);
   
-  // PgBoss: cancel jobs by queue name with filter
-  await Promise.all([
-    boss.cancel('client-appointment-reminder', `client-reminder-${appointmentId}`),
-    boss.cancel('therapist-appointment-reminder', `therapist-reminder-${appointmentId}`),
-    boss.cancel('payment-reminder-24h', `payment-24h-${appointmentId}`),
-    boss.cancel('payment-reminder-1week', `payment-1week-${appointmentId}`),
-  ]);
-  
-  console.log(`✅ Cancelled all jobs for appointment ${appointmentId}`);
+  try {
+    // PgBoss: cancel jobs by queue name with filter
+    await Promise.all([
+      boss.cancel('client-appointment-reminder', `client-reminder-${appointmentId}`),
+      boss.cancel('therapist-appointment-reminder', `therapist-reminder-${appointmentId}`),
+      boss.cancel('payment-reminder-24h', `payment-24h-${appointmentId}`),
+      boss.cancel('payment-reminder-1week', `payment-1week-${appointmentId}`),
+    ]);
+    
+    console.log(`✅ Cancelled all jobs for appointment ${appointmentId}`);
+  } catch (error) {
+    // Non-blocking: Log error but don't throw - allow appointment deletion to proceed
+    console.warn(`⚠️  Could not cancel jobs for appointment ${appointmentId}:`, error);
+    console.warn(`   (This is OK - appointment will still be deleted)`);
+  }
 }
 
 export async function updateAppointmentJobs(appointment: Appointment, therapist: User) {
