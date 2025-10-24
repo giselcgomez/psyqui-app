@@ -217,33 +217,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { token, password } = req.body;
       
+      console.log(`🔑 Password reset request received`);
+      console.log(`   Token: ${token?.substring(0, 10)}...`);
+      
       if (!token || !password) {
         return res.status(400).json({ error: "Token y contraseña son requeridos" });
       }
       
+      console.log(`   Looking up user by reset token...`);
       const user = await storage.getUserByResetToken(token);
       
       if (!user) {
+        console.error(`❌ No user found with reset token`);
         return res.status(404).json({ error: "Token inválido" });
       }
       
+      console.log(`   User found: ${user.username} (${user.id})`);
+      
       if (!user.resetPasswordExpires || new Date(user.resetPasswordExpires) < new Date()) {
+        console.error(`❌ Reset token expired for user ${user.username}`);
         return res.status(400).json({ error: "Token expirado" });
       }
       
+      console.log(`   Hashing new password...`);
       // Hash password
       const hashedPassword = await bcrypt.hash(password, 10);
+      console.log(`   Password hashed successfully`);
       
+      console.log(`   Updating user in database...`);
       // Update password and clear reset token
-      await storage.updateUser(user.id, {
+      const updated = await storage.updateUser(user.id, {
         password: hashedPassword,
         resetPasswordToken: null,
         resetPasswordExpires: null,
       });
       
+      console.log(`   Update result:`, updated ? '✅ Success' : '❌ Failed');
+      
+      if (!updated) {
+        console.error(`❌ Failed to update password in database for user ${user.id}`);
+        return res.status(500).json({ error: "Error al actualizar contraseña" });
+      }
+      
+      console.log(`✅ Password reset successful for user ${user.username} (${user.id})`);
+      
       res.json({ message: "Contraseña actualizada exitosamente" });
     } catch (error) {
-      console.error("Error resetting password:", error);
+      console.error("❌ Error resetting password:", error);
       res.status(500).json({ error: "Error al restablecer contraseña" });
     }
   });
@@ -286,6 +306,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const user = req.user as User;
       
+      console.log(`🔐 Saving Stripe config for user ${user.id} (${user.username})`);
+      console.log(`   Subscription tier: ${user.subscriptionTier}`);
+      
       // Only therapists can update their own Stripe config
       if (user.role !== "therapist") {
         return res.status(403).json({ error: "Solo terapeutas pueden actualizar esta configuración" });
@@ -306,22 +329,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Stripe Publishable Key debe comenzar con 'pk_'" });
       }
       
+      console.log(`   Secret key starts with: ${stripeSecretKey.substring(0, 7)}...`);
+      console.log(`   Publishable key starts with: ${stripePublishableKey.substring(0, 7)}...`);
+      console.log(`   Updating database...`);
+      
       // Update user with Stripe keys
       const updated = await storage.updateUser(user.id, {
         stripeSecretKey,
         stripePublishableKey,
       });
       
+      console.log(`   Update result:`, updated ? '✅ Success' : '❌ Failed');
+      
       if (!updated) {
+        console.error(`❌ Failed to update Stripe config in database for user ${user.id}`);
         return res.status(500).json({ error: "Error al actualizar configuración de Stripe" });
       }
+      
+      console.log(`✅ Stripe config saved successfully for user ${user.id}`);
       
       res.json({ 
         message: "Configuración de Stripe actualizada exitosamente",
         hasStripeConfigured: true,
       });
     } catch (error) {
-      console.error("Error updating Stripe config:", error);
+      console.error("❌ Error updating Stripe config:", error);
       res.status(500).json({ error: "Error al actualizar configuración de Stripe" });
     }
   });

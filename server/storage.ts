@@ -76,8 +76,16 @@ class DbStorage implements IStorage {
   }
 
   async updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined> {
-    const result = await db.update(users).set(userData).where(eq(users.id, id)).returning();
-    return result[0];
+    console.log(`📝 Storage.updateUser called for user ${id}`);
+    console.log(`   Fields to update:`, Object.keys(userData));
+    try {
+      const result = await db.update(users).set(userData).where(eq(users.id, id)).returning();
+      console.log(`   Database update ${result.length > 0 ? '✅ successful' : '❌ failed - no rows returned'}`);
+      return result[0];
+    } catch (error) {
+      console.error(`   ❌ Database error in updateUser:`, error);
+      throw error;
+    }
   }
 
   async getAllTherapists(): Promise<User[]> {
