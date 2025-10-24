@@ -506,6 +506,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const user = req.user as User;
       
+      console.log("📅 Creating appointment - received data:", JSON.stringify(req.body, null, 2));
+      
       // Add therapistId from authenticated user
       const dataWithTherapistId = {
         ...req.body,
@@ -513,7 +515,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       const validatedData = insertAppointmentSchema.parse(dataWithTherapistId);
+      console.log("✅ Validated appointment data:", JSON.stringify(validatedData, null, 2));
+      
       const appointment = await storage.createAppointment(validatedData);
+      console.log("✅ Created appointment in DB:", JSON.stringify(appointment, null, 2));
       
       // Schedule notification jobs for this appointment
       const { scheduleAppointmentJobs } = await import('./job-scheduler');

@@ -210,7 +210,7 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Modalidad</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger data-testid="select-location-type">
                         <SelectValue />
@@ -268,7 +268,7 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Tipo de Sesión</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger data-testid="select-session-type">
                         <SelectValue />
@@ -291,7 +291,7 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Estado</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger data-testid="select-status">
                         <SelectValue />
