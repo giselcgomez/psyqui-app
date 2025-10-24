@@ -40,11 +40,11 @@ export default function Login() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">Usuario</Label>
+              <Label htmlFor="username">Usuario o Email</Label>
               <Input
                 id="username"
                 type="text"
-                placeholder="Ingresa tu usuario"
+                placeholder="Ingresa tu usuario o email"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required

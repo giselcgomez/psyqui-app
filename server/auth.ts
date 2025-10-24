@@ -8,12 +8,19 @@ import bcrypt from "bcryptjs";
 passport.use(
   new LocalStrategy(async (username, password, done) => {
     try {
-      console.log(`🔐 Login attempt for username: ${username}`);
+      console.log(`🔐 Login attempt for: ${username}`);
       
-      const user = await storage.getUserByUsername(username);
+      // Try to find user by username first
+      let user = await storage.getUserByUsername(username);
+      
+      // If not found, try by email
+      if (!user) {
+        console.log(`   Not found by username, trying by email...`);
+        user = await storage.getUserByEmail(username);
+      }
       
       if (!user) {
-        console.log(`❌ User not found: ${username}`);
+        console.log(`❌ User not found by username or email: ${username}`);
         return done(null, false, { message: "Usuario o contraseña incorrectos" });
       }
 
