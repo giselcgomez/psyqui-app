@@ -40,6 +40,7 @@ export interface IStorage {
   updateTherapistBalance(therapistId: string, balance: Partial<InsertTherapistBalance>): Promise<TherapistBalance>;
   
   createNotificationLog(log: InsertNotificationLog): Promise<NotificationLog>;
+  getNotificationLogsByAppointmentId(appointmentId: string): Promise<NotificationLog[]>;
   
   initializeSampleData(): Promise<void>;
 }
@@ -269,6 +270,11 @@ class DbStorage implements IStorage {
   async createNotificationLog(insertLog: InsertNotificationLog): Promise<NotificationLog> {
     const result = await db.insert(notificationsLog).values(insertLog).returning();
     return result[0];
+  }
+
+  async getNotificationLogsByAppointmentId(appointmentId: string): Promise<NotificationLog[]> {
+    const result = await db.select().from(notificationsLog).where(eq(notificationsLog.appointmentId, appointmentId));
+    return result;
   }
 
   async initializeSampleData(): Promise<void> {
@@ -849,6 +855,10 @@ class MemStorage implements IStorage {
     return log;
   }
 
+  async getNotificationLogsByAppointmentId(appointmentId: string): Promise<NotificationLog[]> {
+    return Array.from(this.notificationLogs.values()).filter(log => log.appointmentId === appointmentId);
+  }
+
   async initializeSampleData(): Promise<void> {
     const today = new Date().toISOString().split('T')[0];
     
@@ -1161,5 +1171,6 @@ export const storage = {
   getTherapistBalance: async (therapistId: string) => (await storagePromise).getTherapistBalance(therapistId),
   updateTherapistBalance: async (therapistId: string, balance: Partial<InsertTherapistBalance>) => (await storagePromise).updateTherapistBalance(therapistId, balance),
   createNotificationLog: async (log: InsertNotificationLog) => (await storagePromise).createNotificationLog(log),
+  getNotificationLogsByAppointmentId: async (appointmentId: string) => (await storagePromise).getNotificationLogsByAppointmentId(appointmentId),
   initializeSampleData: async () => (await storagePromise).initializeSampleData(),
 };

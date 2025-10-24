@@ -435,6 +435,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get notification logs by appointment ID (for testing CASCADE delete)
+  app.get("/api/admin/notification-logs", isAuthenticated, async (req, res) => {
+    try {
+      const { appointmentId } = req.query;
+      
+      if (!appointmentId || typeof appointmentId !== 'string') {
+        return res.status(400).json({ error: "appointmentId query parameter required" });
+      }
+      
+      const logs = await storage.getNotificationLogsByAppointmentId(appointmentId);
+      res.json(logs);
+    } catch (error) {
+      console.error("Error fetching notification logs:", error);
+      res.status(500).json({ error: "Error fetching notification logs" });
+    }
+  });
+
   // Get super admin dashboard stats (super admin only - aggregated data only, no patient info)
   app.get("/api/admin/stats", isAuthenticated, isSuperAdmin, async (req, res) => {
     try {
