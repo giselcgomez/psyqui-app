@@ -265,7 +265,7 @@ export type TherapistBalance = typeof therapistBalances.$inferSelect;
 export const notificationsLog = pgTable("notifications_log", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   therapistId: varchar("therapist_id").references(() => users.id).notNull(), // Multi-tenant isolation
-  appointmentId: varchar("appointment_id").references(() => appointments.id).notNull(),
+  appointmentId: varchar("appointment_id").references(() => appointments.id, { onDelete: 'cascade' }).notNull(),
   clientId: varchar("client_id").references(() => clients.id, { onDelete: 'cascade' }),
   recipientType: text("recipient_type").notNull(), // "client" | "therapist"
   notificationType: text("notification_type").notNull(), // "appointment_reminder_30min" | "appointment_reminder_15min" | "payment_reminder_24hrs" | "payment_reminder_1week" | "daily_summary"

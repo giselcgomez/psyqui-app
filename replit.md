@@ -28,6 +28,11 @@ This project, named "Psyqui," is a professional, mobile-first dashboard for ment
   - **Result**: Future/past comparisons work correctly for any timezone (America/Denver, America/Mexico_City, etc.)
   - **Queue Creation**: PgBoss queues now created before handlers registered (prevents job creation failures)
   - System is now timezone-agnostic - works regardless of server location or therapist timezone
+- **Database CASCADE Fix**: Fixed notification_logs orphaned records when deleting appointments (Oct 24, 2025)
+  - **Problem**: `notification_logs.appointment_id` had NO foreign key constraint, causing orphaned records
+  - **Solution**: Added CASCADE delete constraints to both `appointment_id` and `client_id`
+  - **Cleanup**: Removed 11 orphaned notification log records from database
+  - **Result**: Deleting appointments/clients now automatically cascades to notification_logs (no orphans)
 - **WhatsApp → SMS Automatic Fallback** (Oct 24, 2025)
   - **Problem**: WhatsApp Business API requires 24-hour window or pre-approved Message Templates
   - **Solution**: Smart fallback system that tries WhatsApp first, automatically switches to SMS if error 63016
