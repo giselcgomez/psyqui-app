@@ -310,16 +310,24 @@ export async function scheduleAppointmentJobs(appointment: Appointment, therapis
     // Client 30min reminder (only if in future)
     if (client30minReminder > now) {
       console.log(`   ✓ Scheduling client 30min reminder (future)`);
-      const jobId = await boss.send(
-        'client-appointment-reminder',
-        { appointmentId: appointment.id },
-        {
-          startAfter: client30minReminder,
-          singletonKey: `client-reminder-${appointment.id}`,
+      try {
+        const jobId = await boss.send(
+          'client-appointment-reminder',
+          { appointmentId: appointment.id },
+          {
+            startAfter: client30minReminder,
+            singletonKey: `client-reminder-${appointment.id}`,
+          }
+        );
+        console.log(`   → Client 30min job ID: ${jobId}`);
+        if (!jobId) {
+          console.error(`   ❌ WARNING: boss.send() returned null for client 30min reminder`);
         }
-      );
-      console.log(`   → Client 30min job ID: ${jobId}`);
-      jobPromises.push(Promise.resolve(jobId));
+        jobPromises.push(Promise.resolve(jobId));
+      } catch (sendError) {
+        console.error(`   ❌ ERROR sending client 30min job:`, sendError);
+        throw sendError;
+      }
     } else {
       console.log(`   ⏭️  Skipping client 30min reminder (already passed)`);
     }
@@ -439,6 +447,12 @@ export async function initializePgBoss() {
   console.log('🚀 Initializing PgBoss job scheduler...');
   
   await boss.start();
+  
+  // Create queues for appointment reminders
+  await boss.createQueue('client-appointment-reminder');
+  await boss.createQueue('therapist-appointment-reminder');
+  await boss.createQueue('payment-reminder-24h');
+  await boss.createQueue('payment-reminder-1week');
   
   // Register job handlers
   await boss.work('client-appointment-reminder', handleClientAppointmentReminder);
