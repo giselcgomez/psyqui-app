@@ -149,7 +149,7 @@ export function NewAppointmentDialog({ children, defaultDate, defaultClientId }:
           <DialogTitle>Nueva Cita</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 overflow-y-auto pr-2">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 overflow-y-auto pr-4">
             <FormField
               control={form.control}
               name="clientId"
