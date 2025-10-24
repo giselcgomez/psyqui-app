@@ -514,6 +514,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const validatedData = insertAppointmentSchema.parse(dataWithTherapistId);
       const appointment = await storage.createAppointment(validatedData);
+      
+      // Schedule notification jobs for this appointment
+      const { scheduleAppointmentJobs } = await import('./job-scheduler');
+      await scheduleAppointmentJobs(appointment, user);
+      
       res.status(201).json(appointment);
     } catch (error) {
       console.error("Error creating appointment:", error);
@@ -529,6 +534,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!appointment) {
         return res.status(404).json({ error: "Appointment not found" });
       }
+      
+      // Update notification jobs for this appointment
+      const therapist = await storage.getUser(appointment.therapistId);
+      if (therapist) {
+        const { updateAppointmentJobs } = await import('./job-scheduler');
+        await updateAppointmentJobs(appointment, therapist);
+      }
+      
       res.json(appointment);
     } catch (error) {
       console.error("Error updating appointment:", error);
@@ -539,6 +552,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete appointment
   app.delete("/api/appointments/:id", isAuthenticated, async (req, res) => {
     try {
+      // Cancel notification jobs before deleting
+      const { cancelAppointmentJobs } = await import('./job-scheduler');
+      await cancelAppointmentJobs(req.params.id);
+      
       const deleted = await storage.deleteAppointment(req.params.id);
       if (!deleted) {
         return res.status(404).json({ error: "Cita no encontrada" });

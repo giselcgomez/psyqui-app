@@ -18,11 +18,6 @@ export const agenda = new Agenda({
   db: {
     address: process.env.DATABASE_URL,
     collection: 'agenda_jobs', // Table name for jobs
-    options: {
-      ssl: process.env.DATABASE_URL.includes('supabase') 
-        ? { rejectUnauthorized: false } 
-        : undefined,
-    }
   },
   processEvery: '1 minute', // How often to check for jobs to run
   maxConcurrency: 20, // Max concurrent jobs
