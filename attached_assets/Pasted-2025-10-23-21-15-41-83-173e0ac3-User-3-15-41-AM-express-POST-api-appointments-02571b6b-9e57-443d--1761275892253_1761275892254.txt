@@ -1,0 +1,104 @@
+2025-10-23 21:15:41.83
+173e0ac3
+User
+3:15:41 AM [express] POST /api/appointments/02571b6b-9e57-443d-beb0-97fde388359a/create-payment-link…
+2025-10-23 21:15:51.41
+173e0ac3
+User
+3:15:51 AM [express] POST /api/auth/logout 200 in 76ms :: {"message":"Sesión cerrada exitosamente"}
+2025-10-23 21:16:01.01
+173e0ac3
+User
+📝 Storage.updateUser called for user b673299e-0a7e-4a1f-b549-6a783a03c47d
+2025-10-23 21:16:01.01
+173e0ac3
+User
+Fields to update: [ 'resetPasswordToken', 'resetPasswordExpires' ]
+2025-10-23 21:16:01.06
+173e0ac3
+User
+Database update ✅ successful
+2025-10-23 21:16:01.36
+173e0ac3
+User
+Password reset email sent successfully: { id: 'fadbdc1f-9da8-4e81-bc87-860e2bc604b0' }
+2025-10-23 21:16:01.36
+173e0ac3
+User
+Password reset email sent successfully to giselcrystal@gmail.com
+2025-10-23 21:16:01.38
+173e0ac3
+User
+3:16:01 AM [express] POST /api/auth/request-password-reset 200 in 417ms :: {"message":"Si el email e…
+2025-10-23 21:16:08.27
+962ff32a
+System
+system: received signal terminated
+2025-10-23 21:16:11.09
+173e0ac3
+User
+3:16:11 AM [express] GET /api/auth/me 401 in 24ms :: {"message":"No autenticado"}
+2025-10-23 21:16:20.35
+173e0ac3
+User
+🔑 Password reset request received
+2025-10-23 21:16:20.35
+173e0ac3
+User
+Token: f7a1741f-9...
+2025-10-23 21:16:20.35
+173e0ac3
+User
+Looking up user by reset token...
+2025-10-23 21:16:20.40
+173e0ac3
+User
+User found: giselcrystal@gmail.com (b673299e-0a7e-4a1f-b549-6a783a03c47d)
+2025-10-23 21:16:20.40
+173e0ac3
+User
+Hashing new password...
+2025-10-23 21:16:20.50
+173e0ac3
+User
+3:16:20 AM [express] GET /api/auth/me 401 in 1ms :: {"message":"No autenticado"}
+2025-10-23 21:16:20.53
+173e0ac3
+User
+Password hashed successfully
+2025-10-23 21:16:20.53
+173e0ac3
+User
+Updating user in database...
+2025-10-23 21:16:20.53
+173e0ac3
+User
+📝 Storage.updateUser called for user b673299e-0a7e-4a1f-b549-6a783a03c47d
+2025-10-23 21:16:20.53
+173e0ac3
+User
+Fields to update: [ 'password', 'resetPasswordToken', 'resetPasswordExpires' ]
+2025-10-23 21:16:20.57
+173e0ac3
+User
+Database update ✅ successful
+2025-10-23 21:16:20.57
+173e0ac3
+User
+Update result: ✅ Success
+2025-10-23 21:16:20.57
+173e0ac3
+User
+✅ Password reset successful for user giselcrystal@gmail.com (b673299e-0a7e-4a1f-b549-6a783a03c47d)
+2025-10-23 21:16:20.60
+173e0ac3
+User
+3:16:20 AM [express] POST /api/auth/reset-password 200 in 244ms :: {"message":"Contraseña actualizad…
+2025-10-23 21:16:36.09
+173e0ac3
+User
+3:16:36 AM [express] POST /api/auth/login 401 in 69ms :: {"message":"Usuario o contraseña incorrecto…
+2025-10-23 21:16:44.68
+173e0ac3
+User
+3:16:44 AM [express] POST /api/auth/login 401 in 68ms :: {"message":"Usuario o contraseña incorrecto…

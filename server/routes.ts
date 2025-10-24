@@ -570,12 +570,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get therapist info to determine which Stripe account to use
+      console.log(`   Fetching therapist data for ID: ${appointment.therapistId}`);
       const therapist = await storage.getUser(appointment.therapistId);
       if (!therapist) {
         return res.status(404).json({ error: "Terapeuta no encontrado" });
       }
 
-      console.log(`💼 Therapist tier: ${therapist.subscriptionTier}`);
+      console.log(`💼 Therapist found: ${therapist.username} (${therapist.id})`);
+      console.log(`   Subscription tier: ${therapist.subscriptionTier}`);
+      console.log(`   Stripe keys in DB:`);
+      console.log(`     - stripeSecretKey: ${therapist.stripeSecretKey ? therapist.stripeSecretKey.substring(0, 10) + '...' : 'NULL'}`);
+      console.log(`     - stripePublishableKey: ${therapist.stripePublishableKey ? therapist.stripePublishableKey.substring(0, 10) + '...' : 'NULL'}`);
 
       let stripeInstance: Stripe;
       let stripeAccountType: 'platform' | 'custom';
