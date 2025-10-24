@@ -54,6 +54,7 @@
     "@uppy/dashboard": "^5.0.3",
     "@uppy/react": "^5.1.0",
     "@videosdk.live/react-sdk": "^0.4.6",
+    "agenda": "^5.0.0",
     "bcryptjs": "^3.0.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
