@@ -271,23 +271,38 @@ function parseAppointmentDateTime(dateStr: string, timeStr: string, timezone: st
 // ============================================
 
 export async function scheduleAppointmentJobs(appointment: Appointment, therapist: User) {
-  const timezone = therapist.timezone || 'America/Mexico_City';
-  const appointmentDateTime = parseAppointmentDateTime(appointment.date, appointment.time, timezone);
-  
-  // Calculate job run times
-  const client30minReminder = new Date(appointmentDateTime.getTime() - 30 * 60 * 1000);
-  const therapist15minReminder = new Date(appointmentDateTime.getTime() - 15 * 60 * 1000);
-  const payment24hReminder = new Date(appointmentDateTime.getTime() + 24 * 60 * 60 * 1000);
-  const payment1weekReminder = new Date(appointmentDateTime.getTime() + 7 * 24 * 60 * 60 * 1000);
-  
-  console.log(`📅 Scheduling jobs for appointment ${appointment.id}:`);
-  console.log(`   - Client 30min: ${client30minReminder.toISOString()}`);
-  console.log(`   - Therapist 15min: ${therapist15minReminder.toISOString()}`);
-  console.log(`   - Payment 24h: ${payment24hReminder.toISOString()}`);
-  console.log(`   - Payment 1week: ${payment1weekReminder.toISOString()}`);
-  
-  // Schedule all jobs with singletonKey to prevent duplicates
-  await Promise.all([
+  try {
+    console.log(`📅 scheduleAppointmentJobs called for appointment:`, appointment.id);
+    console.log(`   Therapist: ${therapist.fullName} (${therapist.id})`);
+    console.log(`   Appointment date: ${appointment.date}, time: ${appointment.time}`);
+    
+    // Check if PgBoss is started
+    if (!boss) {
+      throw new Error('PgBoss instance not initialized');
+    }
+    
+    const timezone = therapist.timezone || 'America/Mexico_City';
+    console.log(`   Using timezone: ${timezone}`);
+    
+    const appointmentDateTime = parseAppointmentDateTime(appointment.date, appointment.time, timezone);
+    console.log(`   Parsed appointment datetime: ${appointmentDateTime.toISOString()}`);
+    
+    // Calculate job run times
+    const client30minReminder = new Date(appointmentDateTime.getTime() - 30 * 60 * 1000);
+    const therapist15minReminder = new Date(appointmentDateTime.getTime() - 15 * 60 * 1000);
+    const payment24hReminder = new Date(appointmentDateTime.getTime() + 24 * 60 * 60 * 1000);
+    const payment1weekReminder = new Date(appointmentDateTime.getTime() + 7 * 24 * 60 * 60 * 1000);
+    
+    console.log(`📅 Job schedule times:`);
+    console.log(`   - Client 30min: ${client30minReminder.toISOString()}`);
+    console.log(`   - Therapist 15min: ${therapist15minReminder.toISOString()}`);
+    console.log(`   - Payment 24h: ${payment24hReminder.toISOString()}`);
+    console.log(`   - Payment 1week: ${payment1weekReminder.toISOString()}`);
+    
+    console.log(`🚀 Sending jobs to PgBoss...`);
+    
+    // Schedule all jobs with singletonKey to prevent duplicates
+    await Promise.all([
     // Client 30min reminder
     boss.send(
       'client-appointment-reminder',
@@ -334,6 +349,12 @@ export async function scheduleAppointmentJobs(appointment: Appointment, therapis
   ]);
   
   console.log(`✅ Scheduled all jobs for appointment ${appointment.id}`);
+  } catch (error) {
+    console.error(`❌ Error in scheduleAppointmentJobs for ${appointment.id}:`, error);
+    console.error(`❌ Error details:`, error instanceof Error ? error.message : 'Unknown error');
+    console.error(`❌ Error stack:`, error instanceof Error ? error.stack : 'No stack trace');
+    throw error; // Re-throw to be caught by routes.ts
+  }
 }
 
 export async function cancelAppointmentJobs(appointmentId: string) {
